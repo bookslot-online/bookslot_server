@@ -1,0 +1,288 @@
+package com.panasiuk.pidkati.service.email.impl;
+
+import com.panasiuk.pidkati.config.email.EmailVerificationProperties;
+import com.panasiuk.pidkati.dto.email.EmailVerificationSendResponseDTO;
+import com.panasiuk.pidkati.dto.email.EmailVerificationVerifyResponseDTO;
+import com.panasiuk.pidkati.model.email.EmailVerificationChallenge;
+import com.panasiuk.pidkati.model.email.EmailVerificationPurpose;
+import com.panasiuk.pidkati.model.users.User;
+import com.panasiuk.pidkati.repository.email.EmailVerificationChallengeRepository;
+import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.exception.EmailSendRateLimitException;
+import com.panasiuk.pidkati.exception.ResendCooldownException;
+import com.panasiuk.pidkati.service.email.EmailVerificationService;
+import com.panasiuk.pidkati.service.email.VerificationEmailService;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+@Service
+@RequiredArgsConstructor
+public class EmailVerificationServiceImpl implements EmailVerificationService {
+
+    private static final String CODE_REGEX = "\\d{6}";
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+
+    private final EmailVerificationChallengeRepository challengeRepository;
+    private final UserRepository userRepository;
+    private final VerificationEmailService verificationEmailService;
+    private final PasswordEncoder passwordEncoder;
+    private final EmailVerificationProperties properties;
+    private final Clock clock;
+    private final SecureRandom random = new SecureRandom();
+
+    @Override
+    public EmailVerificationSendResponseDTO sendCode(
+            String email,
+            EmailVerificationPurpose purpose,
+            String userLogin,
+            String locale) {
+        validatePurposeAccess(purpose, userLogin);
+        String normalizedEmail = normalizeEmail(email);
+        assertEmailAllowed(normalizedEmail, purpose, userLogin);
+
+        Instant now = Instant.now(clock);
+        assertSendAllowed(normalizedEmail, purpose, now);
+        invalidateActiveChallenges(normalizedEmail, purpose);
+
+        EmailVerificationChallenge challenge = new EmailVerificationChallenge()
+            .setId(UUID.randomUUID().toString())
+            .setEmail(normalizedEmail)
+            .setPurpose(purpose)
+            .setUserLogin(userLogin)
+            .setAttempts(0)
+            .setConsumed(false);
+
+        String code = generateCode();
+        challenge.setCodeHash(passwordEncoder.encode(code));
+        challenge.setCodeSentAt(now);
+        challenge.setExpiresAt(now.plusSeconds(properties.getCodeTtlSeconds()));
+        challengeRepository.save(challenge);
+
+        verificationEmailService.sendVerificationCode(normalizedEmail, code, resolveLocale(locale, userLogin));
+
+        Instant resendAvailableAt = now.plusSeconds(properties.getResendCooldownSeconds());
+        return new EmailVerificationSendResponseDTO()
+            .setChallengeId(challenge.getId())
+            .setExpiresAt(challenge.getExpiresAt().toString())
+            .setResendAvailableAt(resendAvailableAt.toString())
+            .setResendCooldownSeconds(properties.getResendCooldownSeconds());
+    }
+
+    @Override
+    public EmailVerificationVerifyResponseDTO verifyCode(String challengeId, String email, String code) {
+        if (StringUtils.isBlank(challengeId)) {
+            throw new IllegalArgumentException("Challenge ID is required");
+        }
+        String normalizedEmail = normalizeEmail(email);
+        String normalizedCode = normalizeCode(code);
+        if (!normalizedCode.matches(CODE_REGEX)) {
+            throw new IllegalArgumentException("Invalid code");
+        }
+
+        EmailVerificationChallenge challenge = challengeRepository.findById(challengeId)
+            .orElseThrow(() -> new IllegalArgumentException("Verification challenge not found"));
+
+        assertChallengeActive(challenge);
+        if (!Objects.equals(challenge.getEmail(), normalizedEmail)) {
+            throw new IllegalArgumentException("Email does not match verification session");
+        }
+
+        Instant now = Instant.now(clock);
+        if (now.isAfter(challenge.getExpiresAt())) {
+            markConsumed(challenge);
+            throw new IllegalArgumentException("Verification code expired");
+        }
+
+        if (challenge.getAttempts() >= properties.getMaxAttempts()) {
+            throw new IllegalArgumentException("Too many verification attempts");
+        }
+
+        challenge.setAttempts(challenge.getAttempts() + 1);
+        if (!passwordEncoder.matches(normalizedCode, challenge.getCodeHash())) {
+            challengeRepository.save(challenge);
+            if (challenge.getAttempts() >= properties.getMaxAttempts()) {
+                throw new IllegalArgumentException("Too many verification attempts");
+            }
+            throw new IllegalArgumentException("Invalid code");
+        }
+
+        String token = UUID.randomUUID().toString();
+        challenge.setVerificationToken(token);
+        challenge.setVerificationTokenExpiresAt(now.plusSeconds(properties.getTokenTtlSeconds()));
+        challengeRepository.save(challenge);
+
+        return new EmailVerificationVerifyResponseDTO()
+            .setVerificationToken(token)
+            .setEmail(normalizedEmail)
+            .setExpiresAt(challenge.getVerificationTokenExpiresAt().toString());
+    }
+
+    @Override
+    public void consumeToken(
+            String verificationToken,
+            String email,
+            EmailVerificationPurpose purpose,
+            String userLogin) {
+        if (StringUtils.isBlank(verificationToken)) {
+            throw new IllegalArgumentException("Email verification is required");
+        }
+        String normalizedEmail = normalizeEmail(email);
+
+        EmailVerificationChallenge challenge = challengeRepository
+            .findByVerificationTokenAndConsumedFalse(verificationToken)
+            .orElseThrow(() -> new IllegalArgumentException("Invalid or expired email verification"));
+
+        assertChallengeActive(challenge);
+        Instant now = Instant.now(clock);
+        if (challenge.getVerificationTokenExpiresAt() == null || now.isAfter(challenge.getVerificationTokenExpiresAt())) {
+            markConsumed(challenge);
+            throw new IllegalArgumentException("Email verification expired");
+        }
+        if (challenge.getPurpose() != purpose) {
+            throw new IllegalArgumentException("Email verification purpose mismatch");
+        }
+        if (!Objects.equals(challenge.getEmail(), normalizedEmail)) {
+            throw new IllegalArgumentException("Email does not match verification");
+        }
+        if (purpose != EmailVerificationPurpose.REGISTER && !Objects.equals(challenge.getUserLogin(), userLogin)) {
+            throw new IllegalArgumentException("Email verification session mismatch");
+        }
+
+        markConsumed(challenge);
+    }
+
+    private void assertSendAllowed(String email, EmailVerificationPurpose purpose, Instant now) {
+        challengeRepository.findFirstByEmailAndPurposeOrderByCodeSentAtDesc(email, purpose)
+            .ifPresent(latest -> {
+                if (latest.getCodeSentAt() == null) {
+                    return;
+                }
+                long secondsSince = ChronoUnit.SECONDS.between(latest.getCodeSentAt(), now);
+                long cooldownSeconds = properties.getResendCooldownSeconds();
+                if (secondsSince < cooldownSeconds) {
+                    throw new ResendCooldownException(cooldownSeconds - secondsSince);
+                }
+            });
+
+        Instant hourAgo = now.minus(1, ChronoUnit.HOURS);
+        long recentSends = challengeRepository.countByEmailAndCodeSentAtAfter(email, hourAgo);
+        if (recentSends >= properties.getMaxSendPerHour()) {
+            // Compute how long until the oldest send in the rolling 1h window falls out,
+            // which is when the count drops below the cap and the client may retry.
+            long retryAfterSeconds = challengeRepository
+                .findFirstByEmailAndCodeSentAtAfterOrderByCodeSentAtAsc(email, hourAgo)
+                .map(ch -> Math.max(1, ChronoUnit.SECONDS.between(now, ch.getCodeSentAt().plus(1, ChronoUnit.HOURS))))
+                .orElse(60L);
+            throw new EmailSendRateLimitException(retryAfterSeconds);
+        }
+    }
+
+    private void invalidateActiveChallenges(String email, EmailVerificationPurpose purpose) {
+        List<EmailVerificationChallenge> active =
+            challengeRepository.findByEmailAndPurposeAndConsumedFalse(email, purpose);
+        active.forEach(challenge -> {
+            challenge.setConsumed(true);
+            challengeRepository.save(challenge);
+        });
+    }
+
+    private void validatePurposeAccess(EmailVerificationPurpose purpose, String userLogin) {
+        if (purpose == null) {
+            throw new IllegalArgumentException("Verification purpose is required");
+        }
+        boolean anonymousPurpose = purpose == EmailVerificationPurpose.REGISTER
+                || purpose == EmailVerificationPurpose.COMPLETE_ACCOUNT;
+        if (anonymousPurpose && StringUtils.isNotBlank(userLogin)) {
+            throw new IllegalArgumentException("Verification must be anonymous");
+        }
+        if (!anonymousPurpose && StringUtils.isBlank(userLogin)) {
+            throw new IllegalArgumentException("Authentication required for email verification");
+        }
+    }
+
+    private void assertEmailAllowed(String email, EmailVerificationPurpose purpose, String userLogin) {
+        if (purpose == EmailVerificationPurpose.CHANGE_EMAIL) {
+            User user = userRepository.findById(userLogin)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+            if (Objects.equals(normalizeEmail(user.getEmail()), email)) {
+                throw new IllegalArgumentException("Email is unchanged");
+            }
+            userRepository.findByEmail(email).ifPresent(existing -> {
+                if (!Objects.equals(existing.getLogin(), userLogin)) {
+                    throw new IllegalArgumentException("Email is already in use");
+                }
+            });
+            return;
+        }
+        if (purpose == EmailVerificationPurpose.REGISTER || purpose == EmailVerificationPurpose.COMPLETE_ACCOUNT) {
+            userRepository.findByEmail(email).ifPresent(existing -> {
+                throw new IllegalArgumentException("Email is already in use");
+            });
+            return;
+        }
+        User user = userRepository.findById(userLogin)
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (!Objects.equals(normalizeEmail(user.getEmail()), email)) {
+            throw new IllegalArgumentException("Email does not match account");
+        }
+    }
+
+    private void assertChallengeActive(EmailVerificationChallenge challenge) {
+        if (challenge.isConsumed()) {
+            throw new IllegalArgumentException("Verification challenge expired");
+        }
+    }
+
+    private void markConsumed(EmailVerificationChallenge challenge) {
+        challenge.setConsumed(true);
+        challengeRepository.save(challenge);
+    }
+
+    private String generateCode() {
+        int value = random.nextInt(900_000) + 100_000;
+        return String.valueOf(value);
+    }
+
+    private String normalizeCode(String code) {
+        if (code == null) {
+            return "";
+        }
+        return code.trim().replaceAll("\\D", "");
+    }
+
+    private String normalizeEmail(String email) {
+        if (StringUtils.isBlank(email)) {
+            throw new IllegalArgumentException("Email is required");
+        }
+        String normalized = email.trim().toLowerCase(Locale.ROOT);
+        if (!EMAIL_PATTERN.matcher(normalized).matches()) {
+            throw new IllegalArgumentException("Invalid email format");
+        }
+        return normalized;
+    }
+
+    private String resolveLocale(String locale, String userLogin) {
+        if (StringUtils.isNotBlank(locale)) {
+            return locale.trim();
+        }
+        if (StringUtils.isNotBlank(userLogin)) {
+            return userRepository.findById(userLogin)
+                .map(User::getLocale)
+                .filter(StringUtils::isNotBlank)
+                .orElse("uk-UA");
+        }
+        return "uk-UA";
+    }
+}

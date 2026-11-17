@@ -1,0 +1,52 @@
+{
+  "description": "Legacy storefront migration payload (review before applying to MongoDB)",
+  "database": "sushiboss",
+  "collection": "shop_products",
+  "operations": [
+    {
+      "type": "updateOne",
+      "filter": {
+        "_id": "roll_philadelphia"
+      },
+      "update": {
+        "$set": {
+          "allowedExtraOptionProductIds": [
+            "*"
+          ],
+          "descriptions": {
+            "cs": "rýže, nori, smetanový sýr, losos, okurka\nPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks"
+          },
+          "ingredients": {
+            "cs": "rýže, nori, smetanový sýr, losos, okurka"
+          }
+        }
+      }
+    }
+  ],
+  "_scrapedMeta": [
+    {
+      "sourceUrl": "https://praha.sushiboss.cz/roll-philadelphia-p178/",
+      "legacyProductId": "178",
+      "title": "Roll Philadelphia",
+      "slug": "roll-philadelphia",
+      "weightGrams": null,
+      "priceCents": 21900,
+      "extraOptionNames": [
+        "Souprava příloh",
+        "Držáky",
+        "Wasabi 1 ks",
+        "Nakládaný zázvor 1 ks",
+        "Sójová omáčka balení (ks)",
+        "Omáčka Unagi (20 g)",
+        "Losos (20 g)",
+        "Losos Teriyaki (20 g)",
+        "Tuňák (20 g)",
+        "Úhoř (20 g)",
+        "Kreveta (20 g)",
+        "Avokádo (20 g)",
+        "Smetanový sýr (20 g)"
+      ],
+      "resolvedMongoId": "roll_philadelphia"
+    }
+  ]
+}

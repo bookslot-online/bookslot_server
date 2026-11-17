@@ -1,0 +1,95 @@
+/**
+ * CREATE: Mini Roll s tuňákem
+ * Source: https://praha.sushiboss.cz/mini-roll-s-tunakem-p197c18c76/
+ * Target: NEW shop_products._id = "roll_miniTuna"
+ *
+ * Apply: APPLY=1 mongosh "<uri>/sushiboss" scripts/migrations/migrate-create-roll-mini-tuna.mongosh.js
+ */
+const path = require("path");
+load(path.join(__dirname, "_preflight.js"));
+
+const col = db.getCollection("shop_products");
+const productId = "roll_miniTuna";
+/** Slot 55 = after roll_miniCucumber @ 54, before fishDogs. */
+const SORT_SLOT = 55;
+
+const dryRun = process.env.APPLY !== "1";
+
+const ROLL_LEGACY_EXTRAS = [
+  "extra_sushiSet",
+  "extra_sushiSetSidesCombo",
+  "extra_holders",
+  "extra_wasabi1",
+  "extra_pickledGinger1",
+  "extra_soySauce1",
+  "extra_unagiSauce20gPlus",
+  "extra_salmon20g",
+  "extra_salmonTeriyaki20g",
+  "extra_tuna20g",
+  "extra_eel20g",
+  "extra_shrimp20g",
+  "extra_avocado20g",
+  "extra_creamCheese20g",
+  "extra_packaging",
+];
+
+const detailTextByLocale = {
+  cs:
+    "Rýže, nori, tuňák\n\nPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+  uk:
+    "Рис, норі, тунець\n\nДодатково: соєвий соус — 1 шт, маринований імбир — 1 шт, васабі — 1 шт",
+  en:
+    "Rice, nori, tuna\n\nSides: soy sauce - 1 pc, pickled ginger - 1 pc, wasabi - 1 pc",
+  de:
+    "Reis, Nori, Thunfisch\n\nBeilagen: Sojasauce - 1 Stk, eingelegter Ingwer - 1 Stk, Wasabi - 1 Stk",
+  fr:
+    "Riz, nori, thon\n\nAccompagnements: sauce soja - 1 pc, gingembre mariné - 1 pc, wasabi - 1 pc",
+  es:
+    "Arroz, nori, atún\n\nGuarniciones: salsa de soja - 1 ud, jengibre encurtido - 1 ud, wasabi - 1 ud",
+  "pt-BR":
+    "Arroz, nori, atum\n\nAcompanhamentos: shoyu - 1 un, gengibre - 1 un, wasabi - 1 un",
+};
+
+const doc = {
+  category: "rolls",
+  allCities: true,
+  cityIds: [],
+  names: {
+    uk: "Mini Roll з тунцем",
+    cs: "Mini Roll s tuňákem",
+    en: "Mini roll with tuna",
+    de: "Mini-Rolle mit Thunfisch",
+    fr: "Mini maki au thon",
+    es: "Mini roll con atún",
+    "pt-BR": "Mini roll com atum",
+  },
+  descriptions: detailTextByLocale,
+  ingredients: {},
+  allowedExtraOptionProductIds: ROLL_LEGACY_EXTRAS,
+  weightGrams: 90,
+  priceCents: NumberLong("8900"),
+  compareAtCents: NumberLong("11500"),
+  imagePath: "/images/products/rolls/mini_roll_s_tunakem.jpg",
+  active: true,
+  newProduct: false,
+  sortOrder: SORT_SLOT,
+  _class: "com.panasiuk.pidkati.model.shop.ShopProduct",
+};
+
+print("=== PREFLIGHT CREATE:", productId, "===");
+print("sortOrder slot:", SORT_SLOT, "(after roll_miniCucumber @ 54)");
+print("On apply: shift catalog sortOrder +1 from slot", SORT_SLOT, "(excl. extras)");
+print("Price: 89 Kč (compareAt 115 Kč — legacy Akce)");
+print("newProduct: false");
+print("Extras: legacy roll allow-list (", ROLL_LEGACY_EXTRAS.length, "items)");
+
+if (!dryRun) {
+  const shift = col.updateMany(
+    { category: { $ne: "extras" }, sortOrder: { $gte: SORT_SLOT } },
+    { $inc: { sortOrder: 1 } }
+  );
+  print("Shifted sortOrder +1 from slot", SORT_SLOT, "matched=", shift.matchedCount);
+}
+
+applyProductCreate(col, productId, doc, dryRun);
+print("DONE migrate-create-roll-mini-tuna");

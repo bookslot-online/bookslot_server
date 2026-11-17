@@ -1,0 +1,169 @@
+package com.panasiuk.pidkati.service.phone.impl;
+
+import com.panasiuk.pidkati.config.phone.PhoneVerificationProperties;
+import com.panasiuk.pidkati.model.phone.PhoneVerificationChallenge;
+import com.panasiuk.pidkati.model.phone.PhoneVerificationPurpose;
+import com.panasiuk.pidkati.repository.phone.PhoneVerificationChallengeRepository;
+import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
+import com.panasiuk.pidkati.service.phone.SmsSender;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
+class PhoneVerificationServiceImplTest {
+
+    private static final String PHONE = "+420720510590";
+    private static final Instant NOW = Instant.parse("2026-05-30T12:00:00Z");
+
+    @Mock
+    private PhoneVerificationChallengeRepository challengeRepository;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private SmsSender smsSender;
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
+    private PhoneVerificationServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        PhoneVerificationProperties properties = new PhoneVerificationProperties();
+        properties.setCodeTtlSeconds(600);
+        properties.setTokenTtlSeconds(900);
+        properties.setMaxAttempts(5);
+        properties.setResendCooldownSeconds(60);
+
+        service = new PhoneVerificationServiceImpl(
+            challengeRepository,
+            userRepository,
+            new PhoneNumberNormalizer(),
+            smsSender,
+            passwordEncoder,
+            properties,
+            Clock.fixed(NOW, ZoneOffset.UTC)
+        );
+    }
+
+    @Test
+    void sendCodeStoresChallengeAndDispatchesSms() {
+        when(userRepository.existsByPhone(PHONE)).thenReturn(false);
+        when(challengeRepository.findFirstByPhoneAndPurposeOrderByCodeSentAtDesc(PHONE, PhoneVerificationPurpose.REGISTER))
+            .thenReturn(Optional.empty());
+        when(challengeRepository.countByPhoneAndCodeSentAtAfter(eq(PHONE), any(Instant.class))).thenReturn(0L);
+        when(challengeRepository.findByPhoneAndPurposeAndConsumedFalse(PHONE, PhoneVerificationPurpose.REGISTER))
+            .thenReturn(java.util.List.of());
+        when(passwordEncoder.encode(anyString())).thenReturn("hash");
+        when(challengeRepository.save(any(PhoneVerificationChallenge.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var response = service.sendCode(PHONE, PhoneVerificationPurpose.REGISTER, null, "uk-UA");
+
+        assertNotNull(response.getChallengeId());
+        verify(smsSender).sendVerificationCode(eq(PHONE), anyString(), eq("uk-UA"));
+    }
+
+    @Test
+    void verifyCodeDoesNotConsumeChallengeAfterTooManyAttempts() {
+        PhoneVerificationChallenge challenge = new PhoneVerificationChallenge()
+            .setId("challenge-1")
+            .setPhone(PHONE)
+            .setPurpose(PhoneVerificationPurpose.REGISTER)
+            .setCodeHash("hash")
+            .setExpiresAt(NOW.plusSeconds(300))
+            .setAttempts(5)
+            .setConsumed(false);
+
+        when(challengeRepository.findById("challenge-1")).thenReturn(Optional.of(challenge));
+
+        IllegalArgumentException ex = assertThrows(
+            IllegalArgumentException.class,
+            () -> service.verifyCode("challenge-1", PHONE, "123456")
+        );
+        assertEquals("Too many verification attempts", ex.getMessage());
+        assertFalse(challenge.isConsumed());
+        verify(challengeRepository, never()).save(any());
+    }
+
+    @Test
+    void verifyCodeUsesProviderWhenVerificationIsDelegated() {
+        PhoneVerificationChallenge challenge = new PhoneVerificationChallenge()
+            .setId("challenge-1")
+            .setPhone(PHONE)
+            .setPurpose(PhoneVerificationPurpose.REGISTER)
+            .setCodeHash(null)
+            .setExpiresAt(NOW.plusSeconds(300))
+            .setAttempts(0)
+            .setConsumed(false);
+
+        when(challengeRepository.findById("challenge-1")).thenReturn(Optional.of(challenge));
+        when(smsSender.delegatesVerificationToProvider()).thenReturn(true);
+        when(smsSender.checkVerificationCode(PHONE, "123456")).thenReturn(true);
+        when(challengeRepository.save(any(PhoneVerificationChallenge.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var response = service.verifyCode("challenge-1", PHONE, "123456");
+
+        assertNotNull(response.getVerificationToken());
+        verify(smsSender).checkVerificationCode(PHONE, "123456");
+        verify(passwordEncoder, never()).matches(anyString(), anyString());
+    }
+
+    @Test
+    void verifyCodeReturnsTokenWhenCodeMatches() {
+        PhoneVerificationChallenge challenge = new PhoneVerificationChallenge()
+            .setId("challenge-1")
+            .setPhone(PHONE)
+            .setPurpose(PhoneVerificationPurpose.REGISTER)
+            .setCodeHash("hash")
+            .setExpiresAt(NOW.plusSeconds(300))
+            .setAttempts(0)
+            .setConsumed(false);
+
+        when(challengeRepository.findById("challenge-1")).thenReturn(Optional.of(challenge));
+        when(passwordEncoder.matches("123456", "hash")).thenReturn(true);
+        when(challengeRepository.save(any(PhoneVerificationChallenge.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var response = service.verifyCode("challenge-1", PHONE, "123456");
+
+        assertNotNull(response.getVerificationToken());
+        assertEquals(PHONE, response.getPhone());
+    }
+
+    @Test
+    void consumeTokenMarksChallengeAsUsed() {
+        PhoneVerificationChallenge challenge = new PhoneVerificationChallenge()
+            .setId("challenge-1")
+            .setPhone(PHONE)
+            .setPurpose(PhoneVerificationPurpose.REGISTER)
+            .setVerificationToken("token-1")
+            .setVerificationTokenExpiresAt(NOW.plusSeconds(300))
+            .setConsumed(false);
+
+        when(challengeRepository.findByVerificationTokenAndConsumedFalse("token-1"))
+            .thenReturn(Optional.of(challenge));
+        when(challengeRepository.save(any(PhoneVerificationChallenge.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.consumeToken("token-1", PHONE, PhoneVerificationPurpose.REGISTER, null);
+
+        ArgumentCaptor<PhoneVerificationChallenge> captor = ArgumentCaptor.forClass(PhoneVerificationChallenge.class);
+        verify(challengeRepository).save(captor.capture());
+        assertTrue(captor.getValue().isConsumed());
+    }
+}

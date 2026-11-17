@@ -1,0 +1,438 @@
+{
+  "catalogProductIds": [
+    "roll_alaskaCrunchMangoCucumber",
+    "roll_alaskaShrimp",
+    "roll_aljasky",
+    "roll_avocadoFriedSalmon",
+    "roll_avocadoShrimp",
+    "roll_bakedKrabRoll",
+    "roll_bossTempura",
+    "roll_californiaCucumberSalmon",
+    "roll_californiaMasago",
+    "roll_californiaSesame",
+    "roll_californiaTempura",
+    "roll_cucumberFriedSalmonMango",
+    "roll_dvaSyry",
+    "roll_dvaSyryChicken",
+    "roll_filaCrunchMangoAvocado",
+    "roll_filaMasagoTeriyaki",
+    "roll_filadrama",
+    "roll_firemniTempura",
+    "roll_futomakiSalmon",
+    "roll_futomakiShrimpTempuraMango",
+    "roll_futomakiTuna",
+    "roll_hotAyashi",
+    "roll_hotItaliano",
+    "roll_hotRolopad",
+    "roll_hotSyrova",
+    "roll_kralovna",
+    "roll_kremovaRoladaTeriyaki",
+    "roll_krevetaCrunchMix",
+    "roll_lazyFishDuo",
+    "roll_lazyLosos",
+    "roll_lazyMangoMix",
+    "roll_lazyTeriyaki",
+    "roll_linyTempura",
+    "roll_lososYaki",
+    "roll_mangoTeriyaki",
+    "roll_miniAvocado",
+    "roll_miniCheese",
+    "roll_miniCucumber",
+    "roll_miniEel",
+    "roll_miniFilo",
+    "roll_miniSalmon",
+    "roll_miniTeriyaki",
+    "roll_miniTuna",
+    "roll_origami",
+    "roll_pecenaKralovskaKreveta",
+    "roll_pecenaPhiladelphiaShrimp",
+    "roll_pecenaPhiladelphiaShrimp229",
+    "roll_pecenaSopkaTuna",
+    "roll_pecenyCheeseLime",
+    "roll_pecenyCheeseRoll",
+    "roll_pecenyChrum",
+    "roll_pecenyKus",
+    "roll_pecenySmetanovyRoll",
+    "roll_pecenyVesuvius",
+    "roll_philaSurimi",
+    "roll_philadelphia",
+    "roll_philadelphiaClassic",
+    "roll_philadelphiaEel",
+    "roll_philadelphiaLux",
+    "roll_philadelphiaSesame",
+    "roll_philadelphiaTeriyaki",
+    "roll_philadelphiaTuna",
+    "roll_philadelphiaTunaClassic",
+    "roll_teriyakiAssorti",
+    "roll_teriyakiMangoTempura",
+    "roll_teriyakiTamagoKrab",
+    "roll_teriyakiTempura",
+    "roll_tunaTempura",
+    "roll_tunaTeriyakiLosos",
+    "roll_tunaYaki",
+    "roll_vulkanLosos",
+    "roll_vulkanWhite"
+  ],
+  "namesByProductId": {
+    "roll_dvaSyryChicken": {
+      "cs": "Roll Dva sýry Chicken",
+      "uk": "Рол Два сыра чикен",
+      "ru": "Ролл Два сыра чикен"
+    },
+    "roll_lazyMangoMix": {
+      "cs": "Roll Lazy mango mix",
+      "uk": "Рол Ленивый манго микс",
+      "ru": "Ролл Ленивый манго микс"
+    },
+    "roll_alaskaShrimp": {
+      "cs": "Roll Alaska s krevetou",
+      "uk": "Рол Аляска с Креветкой",
+      "ru": "Ролл Аляска с Креветкой"
+    },
+    "roll_teriyakiAssorti": {
+      "cs": "Roll Teriyaki Assorti",
+      "uk": "Рол Терияки ассорти",
+      "ru": "Ролл Терияки ассорти"
+    },
+    "roll_filaMasagoTeriyaki": {
+      "cs": "Roll Fila Masago Teriyaki",
+      "uk": "Рол Фила масаго терияки",
+      "ru": "Ролл Фила масаго терияки"
+    },
+    "roll_philadelphia": {
+      "cs": "Roll Philadelphia",
+      "uk": "Рол Филадельфия",
+      "ru": "Ролл Филадельфия"
+    },
+    "roll_hotAyashi": {
+      "cs": "Roll Hot Ayashi",
+      "uk": "Рол Хот Аяши",
+      "ru": "Ролл Хот Аяши"
+    },
+    "roll_philadelphiaClassic": {
+      "cs": "Roll Philadelphia classic",
+      "uk": "Рол Филадельфия классик",
+      "ru": "Ролл Филадельфия классик"
+    },
+    "roll_philadelphiaEel": {
+      "cs": "Roll Philadelphia s úhořem",
+      "uk": "Рол Филадельфия с угрем",
+      "ru": "Ролл Филадельфия с угрем"
+    },
+    "roll_pecenyCheeseRoll": {
+      "cs": "Pečený Cheese Roll",
+      "uk": "Рол Чиз запеченный",
+      "ru": "Ролл Чиз запеченный"
+    },
+    "roll_pecenySmetanovyRoll": {
+      "cs": "Pečený Smetanový Roll",
+      "uk": "Рол Сливочный запеченный",
+      "ru": "Ролл Сливочный запеченный"
+    },
+    "roll_philadelphiaTuna": {
+      "cs": "Roll Philadelphia s tuňákem",
+      "uk": "Рол Филадельфия с Тунцом",
+      "ru": "Ролл Филадельфия с Тунцом"
+    },
+    "roll_philadelphiaTeriyaki": {
+      "cs": "Roll Philadelphia Teriyaki",
+      "uk": "Рол Филадельфия терияки",
+      "ru": "Ролл Филадельфия терияки"
+    },
+    "roll_hotRolopad": {
+      "cs": "Horký roll Rolopád",
+      "uk": "Рол Горячий ролопад",
+      "ru": "Ролл Горячий ролопад"
+    },
+    "roll_pecenaSopkaTuna": {
+      "cs": "Rolka Pečená sopka s tuňákem",
+      "uk": "Рол Запеченный вулкан с тунцом",
+      "ru": "Ролл Запеченный вулкан с тунцом"
+    },
+    "roll_californiaCucumberSalmon": {
+      "cs": "Roll California v okurce s lososem",
+      "uk": "Рол Калифорния в огурце с лососем",
+      "ru": "Ролл Калифорния в огурце с лососем"
+    },
+    "roll_mangoTeriyaki": {
+      "cs": "Roll Mango Teriyaki",
+      "uk": "Рол Манго терияки",
+      "ru": "Ролл Манго терияки"
+    },
+    "roll_teriyakiTamagoKrab": {
+      "cs": "Roll Teriyaki Tamago Krab",
+      "uk": "Рол Терияки тамаго краб",
+      "ru": "Ролл Терияки тамаго краб"
+    },
+    "roll_tunaTeriyakiLosos": {
+      "cs": "Roll Tuňák Teriyaki s lososem",
+      "uk": "Рол Туна терияки лосось",
+      "ru": "Ролл Туна терияки лосось"
+    },
+    "roll_filadrama": {
+      "cs": "Roll Filadrama",
+      "uk": "Рол Филадрама",
+      "ru": "Ролл Филадрама"
+    },
+    "roll_pecenaPhiladelphiaShrimp229": {
+      "cs": "Roll Pečená Philadelphia s krevetami",
+      "uk": "Рол Запеченная филадельфия с креветкой",
+      "ru": "Рол Запеченная филадельфия с креветкой"
+    },
+    "roll_krevetaCrunchMix": {
+      "cs": "Roll Kreveta Crunch Mix",
+      "uk": "Рол Креветка кранч микс",
+      "ru": "Рол Креветка кранч микс"
+    },
+    "roll_pecenyVesuvius": {
+      "cs": "Roll Pečený Vesuvius",
+      "uk": "Рол Везувий запеченный",
+      "ru": "Ролл Везувий запеченный"
+    },
+    "roll_bakedKrabRoll": {
+      "cs": "Baked krab roll",
+      "uk": "Рол Запеченный крабик",
+      "ru": "Ролл Запеченный крабик"
+    },
+    "roll_pecenyKus": {
+      "cs": "Zapečený roll Kus",
+      "uk": "Рол Запеченный кусь",
+      "ru": "Ролл Запеченный кусь"
+    },
+    "roll_pecenaPhiladelphiaShrimp": {
+      "cs": "Roll Pečený s kuřecím masem",
+      "uk": "Рол Запеченный с курицей",
+      "ru": "Ролл Запеченный с курицей"
+    },
+    "roll_pecenyChrum": {
+      "cs": "Zapečený roll Chrum",
+      "uk": "Рол Запеченный хрум",
+      "ru": "Ролл Запеченный хрум"
+    },
+    "roll_pecenaKralovskaKreveta": {
+      "cs": "Roll Pečená Královská kreveta",
+      "uk": "Рол Королевская креветка запеченная",
+      "ru": "Ролл Королевская креветка запеченная"
+    },
+    "roll_lazyFishDuo": {
+      "cs": "Roll Líné Fish Duo",
+      "uk": "Рол Ленивый фиш дуо",
+      "ru": "Ролл Ленивый фиш дуо"
+    },
+    "roll_lososYaki": {
+      "cs": "Roll Losos Yaki",
+      "uk": "Рол Лосось яки",
+      "ru": "Ролл Лосось яки"
+    },
+    "roll_origami": {
+      "cs": "Roll Origami",
+      "uk": "Рол Оригами",
+      "ru": "Ролл Оригами"
+    },
+    "roll_tunaYaki": {
+      "cs": "Roll Tuňák Yaki",
+      "uk": "Рол Тунец яки",
+      "ru": "Ролл Тунец яки"
+    },
+    "roll_philadelphiaTunaClassic": {
+      "cs": "Roll Philadelphia s tuňákem classic",
+      "uk": "Рол Филадельфия с тунцом классик",
+      "ru": "Ролл Филадельфия с тунцом классик"
+    },
+    "roll_hotItaliano": {
+      "cs": "Roll Hot Italiano",
+      "uk": "Рол Хот Итальяно",
+      "ru": "Ролл Хот Итальяно"
+    },
+    "roll_hotSyrova": {
+      "cs": "Roll Hot sýrová",
+      "uk": "Рол Хот Сырный",
+      "ru": "Ролл Хот Сырный"
+    },
+    "roll_pecenyCheeseLime": {
+      "cs": "Roll Pečený Cheese s limetkou",
+      "uk": "Рол Чиз Лайм запеченный",
+      "ru": "Ролл Чиз Лайм запеченный"
+    },
+    "roll_linyTempura": {
+      "cs": "Líný tempura roll",
+      "uk": "Рол Ленивый темпура",
+      "ru": "Ролл Ленивый темпура"
+    },
+    "roll_philaSurimi": {
+      "cs": "Roll od Phila Surimy",
+      "uk": "Рол Фила Сурими",
+      "ru": "Ролл Фила Сурими"
+    },
+    "roll_aljasky": {
+      "cs": "Roll Aljašky",
+      "uk": "Рол Аляска",
+      "ru": "Ролл Аляска"
+    },
+    "roll_californiaMasago": {
+      "cs": "California Roll v masagu",
+      "uk": "Рол Калифорния в Масаго",
+      "ru": "Ролл Калифорния в Масаго"
+    },
+    "roll_alaskaCrunchMangoCucumber": {
+      "cs": "Roll Alaska crunch s mangem a okurkou",
+      "uk": "Рол Аляска кранч с манго и огурцом",
+      "ru": "Ролл Аляска кранч с манго и огурцом"
+    },
+    "roll_kralovna": {
+      "cs": "Roll Královna",
+      "uk": "Рол Королева",
+      "ru": "Ролл Королева"
+    },
+    "roll_futomakiSalmon": {
+      "cs": "Futomaki s lososem",
+      "uk": "Рол Футомак с лососем",
+      "ru": "Ролл Футомак с лососем"
+    },
+    "roll_lazyLosos": {
+      "cs": "Roll Lazy Losos",
+      "uk": "Рол Ленивый лосось",
+      "ru": "Ролл Ленивый лосось"
+    },
+    "roll_philadelphiaSesame": {
+      "cs": "Roll Philadelphia v sezamu",
+      "uk": "Рол Филадельфия в Кунжуте",
+      "ru": "Ролл Филадельфия в Кунжуте"
+    },
+    "roll_futomakiTuna": {
+      "cs": "Futomaki s tuňákem",
+      "uk": "Рол Футомак с тунцом",
+      "ru": "Ролл Футомак с тунцом"
+    },
+    "roll_lazyTeriyaki": {
+      "cs": "Roll Lazy Teriyaki",
+      "uk": "Рол Ленивый терияки",
+      "ru": "Ролл Ленивый терияки"
+    },
+    "roll_philadelphiaLux": {
+      "cs": "Roll Philadelphia Lux",
+      "uk": "Рол Филадельфия Люкс",
+      "ru": "Ролл Филадельфия Люкс"
+    },
+    "roll_vulkanWhite": {
+      "cs": "Roll Vulkan White",
+      "uk": "Рол Вулкан White",
+      "ru": "Ролл Вулкан White"
+    },
+    "roll_futomakiShrimpTempuraMango": {
+      "cs": "Roll Futomaki s krevetou v tempuře a mangem",
+      "uk": "Рол Футомак с креветкою в темпуре и манго",
+      "ru": "Ролл Футомак с креветкою в темпуре и манго"
+    },
+    "roll_avocadoFriedSalmon": {
+      "cs": "Roll Avokádo smažený losos",
+      "uk": "Рол Авокадо Жаренный лосось",
+      "ru": "Ролл Авокадо Жаренный лосось"
+    },
+    "roll_vulkanLosos": {
+      "cs": "Roll Vulkan losos",
+      "uk": "Рол Вулкан лосось",
+      "ru": "Ролл Вулкан лосось"
+    },
+    "roll_filaCrunchMangoAvocado": {
+      "cs": "Roll Fila crunch s mangem a avokádem",
+      "uk": "Рол Фила кранч с манго и авокадо",
+      "ru": "Ролл Фила кранч с манго и авокадо"
+    },
+    "roll_tunaTempura": {
+      "cs": "Roll Tuňák v tempuře",
+      "uk": "Рол Тунец в темпуре",
+      "ru": "Ролл Тунец в темпуре"
+    },
+    "roll_avocadoShrimp": {
+      "cs": "Roll Avokádo s krevetou",
+      "uk": "Рол Авокадо с креветкой",
+      "ru": "Ролл Авокадо с креветкой"
+    },
+    "roll_cucumberFriedSalmonMango": {
+      "cs": "Roll v okurce se smaženým lososem a mangem",
+      "uk": "Рол в огурце с жаренным лососем и манго",
+      "ru": "Ролл в огурце с жаренным лососем и манго"
+    },
+    "roll_californiaSesame": {
+      "cs": "California Roll v sezamu",
+      "uk": "Рол Калифорния в кунжуте",
+      "ru": "Ролл Калифорния в кунжуте"
+    },
+    "roll_teriyakiTempura": {
+      "cs": "Roll Teriyaki v tempuře",
+      "uk": "Рол Терияки в темпуре",
+      "ru": "Ролл Терияки в темпуре"
+    },
+    "roll_dvaSyry": {
+      "cs": "Roll Dva sýry",
+      "uk": "Рол Два сыра",
+      "ru": "Ролл Два сыра"
+    },
+    "roll_kremovaRoladaTeriyaki": {
+      "cs": "Krémová roláda Teriyaki",
+      "uk": "Рол Сливочный терияки",
+      "ru": "Ролл Сливочный терияки"
+    },
+    "roll_californiaTempura": {
+      "cs": "California Roll v tempuře",
+      "uk": "Рол Калифорния в темпуре",
+      "ru": "Ролл Калифорния в темпуре"
+    },
+    "roll_firemniTempura": {
+      "cs": "Firemní Roll v tempuře",
+      "uk": "Рол Фирменный в Темпуре",
+      "ru": "Ролл Фирменный в Темпуре"
+    },
+    "roll_teriyakiMangoTempura": {
+      "cs": "Roll Teriyaki Mango Tempura",
+      "uk": "Рол Терияки манго темпура",
+      "ru": "Ролл Терияки манго темпура"
+    },
+    "roll_bossTempura": {
+      "cs": "Roll Boss v tempuře",
+      "uk": "Рол Босс в темпуре",
+      "ru": "Ролл Босс в темпуре"
+    },
+    "roll_miniAvocado": {
+      "cs": "Mini Roll s avokádem",
+      "uk": "Мини ролл с авокадо",
+      "ru": "Мини ролл с авокадо"
+    },
+    "roll_miniCheese": {
+      "cs": "Mini Roll se sýrem",
+      "uk": "Мини ролл с сыром",
+      "ru": "Мини ролл с сыром"
+    },
+    "roll_miniFilo": {
+      "cs": "Mini Roll filo",
+      "uk": "Мини ролл фила",
+      "ru": "Мини ролл фила"
+    },
+    "roll_miniEel": {
+      "cs": "Mini Roll s úhořem",
+      "uk": "Мини Рол с Угрем",
+      "ru": "Мини Ролл с Угрем"
+    },
+    "roll_miniSalmon": {
+      "cs": "Mini Roll s lososem",
+      "uk": "Мини ролл с лососем",
+      "ru": "Мини ролл с лососем"
+    },
+    "roll_miniCucumber": {
+      "cs": "Mini Roll s okurkou",
+      "uk": "Мини Рол с Огурцом",
+      "ru": "Мини Ролл с Огурцом"
+    },
+    "roll_miniTuna": {
+      "cs": "Mini Roll s tuňákem",
+      "uk": "Мини Рол с Тунцом",
+      "ru": "Мини Ролл с Тунцом"
+    },
+    "roll_miniTeriyaki": {
+      "cs": "Mini Roll s teriyaki",
+      "uk": "Мини ролл с терияки",
+      "ru": "Мини ролл с терияки"
+    }
+  }
+}

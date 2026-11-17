@@ -1,0 +1,25 @@
+package com.panasiuk.pidkati.dto.users;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+
+/**
+ * DTO for authentication response.
+ * 
+ * @param error optional error code like LOGIN_TAKEN, EMAIL_TAKEN
+ */
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Accessors(chain = true)
+public class AuthResponseDTO {
+
+    private String accessToken;
+    private SanitizedUserDTO user;
+    private String error;
+    private boolean newUser;
+}

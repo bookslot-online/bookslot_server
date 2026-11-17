@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="${locale}">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark only">
+    <meta name="supported-color-schemes" content="dark">
+    <title>$t.subject</title>
+
+    <!--[if mso]>
+    <style type="text/css">
+        body, table, td {font-family: Arial, sans-serif !important;}
+    </style>
+    <![endif]-->
+
+    <style type="text/css">
+        :root {
+            color-scheme: dark only;
+            supported-color-schemes: dark;
+        }
+
+        body {
+            margin: 0 !important;
+            padding: 0 !important;
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+            font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+            background-color: #1a1a1a !important;
+            color: #d1d5db !important;
+        }
+
+        table {
+            border-collapse: collapse;
+            mso-table-lspace: 0pt;
+            mso-table-rspace: 0pt;
+        }
+
+        @media only screen and (max-width: 600px) {
+            .email-container {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .content-padding {
+                padding: 30px 20px !important;
+            }
+            .header-padding {
+                padding: 30px 20px 24px !important;
+            }
+            .footer-padding {
+                padding: 20px !important;
+            }
+            h2 {
+                font-size: 22px !important;
+            }
+            .brand-logo {
+                width: 140px !important;
+                height: auto !important;
+            }
+        }
+    </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #1a1a1a; color: #d1d5db; font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;">
+    <table role="presentation" class="email-wrapper" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 0; padding: 0; background-color: #1a1a1a;" bgcolor="#1a1a1a">
+        <tr>
+            <td align="center" style="padding: 40px 20px;">
+                <table role="presentation" class="email-container" width="600" border="0" cellspacing="0" cellpadding="0" style="max-width: 600px; width: 100%; margin: 0 auto; background-color: #1f1f1f; border-radius: 12px; box-shadow: 0 2px 16px rgba(0,0,0,0.45);" bgcolor="#1f1f1f">
+                    <tr>
+                        <td class="header-padding" align="center" style="padding: 36px 40px 28px; text-align: center; background: linear-gradient(135deg, #111111 0%, #a22c29 100%); border-radius: 12px 12px 0 0;" bgcolor="#111111">
+                            <img class="brand-logo" src="cid:app-icon" alt="SushiBoss" width="168" height="44" style="display: block; width: 168px; max-width: 168px; height: auto; margin: 0 auto; border: 0; outline: none; text-decoration: none;">
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="content-padding content-cell" style="padding: 40px; background-color: #1f1f1f;" bgcolor="#1f1f1f">
+                            <h2 class="content-heading" style="margin: 0 0 12px; padding: 0; font-size: 24px; font-weight: 600; line-height: 1.3; color: #e5e7eb; font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;">
+                                $t.title
+                            </h2>
+                            <p class="content-text" style="margin: 0 0 20px; padding: 0; font-size: 16px; line-height: 1.6; color: #d1d5db; font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;">
+                                $t.message
+                            </p>
+                            <p class="content-text" style="margin: 0 0 20px; padding: 0; font-size: 16px; line-height: 1.6; color: #d1d5db; font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;">
+                                <strong>$t.scheduledLabel</strong> $scheduledDate
+                            </p>
+                            <p class="content-text" style="margin: 0 0 16px; padding: 0; font-size: 16px; line-height: 1.6; color: #d1d5db; font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;">
+                                $t.cancelIntro
+                            </p>
+                            <div style="margin: 20px 0; text-align: center;">
+                                <a href="$cancelUrl" style="display: inline-block; padding: 14px 28px; background-color: #a22c29; color: #ffffff; text-decoration: none; border-radius: 12px; font-size: 16px; font-weight: 600;">
+                                    $t.cancelButton
+                                </a>
+                            </div>
+                            <p class="content-text" style="margin: 16px 0 0; padding: 0; font-size: 16px; line-height: 1.6; color: #d1d5db; font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;">
+                                $t.loginHint
+                            </p>
+                            <p class="content-text-light" style="margin: 20px 0 0; padding: 0; font-size: 13px; line-height: 1.5; color: #9ca3af; font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;">
+                                $t.ignore
+                            </p>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="footer-padding footer-cell" align="center" style="padding: 24px 40px; text-align: center; background-color: #111827; border-radius: 0 0 12px 12px; border-top: 1px solid #374151;" bgcolor="#111827">
+                            <p class="footer-text" style="margin: 0; padding: 0; font-size: 13px; line-height: 1.5; color: #9ca3af; font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;">
+                                $t.footer
+                            </p>
+                            <p class="footer-text" style="margin: 8px 0 0; padding: 0; font-size: 13px; line-height: 1.5; color: #9ca3af; font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;">
+                                © $year SushiBoss. $t.rights
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

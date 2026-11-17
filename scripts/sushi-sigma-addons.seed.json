@@ -1,0 +1,374 @@
+{
+  "description": "Insert/update payload for Sushi Sigma product details page and add-on options",
+  "database": "sushiboss",
+  "collection": "shop_products",
+  "operations": [
+    {
+      "type": "updateOne",
+      "filter": {
+        "_id": "set_sushiSigma"
+      },
+      "update": {
+        "$set": {
+          "allowedExtraOptionProductIds": [
+            "*"
+          ]
+        }
+      }
+    },
+    {
+      "type": "updateOne",
+      "filter": {
+        "_id": "set_doubleFish"
+      },
+      "update": {
+        "$set": {
+          "allowedExtraOptionProductIds": [
+            "*"
+          ]
+        }
+      }
+    },
+    {
+      "type": "insertMany",
+      "documents": [
+        {
+          "_id": "extra_sushiSetSidesCombo",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Набір додатків до суші",
+            "cs": "Suprava priloh",
+            "en": "Sushi garnish set",
+            "de": "Sushi Beilagenset",
+            "fr": "Set d'accompagnements sushi",
+            "es": "Set de acompanamientos sushi",
+            "pt-BR": "Kit de acompanhamentos sushi"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": null,
+          "priceCents": 4900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/sushi_addings_set.jpg",
+          "active": true,
+          "sortOrder": 1001
+        },
+        {
+          "_id": "extra_holders",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Тримачі",
+            "cs": "Drzaky",
+            "en": "Holders",
+            "de": "Halter",
+            "fr": "Supports",
+            "es": "Soportes",
+            "pt-BR": "Suportes"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": null,
+          "priceCents": 300,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/stick_holders.jpg",
+          "active": true,
+          "sortOrder": 1002
+        },
+        {
+          "_id": "extra_wasabi1",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Васабі 1 шт",
+            "cs": "Wasabi 1 ks",
+            "en": "Wasabi 1 pc",
+            "de": "Wasabi 1 Stk",
+            "fr": "Wasabi 1 pc",
+            "es": "Wasabi 1 ud",
+            "pt-BR": "Wasabi 1 un"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": 10,
+          "priceCents": 1900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/sushi_wasabi.jpg",
+          "active": true,
+          "sortOrder": 1003
+        },
+        {
+          "_id": "extra_pickledGinger1",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Маринований імбир 1 шт",
+            "cs": "Nakladany zazvor 1 ks",
+            "en": "Pickled ginger 1 pc",
+            "de": "Eingelegter Ingwer 1 Stk",
+            "fr": "Gingembre marine 1 pc",
+            "es": "Jengibre encurtido 1 ud",
+            "pt-BR": "Gengibre em conserva 1 un"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": 15,
+          "priceCents": 1900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/sushi_zazvar.jpg",
+          "active": true,
+          "sortOrder": 1004
+        },
+        {
+          "_id": "extra_soySauce1",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Соєвий соус 1 шт",
+            "cs": "Sojova omacka",
+            "en": "Soy sauce",
+            "de": "Sojasosse",
+            "fr": "Sauce soja",
+            "es": "Salsa de soja",
+            "pt-BR": "Molho de soja"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": 40,
+          "priceCents": 1900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/soy_souce.jpg",
+          "active": true,
+          "sortOrder": 1005
+        },
+        {
+          "_id": "extra_unagiSauce20gPlus",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Соус Унагі 20 г",
+            "cs": "Omacka Unagi (20 g)",
+            "en": "Unagi sauce (20 g)",
+            "de": "Unagi-Sosse (20 g)",
+            "fr": "Sauce unagi (20 g)",
+            "es": "Salsa unagi (20 g)",
+            "pt-BR": "Molho unagi (20 g)"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": 20,
+          "priceCents": 1900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/unagi_souce_20g.jpg",
+          "active": true,
+          "sortOrder": 1006
+        },
+        {
+          "_id": "extra_salmon20g",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Лосось 20 г",
+            "cs": "Losos (20 g)",
+            "en": "Salmon (20 g)",
+            "de": "Lachs (20 g)",
+            "fr": "Saumon (20 g)",
+            "es": "Salmon (20 g)",
+            "pt-BR": "Salmao (20 g)"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": 20,
+          "priceCents": 4900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/salmon_20g.png",
+          "active": true,
+          "sortOrder": 1011
+        },
+        {
+          "_id": "extra_salmonTeriyaki20g",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Лосось теріякі 20 г",
+            "cs": "Losos teriyaki (20 g)",
+            "en": "Teriyaki salmon (20 g)",
+            "de": "Teriyaki-Lachs (20 g)",
+            "fr": "Saumon teriyaki (20 g)",
+            "es": "Salmon teriyaki (20 g)",
+            "pt-BR": "Salmao teriyaki (20 g)"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": 20,
+          "priceCents": 3900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/salmon_teriyaki_20g.png",
+          "active": true,
+          "sortOrder": 1012
+        },
+        {
+          "_id": "extra_tuna20g",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Тунець 20 г",
+            "cs": "Tunak (20 g)",
+            "en": "Tuna (20 g)",
+            "de": "Thunfisch (20 g)",
+            "fr": "Thon (20 g)",
+            "es": "Atun (20 g)",
+            "pt-BR": "Atum (20 g)"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": 20,
+          "priceCents": 7900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/tuna_20g.png",
+          "active": true,
+          "sortOrder": 1013
+        },
+        {
+          "_id": "extra_eel20g",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Вугор 20 г",
+            "cs": "Uhor (20 g)",
+            "en": "Eel (20 g)",
+            "de": "Aal (20 g)",
+            "fr": "Anguille (20 g)",
+            "es": "Anguila (20 g)",
+            "pt-BR": "Enguia (20 g)"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": 20,
+          "priceCents": 9900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/eel_20g.png",
+          "active": true,
+          "sortOrder": 1014
+        },
+        {
+          "_id": "extra_shrimp20g",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Креветка 20 г",
+            "cs": "Kreveta (20 g)",
+            "en": "Shrimp (20 g)",
+            "de": "Garnele (20 g)",
+            "fr": "Crevette (20 g)",
+            "es": "Camaron (20 g)",
+            "pt-BR": "Camarao (20 g)"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": 20,
+          "priceCents": 4900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/shrimp_20g.png",
+          "active": true,
+          "sortOrder": 1015
+        },
+        {
+          "_id": "extra_avocado20g",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Авокадо 20 г",
+            "cs": "Avokado (20 g)",
+            "en": "Avocado (20 g)",
+            "de": "Avocado (20 g)",
+            "fr": "Avocat (20 g)",
+            "es": "Aguacate (20 g)",
+            "pt-BR": "Abacate (20 g)"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": 20,
+          "priceCents": 1900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/avocado_20g.png",
+          "active": true,
+          "sortOrder": 1016
+        },
+        {
+          "_id": "extra_creamCheese20g",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Вершковий сир 20 г",
+            "cs": "Smetanovy syr (20 g)",
+            "en": "Cream cheese (20 g)",
+            "de": "Frischkase (20 g)",
+            "fr": "Fromage frais (20 g)",
+            "es": "Queso crema (20 g)",
+            "pt-BR": "Cream cheese (20 g)"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": 20,
+          "priceCents": 1900,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/cream_cheese_20g.png",
+          "active": true,
+          "sortOrder": 1017
+        },
+        {
+          "_id": "extra_packaging",
+          "category": "extras",
+          "allCities": true,
+          "cityIds": [],
+          "names": {
+            "uk": "Пакування",
+            "cs": "Baleni",
+            "en": "Packaging",
+            "de": "Verpackung",
+            "fr": "Emballage",
+            "es": "Empaque",
+            "pt-BR": "Embalagem"
+          },
+          "descriptions": {},
+          "ingredients": {},
+          "allowedExtraOptionProductIds": [],
+          "weightGrams": null,
+          "priceCents": 600,
+          "compareAtCents": null,
+          "imagePath": "/images/products/extras/packaging.jpg",
+          "active": true,
+          "sortOrder": 1021
+        }
+      ]
+    }
+  ]
+}

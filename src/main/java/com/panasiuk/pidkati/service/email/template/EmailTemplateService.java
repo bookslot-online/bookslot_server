@@ -1,0 +1,29 @@
+package com.panasiuk.pidkati.service.email.template;
+
+import jakarta.validation.constraints.NotBlank;
+
+/**
+ * Service for generating email templates
+ */
+public interface EmailTemplateService {
+
+    /**
+     * Generate MFA verification email HTML content
+     */
+    EmailContent generateMfaCode(@NotBlank String locale, @NotBlank String code);
+
+    EmailContent generateAccountDeletionRequested(
+        @NotBlank String locale,
+        @NotBlank String cancelUrl,
+        @NotBlank String scheduledDate,
+        int gracePeriodDays
+    );
+
+    EmailContent generatePasswordReset(@NotBlank String locale, @NotBlank String resetUrl);
+
+    record EmailContent(
+        String subject,
+        String htmlContent,
+        String textContent
+    ) {}
+}

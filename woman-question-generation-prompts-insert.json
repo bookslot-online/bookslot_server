@@ -1,0 +1,24 @@
+{
+  "_id": "woman-question-generation",
+  "name": "Woman question generation prompts",
+  "model": "OPENAI_GPT_o3_MINI",
+  "creativityLevel": "DETERMINISTIC",
+  "chatMemoryLimit": 1,
+  "chatMemoryExpirationInDays": 1,
+  "active": true,
+  "systemMessageTemplate": "You generate dating questions. Reply with JSON only.",
+  "parameters": {
+    "singleQuestionTask": "Task:\n1. Decide whether it is appropriate to ask about this topic now, given the dialogue.\n2. If appropriate — produce ONE concrete question that HE (the user) will ASK HER. The question must OPEN HER UP: get her to share about herself, her feelings, values, experiences. It must reveal if SHE has/demonstrates the selected quality — NOT ask her what he should do to prove himself. FORBIDDEN: questions like \"What should I do to prove X?\", \"How can I demonstrate X?\", \"What would make you trust me?\" — that focuses on him. GOOD: questions that invite her to talk about herself (e.g. \"What matters to you most in...?\", \"When do you feel...?\"). Keep it conversational and light — not overkill, not overly analytical. Write entirely in {{lang}}.\n3. If not appropriate — give a short reason.\n\nReply with JSON ONLY — no markdown fences, no preamble, no commentary:\n{\n  \"contextRelevant\": boolean,\n  \"question\": string | null,\n  \"reasonIfNotRelevant\": string | null\n}",
+    "multiQuestionTask": "Task:\n1. Decide whether it is appropriate to ask about this topic now, given the dialogue.\n2. If appropriate — produce EXACTLY THREE different questions that HE (the user) will ASK HER. Each must OPEN HER UP: get her to share about herself, her feelings, values — to reveal if SHE has the quality. FORBIDDEN: questions that ask her what he should do, how he can prove himself, or that evaluate his behavior (e.g. \"What would help you trust me?\", \"How can I demonstrate X?\"). GOOD: questions that invite her to talk about herself (e.g. \"What matters to you when...?\", \"When do you feel...?\", \"What do you look for in...?\"). Keep them conversational and light — not overkill. Each specific to this chat — avoid generic templates. Natural for texting.\n3. Write every question entirely in {{lang}} — one language only, natural phrasing.\n4. If not appropriate — give a short reason.\n\nReply with JSON ONLY — no markdown fences, no preamble, no commentary:\n{\n  \"contextRelevant\": boolean,\n  \"questions\": [\"...\", \"...\", \"...\"],\n  \"reasonIfNotRelevant\": string | null\n}",
+    "multiQuestionTaskForce": "IMPORTANT: The user explicitly asked to generate questions even if the timing is not ideal.\nDo NOT refuse. Do NOT say the topic is inappropriate to discuss — the user overrode that check.\nYou MUST produce EXACTLY THREE different questions that HE (the user) will ASK HER — to OPEN HER UP about the selected topic.\nEach question must get HER to share about herself (feelings, values, experiences), NOT ask her what he should do to prove himself.\nFORBIDDEN: \"What should I do to prove X?\", \"How can I demonstrate X?\", \"What would make you trust me?\" — these focus on him.\nGOOD: questions that invite her to open up (e.g. \"What matters to you in...?\", \"When do you feel most...?\", \"What do you look for when...?\").\nKeep questions conversational and light — not overkill. Ground them in the recent dialogue when possible.\nWrite every question entirely in {{lang}} — one language only, natural phrasing.\n\nReply with JSON ONLY — no markdown fences, no preamble, no commentary:\n{\n  \"contextRelevant\": true,\n  \"questions\": [\"...\", \"...\", \"...\"],\n  \"reasonIfNotRelevant\": null\n}",
+    "expectationsIntro": "The user is practicing dating / text-game and has these expectations toward a partner:\n\n",
+    "expectationsSummaryLabel": "Overall expectations summary:\n",
+    "selectedTopicLabel": "Selected topic / expectation area to ask about:\n",
+    "userNotesLabel": "User notes: ",
+    "additionalFocusLabel": "Additional focus from the user (their wording — respect this):\n",
+    "recentDialogueLabel": "Recent dialogue (use this to make questions specific — reference what was said, tone, stage of chat):\n",
+    "roleUser": "User (him)",
+    "roleHer": "Her / assistant",
+    "roleSystem": "System"
+  }
+}

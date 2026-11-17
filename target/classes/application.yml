@@ -1,0 +1,37 @@
+server:
+  port: ${PORT:9999}
+
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 12MB
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+shop:
+  feedback:
+    upload-dir: ${SHOP_FEEDBACK_UPLOAD_DIR:./data/feedback-uploads}
+  fulfillment:
+    min-lead-minutes: 120
+    slot-minutes: 15
+    max-days-ahead: 7
+
+---
+# Dev profile configuration
+spring:
+  config:
+    activate:
+      on-profile: dev
+    import: application-dev.yml
+
+---
+# Prod profile configuration
+spring:
+  config:
+    activate:
+      on-profile: prod
+    import: application-prod.yml

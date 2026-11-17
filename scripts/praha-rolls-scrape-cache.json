@@ -1,0 +1,722 @@
+{
+  "2714": {
+    "legacyId": "2714",
+    "title": "Roll Dva sýry Chicken",
+    "weightGrams": 276,
+    "priceCents": 18900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, uzené kuřecí maso, okurka, smetanový sýr, omáčka unagi, sýr čedar, mix sezamuPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/dva%20sura%20chicken-700x700-product_thumb.png"
+  },
+  "176": {
+    "legacyId": "176",
+    "title": "Roll Lazy mango mix",
+    "weightGrams": 262,
+    "priceCents": 19900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori, filet z lososa, smetanový sýr, mango, sezamová směs, krabOzdoby: sója-1 ks, zázvor-1 ks, wasabi-1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%BB%D0%B5%D0%B4%D0%B0%D1%87%D0%B8%D0%B9%20%D0%BC%D0%B0%D0%BD%D0%B3%D0%BE%20%D0%BC%D0%B8%D0%BA%D1%81-700x700-product_thumb.png"
+  },
+  "188": {
+    "legacyId": "188",
+    "title": "Roll Alaska s krevetou",
+    "weightGrams": 266,
+    "priceCents": 21900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori, okurka, smetanový sýr, vařené tygří krevetyPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%B0%D0%BB%D1%8F%D1%81%D0%BA%D0%B0%20%D1%81%20%D0%BA%D1%80%D0%B5%D0%B2%D0%B5%D1%82%D0%BA%D0%BE%D0%B9-700x700-product_thumb.png"
+  },
+  "2720": {
+    "legacyId": "2720",
+    "title": "Roll Teriyaki Assorti",
+    "weightGrams": 240,
+    "priceCents": 19900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, opečený losos, okurka, krabí mix, červené Masago, černý sezamPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/teriyaki%20assorti-700x700-product_thumb.png"
+  },
+  "2387": {
+    "legacyId": "2387",
+    "title": "Roll Fila Masago Teriyaki",
+    "weightGrams": 237,
+    "priceCents": 14900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smažený losos, smetanový sýr, okurka, červené masago.",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/fila%20masago%20teriyaki-700x700-product_thumb.jpg"
+  },
+  "178": {
+    "legacyId": "178",
+    "title": "Roll Philadelphia",
+    "weightGrams": 266,
+    "priceCents": 18900,
+    "compareAtCents": 22900,
+    "descriptionCs": "rýže, nori, smetanový sýr, losos, okurkaPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D1%84%D0%B8%D0%BB%D0%B0-700x700-product_thumb.png"
+  },
+  "2417": {
+    "legacyId": "2417",
+    "title": "Roll Hot Ayashi",
+    "weightGrams": 275,
+    "priceCents": 19900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krabí mix, omeleta tamago, omáčka ayashi, omáčka unagiPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/%20%D0%B0%D1%8F%D1%88%D0%B8%20%D1%81%D0%B0%D0%B9%D1%82-700x700-product_thumb.png"
+  },
+  "2368": {
+    "legacyId": "2368",
+    "title": "Roll Philadelphia classic",
+    "weightGrams": 246,
+    "priceCents": 21900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori, smetanový sýr, losos",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D1%84%D0%B8%D0%BB%D0%B0%20%D0%BA%D0%BB%D0%B0%D1%81%D0%B8%D0%BA-700x700-product_thumb.png"
+  },
+  "1090": {
+    "legacyId": "1090",
+    "title": "Roll Philadelphia s úhořem",
+    "weightGrams": 276,
+    "priceCents": 33900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori, okurka, úhoř, unagi omáčka, smetanový sýr, lehký sezamPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%BA%D0%B0%D0%BD%D0%B0%D0%B4%D0%B0-700x700-product_thumb.png"
+  },
+  "2717": {
+    "legacyId": "2717",
+    "title": "Pečený Cheese Roll",
+    "weightGrams": 277,
+    "priceCents": 15500,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, sýrová směs, smetanový sýr, okurkaPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/cheese%20zapech-700x700-product_thumb.png"
+  },
+  "2716": {
+    "legacyId": "2716",
+    "title": "Pečený Smetanový Roll",
+    "weightGrams": 275,
+    "priceCents": 15500,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smetanový sýr, okurka, omáčka AyashiPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/vershkovuy%20zapech-700x700-product_thumb.png"
+  },
+  "240": {
+    "legacyId": "240",
+    "title": "Roll Philadelphia s tuňákem",
+    "weightGrams": 275,
+    "priceCents": 22900,
+    "compareAtCents": null,
+    "descriptionCs": "Smetanový sýr, okurka, tuňák, rýže, nori, omáčka unagi, sezamPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D1%84%D0%B8%D0%BB%D0%B0%D0%B4%D0%B5%D0%BB%D1%8C%D1%84%D0%B8%D1%8F%20%D1%81%20%D1%82%D1%83%D0%BD%D1%86%D0%BE%D0%BC-700x700-product_thumb.png"
+  },
+  "2722": {
+    "legacyId": "2722",
+    "title": "Roll Philadelphia Teriyaki",
+    "weightGrams": 282,
+    "priceCents": 22900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, opečený losos, mango, smetanový sýr, černé Masago, lososPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/fila%20teriyaki-700x700-product_thumb.png"
+  },
+  "2774": {
+    "legacyId": "2774",
+    "title": "Horký roll Rolopád",
+    "weightGrams": 303,
+    "priceCents": 18900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, losos, krabí mix, okurka, sýr cheddar, směs sezamu.",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/garyachuy%20rolopad-700x700-product_thumb.png"
+  },
+  "2631": {
+    "legacyId": "2631",
+    "title": "Rolka Pečená sopka s tuňákem",
+    "weightGrams": 280,
+    "priceCents": 24900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smetanový sýr, okurka, tuňák, masago kaviár, ayashi omáčkaPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/%20%D0%B7%D0%B0%D0%BF%D0%B5%D1%87%D0%B5%D0%BD%D0%B8%D0%B9%20%D0%B2%D1%83%D0%BB%D0%BA%D0%B0%D0%BD%20%D0%B7%20%D1%82%D1%83%D0%BD%D1%86%D0%B5%D0%BC-700x700-product_thumb.png"
+  },
+  "2779": {
+    "legacyId": "2779",
+    "title": "Roll California v okurce s lososem",
+    "weightGrams": 263,
+    "priceCents": 17900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, losos, krabí mix, okurka, červené masago, směs sezamu, omáčka unagi.",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/kalifa%20v%20ogirku%20z%20lososem-700x700-product_thumb.jpg"
+  },
+  "2780": {
+    "legacyId": "2780",
+    "title": "Roll Mango Teriyaki",
+    "weightGrams": 232,
+    "priceCents": 14900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, mango, avokádo, smažený losos, pikantní omáčka Spicy.",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/mango%20teriyaki-700x700-product_thumb.jpg"
+  },
+  "2775": {
+    "legacyId": "2775",
+    "title": "Roll Teriyaki Tamago Krab",
+    "weightGrams": 247,
+    "priceCents": 14900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smažený losos, omeleta tamago, krabí mix, směs sezamu, omáčka unagi.",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/teriyaki%20tamago%20krab-700x700-product_thumb.png"
+  },
+  "2715": {
+    "legacyId": "2715",
+    "title": "Roll Tuňák Teriyaki s lososem",
+    "weightGrams": 292,
+    "priceCents": 25900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, opečený losos, okurka, smetanový sýr, černé Masago, tuňák",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/tuna%20losos-700x700-product_thumb.png"
+  },
+  "2773": {
+    "legacyId": "2773",
+    "title": "Roll Filadrama",
+    "weightGrams": 252,
+    "priceCents": 14900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže,&nbsp;nori,&nbsp;smažený&nbsp;losos,&nbsp;okurka,&nbsp;krabí&nbsp;mix,&nbsp;červené&nbsp;masago,&nbsp;smetanový&nbsp;sýr,&nbsp;černý&nbsp;sezam.",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/filadrama-700x700-product_thumb.png"
+  },
+  "2632": {
+    "legacyId": "2632",
+    "title": "Roll Pečená Philadelphia s krevetami",
+    "weightGrams": 262,
+    "priceCents": 22900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, omeleta tamago, okurka, krevety, tvrdý sýr, majonéza, unagi omáčkaPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/surnuy-700x700-product_thumb.png"
+  },
+  "2663": {
+    "legacyId": "2663",
+    "title": "Roll Kreveta Crunch Mix",
+    "weightGrams": 274,
+    "priceCents": 19900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, omeleta tamago, okurka, krevety, tvrdý sýr, majonéza, unagi omáčkaPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/%20%D0%BA%D1%80%D0%B0%D0%BD%D1%87-700x700-product_thumb.png"
+  },
+  "2745": {
+    "legacyId": "2745",
+    "title": "Roll Pečený Vesuvius",
+    "weightGrams": 290,
+    "priceCents": 12900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, omeleta tamago, krabí mix, ledový salát, limetka, omáčka Unagi, sýrová směs",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/vezuviy-700x700-product_thumb.png"
+  },
+  "2693": {
+    "legacyId": "2693",
+    "title": "Baked krab roll",
+    "weightGrams": 285,
+    "priceCents": 16900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krabí mix, okurka, sýrový přeliv, unagi omáčka, oranžové masago kaviárPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/zapech%20crabuk-700x700-product_thumb.jpg"
+  },
+  "2776": {
+    "legacyId": "2776",
+    "title": "Zapečený roll Kus",
+    "weightGrams": 285,
+    "priceCents": 17900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, omeleta tamago, okurka, losos, omáčka Ayashi, omáčka unagi, směs sezamu.",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/zapech%20kus-700x700-product_thumb.png"
+  },
+  "2653": {
+    "legacyId": "2653",
+    "title": "Roll Pečený s kuřecím masem",
+    "weightGrams": 300,
+    "priceCents": 18900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, omeleta tamago, okurka, krevety, tvrdý sýr, majonéza, unagi omáčkaPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/%20%D0%B7%D0%B0%D0%BF%D0%B5%D1%87%D0%B5%D0%BD%D0%B8%D0%B9%20%D0%B7%20%D0%BA%D1%83%D1%80%D0%BA%D0%BE%D1%8E-700x700-product_thumb.png"
+  },
+  "2777": {
+    "legacyId": "2777",
+    "title": "Zapečený roll Chrum",
+    "weightGrams": 305,
+    "priceCents": 19900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krabí mix, mango, losos, sýrová směs, černý sezam, oranžové masago.",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/zapech%20hrum-700x700-product_thumb.png"
+  },
+  "2740": {
+    "legacyId": "2740",
+    "title": "Roll Pečená Královská kreveta",
+    "weightGrams": 305,
+    "priceCents": 19900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, omeleta tamago, vařená tygří kreveta, smetanový sýr, červené masago, sýrová směsPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D1%81%D0%B0%D0%B9%D1%82%20%28%20%D1%84%D0%BE%D0%BC%D0%B0%D1%82%20%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%29-20-700x700-product_thumb.png"
+  },
+  "2778": {
+    "legacyId": "2778",
+    "title": "Roll Líné Fish Duo",
+    "weightGrams": 252,
+    "priceCents": 17900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže,&nbsp;nori,&nbsp;smažený&nbsp;tuňák,&nbsp;smažený&nbsp;losos,&nbsp;omeleta&nbsp;tamago,&nbsp;krabí&nbsp;mix,&nbsp;pikantní&nbsp;omáčka&nbsp;Spicy,&nbsp;černý&nbsp;sezam.",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/fish%20duo-700x700-product_thumb.png"
+  },
+  "2741": {
+    "legacyId": "2741",
+    "title": "Roll Losos Yaki",
+    "weightGrams": 265,
+    "priceCents": 16900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, losos, okurka, krabí mix, červené masago, omáčka YakiPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/losos%20yaki-700x700-product_thumb.png"
+  },
+  "2742": {
+    "legacyId": "2742",
+    "title": "Roll Origami",
+    "weightGrams": 263,
+    "priceCents": 16900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smažený losos, smetanový sýr, omáčka Spicy, sýrová směs s parmazánem, tuňákové hoblinkyPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/orugami-700x700-product_thumb.png"
+  },
+  "2743": {
+    "legacyId": "2743",
+    "title": "Roll Tuňák Yaki",
+    "weightGrams": 265,
+    "priceCents": 17900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, tuňák, okurka, krabí mix, oranžové masago, omáčka YakiPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/tynec%20yaki-700x700-product_thumb.png"
+  },
+  "2445": {
+    "legacyId": "2445",
+    "title": "Roll Philadelphia s tuňákem classic",
+    "weightGrams": 246,
+    "priceCents": 21900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krémový sýr, tuňákPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D1%84%D0%B8%D0%BB%D0%B0%20%D1%81%20%D1%82%D1%83%D0%BD%D1%86%D0%BE%D0%BC%20%D0%BA%D0%BB%D0%B0%D1%81%D0%B8%D0%BA-700x700-product_thumb.png"
+  },
+  "2418": {
+    "legacyId": "2418",
+    "title": "Roll Hot Italiano",
+    "weightGrams": 275,
+    "priceCents": 22900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krabí mix, losos, parmezán, omáčka unagiPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/roll%20hot%20italiano-700x700-product_thumb.jpg"
+  },
+  "2369": {
+    "legacyId": "2369",
+    "title": "Roll Hot sýrová",
+    "weightGrams": 265,
+    "priceCents": 22900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori,  krabí mix, parmezánPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/surnuy-700x700-product_thumb.png"
+  },
+  "2744": {
+    "legacyId": "2744",
+    "title": "Roll Pečený Cheese s limetkou",
+    "weightGrams": 304,
+    "priceCents": 13900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, sýrová směs s parmazánem, krabí mix, okurka, omeleta tamago, omáčka spicy, limetkaPřílohy: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D1%81%D0%B0%D0%B9%D1%82%20%28%20%D1%84%D0%BE%D0%BC%D0%B0%D1%82%20%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%29-19-700x700-product_thumb.png"
+  },
+  "2601": {
+    "legacyId": "2601",
+    "title": "Líný tempura roll",
+    "weightGrams": 230,
+    "priceCents": 25900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krabí mix, omeleta tamago, těstíčko, panko strouhanka, losos, tuňák, omáčka KewpiePřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/ledachiy_tempura-700x700-product_thumb.png"
+  },
+  "2384": {
+    "legacyId": "2384",
+    "title": "Roll od Phila Surimy",
+    "weightGrams": 251,
+    "priceCents": 22900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, losos, smetanový sýr, směs krabů",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2024%20rol/surimi-700x700-product_thumb.png"
+  },
+  "2627": {
+    "legacyId": "2627",
+    "title": "Roll Aljašky",
+    "weightGrams": 245,
+    "priceCents": 19900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, losos, okurka, smetanový sýr, sezam, unagi omáčkaPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/Alaska%20with%20salmon-700x700-product_thumb.png"
+  },
+  "2388": {
+    "legacyId": "2388",
+    "title": "California Roll v masagu",
+    "weightGrams": 236,
+    "priceCents": 14900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, masago, losos, krabí mix, okurka, omáčka unagiPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D1%81%D0%B0%D0%B9%D1%82%20%28%20%D1%84%D0%BE%D0%BC%D0%B0%D1%82%20%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%29%20%282%29-700x700-product_thumb.png"
+  },
+  "2506": {
+    "legacyId": "2506",
+    "title": "Roll Alaska crunch s mangem a okurkou",
+    "weightGrams": 284,
+    "priceCents": 22900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, okurka, krémový sýr, vařená tygří kreveta, mango, tuňákové hobliny, omáčka spicyPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%90%D0%BB%D1%8F%D1%81%D0%BA%D0%B0%20%D0%BA%D1%80%D0%B0%D0%BD%D1%87%20%D0%B7%20%D0%BC%D0%B0%D0%BD%D0%B3%D0%BE%20%D1%82%D0%B0%20%D0%BE%D0%B3%D1%96%D1%80%D0%BA%D0%BE%D0%BC-700x700-product_thumb.png"
+  },
+  "2446": {
+    "legacyId": "2446",
+    "title": "Roll Královna",
+    "weightGrams": 346,
+    "priceCents": 26900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krémový sýr, kreveta, omeleta tamago, okurka, omáčka unagi, masago kaviár červený, mix sezamuPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%BA%D0%BE%D1%80%D0%BE%D0%BB%D0%B5%D0%B2%D0%B0-700x700-product_thumb.png"
+  },
+  "2281": {
+    "legacyId": "2281",
+    "title": "Futomaki s lososem",
+    "weightGrams": 237,
+    "priceCents": 16900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smetanový sýr, losos, okurka, červené masagoPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/futomak_losos-700x700-product_thumb.png"
+  },
+  "2429": {
+    "legacyId": "2429",
+    "title": "Roll Lazy Losos",
+    "weightGrams": 280,
+    "priceCents": 19900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krabí mix, losos, omáčka unagi, sezam, krémový sýrPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/_%D0%BB%D0%BE%D1%81-700x700-product_thumb.png"
+  },
+  "2298": {
+    "legacyId": "2298",
+    "title": "Roll Philadelphia v sezamu",
+    "weightGrams": 236,
+    "priceCents": 12900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori, světlý sezam, smetanový sýr, okurka, omáčka unagiPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%A4%D1%96%D0%BB%D0%B0%D0%B4%D0%B5%D0%BB%D1%8C%D1%84%D1%96%D1%8F%20%D0%B2%20%D0%9A%D1%83%D0%BD%D0%B6%D1%83%D1%82%D1%96-700x700-product_thumb.png"
+  },
+  "2290": {
+    "legacyId": "2290",
+    "title": "Futomaki s tuňákem",
+    "weightGrams": 235,
+    "priceCents": 16900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smetanový sýr, okurka, tuňák, omáčka unagi, sezamový mixPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/futomak_tunez-700x700-product_thumb.png"
+  },
+  "2432": {
+    "legacyId": "2432",
+    "title": "Roll Lazy Teriyaki",
+    "weightGrams": 250,
+    "priceCents": 19900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krémový sýr, smažený losos, krabí mix, okurka, sezamPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D1%82%D0%B5%D1%80%D0%B8%D1%8F%D0%BA%D0%B8-700x700-product_thumb.png"
+  },
+  "2084": {
+    "legacyId": "2084",
+    "title": "Roll Philadelphia Lux",
+    "weightGrams": 281,
+    "priceCents": 32900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori, smetanový sýr, filet z lososaPřílohy: sója-1ks, zázvor-1ks, wasabi-1ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2024%20rol/LUX_F-700x700-product_thumb.png"
+  },
+  "2511": {
+    "legacyId": "2511",
+    "title": "Roll Vulkan White",
+    "weightGrams": 266,
+    "priceCents": 17900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krémový sýr, krabí mix, okurka, tuňák, masago kaviár, omáčka spicy, mix sezamuPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/_%D0%B2%D0%B0%D0%B9%D1%82-700x700-product_thumb.jpg"
+  },
+  "2510": {
+    "legacyId": "2510",
+    "title": "Roll Futomaki s krevetou v tempuře a mangem",
+    "weightGrams": 261,
+    "priceCents": 16900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krémový sýr, mango, vařená tygří kreveta, těstíčko, panko strouhanka, omáčka spicyPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%A4%D1%83%D1%82%D0%BE%D0%BC%D0%B0%D0%BA%20%D0%B7%20%D0%BA%D1%80%D0%B5%D0%B2%D0%B5%D1%82%D0%BA%D0%BE%D1%8E%20%D0%B2%20%D1%82%D0%B5%D0%BC%D0%BF%D1%83%D1%80%D1%96%20%D1%82%D0%B0%20%D0%BC%D0%B0%D0%BD%D0%B3%D0%BE-700x700-product_thumb.jpg"
+  },
+  "2336": {
+    "legacyId": "2336",
+    "title": "Roll Avokádo smažený losos",
+    "weightGrams": 298,
+    "priceCents": 19900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smetanový sýr, avokádo, smažený losos, spicy omáčka, omáčka unagi, sezamPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%B0%D0%B2%D0%BE%D0%BA%D0%B0%D0%B4%D0%BE%20%D1%81%D0%BC%D0%B0%D0%B6%D0%B5%D0%BD_%D1%82%D1%83%D0%BD-700x700-product_thumb.png"
+  },
+  "2588": {
+    "legacyId": "2588",
+    "title": "Roll Vulkan losos",
+    "weightGrams": 260,
+    "priceCents": 19900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krémový sýr, krabí mix, okurka, losos, masago kaviár, omáčka spicy, mix sezamuPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/%20%D0%BB%D0%BE%D1%81%D0%BE%D1%81%D1%8C-700x700-product_thumb.jpg"
+  },
+  "2509": {
+    "legacyId": "2509",
+    "title": "Roll Fila crunch s mangem a avokádem",
+    "weightGrams": 286,
+    "priceCents": 21900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, avokádo, mango, losos, krémový sýr, tuňákové hobliny, omáčka spicyPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%A4%D1%96%D0%BB%D0%B0%20%D0%BA%D1%80%D0%B0%D0%BD%D1%87%20%D0%B7%20%D0%BC%D0%B0%D0%BD%D0%B3%D0%BE%20%D1%82%D0%B0%20%D0%B0%D0%B2%D0%BE%D0%BA%D0%B0%D0%B4%D0%BE-700x700-product_thumb.jpg"
+  },
+  "2362": {
+    "legacyId": "2362",
+    "title": "Roll Tuňák v tempuře",
+    "weightGrams": 263,
+    "priceCents": 17900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori, tuňák, okurka, smetanový sýr, panko strouhanka, těstíčkoPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/roll%20tuna%20tempura-700x700-product_thumb.jpg"
+  },
+  "1081": {
+    "legacyId": "1081",
+    "title": "Roll Avokádo s krevetou",
+    "weightGrams": 261,
+    "priceCents": 21900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smetanový sýr, krevety, avokádo, unagi omáčkaPřílohy: sójová omáčka - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%90%D0%B2%D0%BE%D0%BA%D0%B0%D0%B4%D0%BE%20%D0%B7%20%D0%BA%D1%80%D0%B5%D0%B2%D0%B5%D1%82%D0%BA%D0%BE%D1%8E-700x700-product_thumb.png"
+  },
+  "2447": {
+    "legacyId": "2447",
+    "title": "Roll v okurce se smaženým lososem a mangem",
+    "weightGrams": 272,
+    "priceCents": 15900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, krémový sýr, smažený losos (teriyaki), okurka, mango, omáčka unagiPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%B2%20%D0%BE%D0%B3%D1%96%D1%80%D0%BA%D1%83%20%D0%B7%D1%96%20%D1%81%D0%BC%D0%B0%D0%B6%D0%B5%D0%BD%D0%B8%D0%BC%20%D0%BB%D0%BE%D1%81%D0%BE%D1%81%D0%B5%D0%BC%20%D1%82%D0%B0%20%D0%BC%D0%B0%D0%BD%D0%B3%D0%BE-700x700-product_thumb.png"
+  },
+  "1083": {
+    "legacyId": "1083",
+    "title": "California Roll v sezamu",
+    "weightGrams": 215,
+    "priceCents": 13900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori, lehký sezam, okurka, mix krabích řízkůOzdoby: sója - 1 ks, zázvor - 1 ks, wasabi - 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%BA%D0%B0%D0%BB%D0%B8%D1%84%D0%B0%20%D0%B2%20%D0%BA%D1%83%D0%BD%D0%B6%D1%83%D1%82%D0%B5-700x700-product_thumb.png"
+  },
+  "2415": {
+    "legacyId": "2415",
+    "title": "Roll Teriyaki v tempuře",
+    "weightGrams": 260,
+    "priceCents": 15900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smažený losos (teriyaki), krabí mix, krémový sýr, panko strouhanka, těstíčkoPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2024/%20%D1%81%D0%B0%D0%B9%D1%82%20%28%20%D1%84%D0%BE%D0%BC%D0%B0%D1%82%20%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%29%20%282%29-700x700-product_thumb.png"
+  },
+  "2287": {
+    "legacyId": "2287",
+    "title": "Roll Dva sýry",
+    "weightGrams": 274,
+    "priceCents": 15900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smetanový sýr, čedar, okurka, sezam, omáčka unagiPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%B4%D0%B2%D0%B0%20%D1%81%D0%B8%D1%80%D0%B0-700x700-product_thumb.png"
+  },
+  "2449": {
+    "legacyId": "2449",
+    "title": "Krémová roláda Teriyaki",
+    "weightGrams": 241,
+    "priceCents": 13900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori, smažený losos (teriyaki), smetanový sýr, okurka, omáčka z kořeníOzdoby: sója-1 ks, zázvor-1 ks, wasabi-1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%B6%D0%BE%D1%80%20%281%29-700x700-product_thumb.jpg"
+  },
+  "1084": {
+    "legacyId": "1084",
+    "title": "California Roll v tempuře",
+    "weightGrams": 235,
+    "priceCents": 14900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, mix krabů, okurka, pomerančový kaviár masago, strouhanka panko, těstíčkoRýže, nori, mix krabů, okurka, strouhanka panko, těstíčkoRýže, nori, mix krabů, okurka, pomerančový kaviár masago, strouhanka panko, těstíčkoRýže, nori, mix krabů, okurka, pomerančový kaviár masago, strouhanka panko, těstíčkoOzdoby: 1 sójová omáčka, 1 zázvor, 1 wasabi",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/%20%D0%BA%D0%B0%D0%BB%D1%96%D1%84%D0%BE%D1%80%D0%BD%D1%96%D1%8F%20%D0%B2%20%D1%82%D0%B5%D0%BC%D0%BF%D1%83%D1%80%D1%96-700x700-product_thumb.png"
+  },
+  "158": {
+    "legacyId": "158",
+    "title": "Firemní Roll v tempuře",
+    "weightGrams": 254,
+    "priceCents": 17900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori, filet z lososa, okurka, smetanový sýr, panko strouhanka, těstíčko, omáčka unagiPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/firmen_temp-700x700-product_thumb.png"
+  },
+  "2332": {
+    "legacyId": "2332",
+    "title": "Roll Teriyaki Mango Tempura",
+    "weightGrams": 230,
+    "priceCents": 15900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smažený losos, mango, smetanový sýr, strouhanka panko, těstíčko.",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2024%20rol/%20%D1%81%D0%B0%D0%B9%D1%82%20%28%20%D1%84%D0%BE%D0%BC%D0%B0%D1%82%20%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%29-13-700x700-product_thumb.jpg"
+  },
+  "495": {
+    "legacyId": "495",
+    "title": "Roll Boss v tempuře",
+    "weightGrams": 240,
+    "priceCents": 26900,
+    "compareAtCents": null,
+    "descriptionCs": "rýže, nori, úhoř, filet z lososa, smetanový sýr, avokádo, panko strouhanka, těstíčko, kaviár masago orangerýže, nori, úhoř, losos, smetanový sýr, avokádo, panko strouhanka, těstíčko, kaviár masago redrýže, nori, úhoř, filet z lososa, smetanový sýr, avokádo, panko strouhanka, těstíčko, kaviár masago orangerýže, nori, úhoř, filet z lososa, smetanový sýr, avokádo, panko strouhanka, těstíčko, kaviár masago orangePřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/Roll%208ps%20NEW/booss_v_tempure-700x700-product_thumb.png"
+  },
+  "2395": {
+    "legacyId": "2395",
+    "title": "Mini Roll s avokádem",
+    "weightGrams": 90,
+    "priceCents": 6900,
+    "compareAtCents": 9900,
+    "descriptionCs": "Rýže, nori, avokádo, světlý sezamPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/Roll%208ps%20NEW/minisavokado-700x700-product_thumb.png"
+  },
+  "360": {
+    "legacyId": "360",
+    "title": "Mini Roll se sýrem",
+    "weightGrams": 90,
+    "priceCents": 8900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, masago, smetanový sýrPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/mini4-700x700-product_thumb.png"
+  },
+  "2629": {
+    "legacyId": "2629",
+    "title": "Mini Roll filo",
+    "weightGrams": 90,
+    "priceCents": 12900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori,&nbsp;losos, smetanový sýrPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": true,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2026%20%D1%80%D0%BE%D0%BB/%20%D1%80%D0%BE%D0%BB%D0%BB%20%D1%84%D0%B8%D0%BB%D0%B0-700x700-product_thumb.png"
+  },
+  "198": {
+    "legacyId": "198",
+    "title": "Mini Roll s úhořem",
+    "weightGrams": 100,
+    "priceCents": 14900,
+    "compareAtCents": null,
+    "descriptionCs": "Nori, rýže, úhoř, omáčka unagi, světlý sezamPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/mini3-700x700-product_thumb.png"
+  },
+  "607": {
+    "legacyId": "607",
+    "title": "Mini Roll s lososem",
+    "weightGrams": 90,
+    "priceCents": 9900,
+    "compareAtCents": 12900,
+    "descriptionCs": " Rýže, nori, lososPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/mini_los-700x700-product_thumb.png"
+  },
+  "190": {
+    "legacyId": "190",
+    "title": "Mini Roll s okurkou",
+    "weightGrams": 90,
+    "priceCents": 6900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, okurka, sezamPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/msis_ogir-700x700-product_thumb.png"
+  },
+  "197": {
+    "legacyId": "197",
+    "title": "Mini Roll s tuňákem",
+    "weightGrams": 90,
+    "priceCents": 8900,
+    "compareAtCents": 11500,
+    "descriptionCs": "Nori, rýže, tuňákPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/mini1-700x700-product_thumb.png"
+  },
+  "2291": {
+    "legacyId": "2291",
+    "title": "Mini Roll s teriyaki",
+    "weightGrams": 90,
+    "priceCents": 8900,
+    "compareAtCents": null,
+    "descriptionCs": "Rýže, nori, smažený losos, světlý sezamPřílohy: sójová omáčka – 1 ks, zázvor – 1 ks, wasabi – 1 ks",
+    "newProduct": false,
+    "imageUrl": "https://praha.sushiboss.cz/image/cache/catalog/2025%20%D1%80%D0%BE%D0%BB/mini2-700x700-product_thumb.png"
+  }
+}

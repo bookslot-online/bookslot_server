@@ -1,0 +1,71 @@
+{
+  "description": "Legacy storefront migration payload (review before applying to MongoDB)",
+  "database": "sushiboss",
+  "collection": "shop_products",
+  "operations": [
+    {
+      "type": "updateOne",
+      "filter": {
+        "_id": "set_doubleFish"
+      },
+      "update": {
+        "$set": {
+          "allowedExtraOptionProductIds": [
+            "*"
+          ],
+          "setContentByLocale": {
+            "cs": {
+              "compositionLines": [
+                "roll Philadelphia 4 ks",
+                "roll Fila masago teriyaki",
+                "roll Alaska s krevetou 4 ks",
+                "roll Philadelphia v sezamu",
+                "roll California tempura"
+              ],
+              "included": [
+                {
+                  "kind": "CHOPSTICKS",
+                  "detail": "3 ks"
+                },
+                {
+                  "kind": "SIDES",
+                  "detail": "sója-2 ks, zázvor-2 ks, wasabi-2 ks"
+                },
+                {
+                  "kind": "ROLLS",
+                  "detail": "32 ks"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "_scrapedMeta": [
+    {
+      "sourceUrl": "https://praha.sushiboss.cz/set-double-fish-p2270c57c72/",
+      "legacyProductId": "2270",
+      "title": "Set Double Fish",
+      "slug": "set-double-fish",
+      "weightGrams": null,
+      "priceCents": 69900,
+      "extraOptionNames": [
+        "Souprava příloh",
+        "Držáky",
+        "Wasabi 1 ks",
+        "Nakládaný zázvor 1 ks",
+        "Sójová omáčka balení (ks)",
+        "Omáčka Unagi (20 g)",
+        "Losos (20 g)",
+        "Losos Teriyaki (20 g)",
+        "Tuňák (20 g)",
+        "Úhoř (20 g)",
+        "Kreveta (20 g)",
+        "Avokádo (20 g)",
+        "Smetanový sýr (20 g)"
+      ],
+      "resolvedMongoId": "set_doubleFish"
+    }
+  ]
+}
