@@ -1,0 +1,18 @@
+package com.panasiuk.pidkati.model.bookslot;
+
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@Getter
+@Setter
+@Accessors(chain = true)
+public class ReservationTreatmentSnapshot {
+    private String treatmentId;
+    private Map<String, String> titlesByLocale = new LinkedHashMap<>();
+    private long priceMinorUnits;
+    private int durationMinutes;
+}

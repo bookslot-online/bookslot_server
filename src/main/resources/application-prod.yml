@@ -9,7 +9,7 @@ spring:
   data:
     mongodb:
       uri: ${MONGODB_URI}
-      database: ${MONGODB_DATABASE:sushiboss}
+      database: ${MONGODB_DATABASE:beauty}
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
@@ -43,7 +43,7 @@ app:
     from: ${EMAIL_FROM}
     fromName: ${EMAIL_FROM_NAME}
   mfa:
-    issuer: ${MFA_ISSUER:SUSHIBOSS}
+    issuer: ${MFA_ISSUER:BOOKSLOT}
     email-subject: ${MFA_EMAIL_SUBJECT:}
   login:
     max-failed-attempts: ${LOGIN_MAX_FAILED_ATTEMPTS:8}

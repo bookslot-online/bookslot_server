@@ -44,6 +44,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/stripe/webhook").permitAll() // Stripe webhooks use signature verification, not JWT
                         .requestMatchers(HttpMethod.GET, "/api/v1/shop/products", "/api/v1/shop/products/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/shop/reviews", "/api/v1/shop/reviews/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/bookslot/public/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/bookslot/public/reservations:request").permitAll()
                         .requestMatchers("/api/v1/**").authenticated()
                         .anyRequest().authenticated()
                 )
@@ -64,9 +66,9 @@ public class SecurityConfig {
         CorsConfiguration cfg = new CorsConfiguration();
         cfg.setAllowedOriginPatterns(List.of(
             "http://localhost:3000",
+            "https://bookslot.online",
+            "https://*.bookslot.online",
             "https://astrid-synecdochical-raina.ngrok-free.dev",
-            "https://sushiboss-ui.vercel.app",
-            "https://*.vercel.app",
             "https://*.trycloudflare.com"
         ));
         cfg.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));

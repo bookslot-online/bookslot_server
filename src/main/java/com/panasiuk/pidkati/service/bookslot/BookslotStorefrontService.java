@@ -1,0 +1,66 @@
+package com.panasiuk.pidkati.service.bookslot;
+
+import com.panasiuk.pidkati.dto.bookslot.PortfolioAssetPublicDto;
+import com.panasiuk.pidkati.dto.bookslot.StorefrontPublicDto;
+import com.panasiuk.pidkati.dto.bookslot.TreatmentPublicDto;
+import com.panasiuk.pidkati.dto.bookslot.WorkspacePublicDto;
+import com.panasiuk.pidkati.repository.bookslot.BookslotPortfolioAssetRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceSettingsRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class BookslotStorefrontService {
+
+    private final BookslotWorkspaceRepository workspaceRepository;
+    private final BookslotTreatmentRepository treatmentRepository;
+    private final BookslotPortfolioAssetRepository portfolioRepository;
+    private final BookslotWorkspaceSettingsRepository settingsRepository;
+
+    public WorkspacePublicDto workspaceByHost(String hostLabel) {
+        return workspaceRepository.findByHostLabelAndPublishedTrue(hostLabel)
+                .map(WorkspacePublicDto::fromEntity)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+    }
+
+    public StorefrontPublicDto storefront(String workspaceId) {
+        var workspace = workspaceRepository.findById(workspaceId)
+                .filter(w -> w.isPublished())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+
+        List<TreatmentPublicDto> treatments = treatmentRepository
+                .findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc(workspaceId)
+                .stream()
+                .map(TreatmentPublicDto::fromEntity)
+                .toList();
+
+        List<PortfolioAssetPublicDto> portfolio = portfolioRepository
+                .findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc(workspaceId)
+                .stream()
+                .map(PortfolioAssetPublicDto::fromEntity)
+                .toList();
+
+        int bookingLeadDays = settingsRepository.findById(workspaceId)
+                .map(s -> s.getBookingLeadDays() != null ? s.getBookingLeadDays() : 14)
+                .orElse(14);
+
+        return new StorefrontPublicDto()
+                .setWorkspace(WorkspacePublicDto.fromEntity(workspace))
+                .setTreatments(treatments)
+                .setPortfolio(portfolio)
+                .setBookingLeadDays(bookingLeadDays);
+    }
+
+    public List<TreatmentPublicDto> treatments(String workspaceId) {
+        return treatmentRepository.findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc(workspaceId).stream()
+                .map(TreatmentPublicDto::fromEntity)
+                .toList();
+    }
+}

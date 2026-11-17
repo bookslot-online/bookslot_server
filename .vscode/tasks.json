@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "beauty_server: Spring Boot",
+      "type": "shell",
+      "command": "mvn spring-boot:run -DskipTests",
+      "options": {
+        "env": {
+          "SPRING_PROFILES_ACTIVE": "dev",
+          "MONGODB_DATABASE": "beauty"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "isBackground": true
+    },
+    {
+      "label": "beauty_server: test bookslot",
+      "type": "shell",
+      "command": "mvn -Dtest=BookslotStorefrontServiceTest,BookslotReservationServiceTest test",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+package com.panasiuk.pidkati.dto.bookslot;
+
+import com.panasiuk.pidkati.model.bookslot.ReservationTreatmentSnapshot;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@Getter
+@Setter
+@Accessors(chain = true)
+public class ReservationTreatmentSnapshotPublicDto {
+    private String treatmentId;
+    private Map<String, String> titlesByLocale;
+    private long priceMinorUnits;
+    private int durationMinutes;
+
+    public static ReservationTreatmentSnapshotPublicDto fromEmbed(ReservationTreatmentSnapshot s) {
+        if (s == null) {
+            return null;
+        }
+        return new ReservationTreatmentSnapshotPublicDto()
+                .setTreatmentId(s.getTreatmentId())
+                .setTitlesByLocale(s.getTitlesByLocale() != null ? new LinkedHashMap<>(s.getTitlesByLocale()) : new LinkedHashMap<>())
+                .setPriceMinorUnits(s.getPriceMinorUnits())
+                .setDurationMinutes(s.getDurationMinutes());
+    }
+}

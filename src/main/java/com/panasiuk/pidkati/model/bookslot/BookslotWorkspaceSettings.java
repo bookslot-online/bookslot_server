@@ -1,0 +1,82 @@
+package com.panasiuk.pidkati.model.bookslot;
+
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Document("bookslot_workspace_settings")
+@Getter
+@Setter
+@Accessors(chain = true)
+public class BookslotWorkspaceSettings {
+
+    @Id
+    private String workspaceId;
+
+    private Integer bookingLeadDays = 14;
+    private Integer reminderHoursBefore = 24;
+    private Boolean allowGuestCancel = true;
+    private Integer winBackDays = 60;
+    private Integer noShowFeePercent = 50;
+    private Integer pointsPerVisit = 10;
+
+    private List<EmbeddedVoucher> vouchers = new ArrayList<>();
+    private List<EmbeddedHotSlot> hotSlots = new ArrayList<>();
+    private List<EmbeddedNotificationLog> notificationLog = new ArrayList<>();
+
+    private Map<String, Boolean> channels = defaultChannels();
+    private Map<String, Boolean> integrations = defaultIntegrations();
+
+    public static Map<String, Boolean> defaultChannels() {
+        Map<String, Boolean> m = new HashMap<>();
+        m.put("web", true);
+        m.put("google", false);
+        m.put("instagram", true);
+        m.put("qr", true);
+        return m;
+    }
+
+    public static Map<String, Boolean> defaultIntegrations() {
+        Map<String, Boolean> m = new HashMap<>();
+        m.put("googleReserve", false);
+        m.put("metaBooking", false);
+        return m;
+    }
+
+    @Getter
+    @Setter
+    @Accessors(chain = true)
+    public static class EmbeddedVoucher {
+        private String id;
+        private String code;
+        private Integer amountCzk;
+        private boolean active;
+    }
+
+    @Getter
+    @Setter
+    @Accessors(chain = true)
+    public static class EmbeddedHotSlot {
+        private String id;
+        private String startsAt;
+        private Integer discountPercent;
+        private boolean published;
+    }
+
+    @Getter
+    @Setter
+    @Accessors(chain = true)
+    public static class EmbeddedNotificationLog {
+        private String id;
+        private String channel;
+        private String message;
+        private String at;
+    }
+}

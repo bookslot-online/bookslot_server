@@ -1,0 +1,26 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "beauty_server: Spring Boot (dev)",
+      "type": "java",
+      "request": "launch",
+      "mainClass": "com.panasiuk.pidkati.Application",
+      "projectName": "pidkati_server",
+      "env": {
+        "SPRING_PROFILES_ACTIVE": "dev",
+        "MONGODB_DATABASE": "beauty"
+      }
+    },
+    {
+      "name": "beauty_server: Maven spring-boot:run",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "mvn spring-boot:run -DskipTests",
+      "env": {
+        "SPRING_PROFILES_ACTIVE": "dev",
+        "MONGODB_DATABASE": "beauty"
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+package com.panasiuk.pidkati.model.bookslot;
+
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
+import lombok.experimental.Accessors;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+
+@Getter
+@Setter
+@ToString
+@EqualsAndHashCode
+@Accessors(chain = true)
+@Document(collection = "bookslot_reservations")
+public class BookslotReservation {
+
+    @Id
+    private String id;
+
+    private long version;
+    private String workspaceId;
+    private String patronId;
+    private String guestPhone;
+    private String guestGivenName;
+    private String guestFamilyName;
+    private String visitorLocale;
+    private ReservationTreatmentSnapshot treatmentSnapshot;
+    private Instant startsAt;
+    private BookslotReservationStatus status = BookslotReservationStatus.PENDING;
+
+    @CreatedDate
+    private LocalDateTime createdAt;
+
+    @LastModifiedDate
+    private LocalDateTime updatedAt;
+}

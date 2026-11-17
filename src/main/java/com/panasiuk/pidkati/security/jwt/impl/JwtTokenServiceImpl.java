@@ -57,6 +57,10 @@ public class JwtTokenServiceImpl implements JwtTokenService {
         }
         claims.put("passwordCredentialsEnabled", UserPasswordCredentials.isEnabled(user));
         claims.put("profileSetupComplete", UserProfileCompletion.isComplete(user));
+        String workspaceId = resolveBookslotWorkspaceId(user);
+        if (workspaceId != null && !workspaceId.isBlank()) {
+            claims.put("workspaceId", workspaceId);
+        }
 
         return Jwts.builder()
                 .claims(claims)
@@ -64,6 +68,17 @@ public class JwtTokenServiceImpl implements JwtTokenService {
                 .expiration(Date.from(exp))
                 .signWith(key, Jwts.SIG.HS256)
                 .compact();
+    }
+
+    private static String resolveBookslotWorkspaceId(User user) {
+        if (user.getParameters() == null) {
+            return null;
+        }
+        Object v = user.getParameters().get("workspaceId");
+        if (v == null) {
+            v = user.getParameters().get("bookslotWorkspaceId");
+        }
+        return v == null ? null : String.valueOf(v).trim();
     }
 
     @Override

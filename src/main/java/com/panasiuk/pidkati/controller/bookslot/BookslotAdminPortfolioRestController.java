@@ -1,0 +1,46 @@
+package com.panasiuk.pidkati.controller.bookslot;
+
+import com.panasiuk.pidkati.dto.bookslot.PortfolioAssetAdminDto;
+import com.panasiuk.pidkati.service.bookslot.BookslotAdminPortfolioService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/bookslot/admin/portfolio")
+@RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN','SUPERADMIN','SALON_OWNER','SALON_ADMIN','STAFF')")
+public class BookslotAdminPortfolioRestController {
+
+    private final BookslotAdminPortfolioService portfolioService;
+
+    @GetMapping
+    public List<PortfolioAssetAdminDto> list(@RequestParam String workspaceId) {
+        return portfolioService.list(workspaceId);
+    }
+
+    @PostMapping
+    public PortfolioAssetAdminDto create(@RequestBody PortfolioAssetAdminDto dto) {
+        return portfolioService.create(dto);
+    }
+
+    @PutMapping("/{id}")
+    public PortfolioAssetAdminDto replace(@PathVariable String id, @RequestBody PortfolioAssetAdminDto dto) {
+        return portfolioService.replace(id, dto);
+    }
+
+    @DeleteMapping("/{id}")
+    public void delete(@PathVariable String id) {
+        portfolioService.delete(id);
+    }
+}

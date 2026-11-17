@@ -1,0 +1,56 @@
+package com.panasiuk.pidkati.service.bookslot;
+
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.repository.bookslot.BookslotPortfolioAssetRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceSettingsRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class BookslotStorefrontServiceTest {
+
+    @Mock
+    private BookslotWorkspaceRepository workspaceRepository;
+    @Mock
+    private BookslotTreatmentRepository treatmentRepository;
+    @Mock
+    private BookslotPortfolioAssetRepository portfolioRepository;
+    @Mock
+    private BookslotWorkspaceSettingsRepository settingsRepository;
+
+    @InjectMocks
+    private BookslotStorefrontService service;
+
+    @Test
+    void workspaceByHost_returnsDtoWhenPublished() {
+        BookslotWorkspace w = new BookslotWorkspace()
+                .setId("ws1")
+                .setHostLabel("oksananails")
+                .setTitlesByLocale(Map.of("en", "Oksana"))
+                .setPublished(true);
+        when(workspaceRepository.findByHostLabelAndPublishedTrue("oksananails")).thenReturn(Optional.of(w));
+
+        var dto = service.workspaceByHost("oksananails");
+        assertEquals("oksananails", dto.getHostLabel());
+        assertEquals("Oksana", dto.getTitlesByLocale().get("en"));
+    }
+
+    @Test
+    void workspaceByHost_notFoundWhenMissing() {
+        when(workspaceRepository.findByHostLabelAndPublishedTrue("missing")).thenReturn(Optional.empty());
+        assertThrows(ResponseStatusException.class, () -> service.workspaceByHost("missing"));
+    }
+}

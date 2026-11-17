@@ -26,16 +26,16 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Seeds {@code shop_products} when empty. On every run, inserts any missing additional SKUs and extras, then merges
- * {@code shop-product-names.json} and {@code shop-product-descriptions.json}. Set composition comes from
- * {@code set-content-map.json} via {@link ShopSetContentMigrator} — not from legacy {@code setContentByLocale}.
+ * Seeds {@code shop_products} when empty. When the DB already exists, upserts canonical drink and extra SKUs and
+ * removes legacy placeholders so storefronts pick up new rows without manual Mongo edits. On every successful run,
+ * merges {@code shop-product-names.json} into each product's {@code names} map so all storefront locales stay
+ * populated (uk, cs, en, de, fr, es, pt-BR).
  */
 @Component
-@Profile("!test")
+@Profile("shop")
 @RequiredArgsConstructor
 @Slf4j
 public class ShopCatalogSeedRunner implements ApplicationRunner {
@@ -60,17 +60,6 @@ public class ShopCatalogSeedRunner implements ApplicationRunner {
 
     private static final String CANONICAL_NAMES_RESOURCE = "shop-product-names.json";
 
-    private static final String CANONICAL_DESCRIPTIONS_RESOURCE = "shop-product-descriptions.json";
-
-    private static final String ADDITIONAL_PRODUCTS_RESOURCE = "shop-additional-products.json";
-
-    private static final String EXTRAS_SEED_RESOURCE = "shop-extras-seed.json";
-
-    /** Pickup ({@code priceCents}) and delivery ({@code compareAtCents}) — kept in sync with pickup-promo legacy catalog. */
-    private static final Map<String, long[]> PICKUP_PROMO_PRICE_CENTS = Map.of(
-            "set_chillVibe1kg", new long[] {45900, 55900},
-            "set_zaberySam", new long[] {46900, 65900});
-
     private final ShopProductRepository shopProductRepository;
 
     private final ObjectMapper objectMapper;
@@ -85,21 +74,13 @@ public class ShopCatalogSeedRunner implements ApplicationRunner {
                 applyCatalogFiltersAndFullText(seeded);
                 shopProductRepository.saveAll(seeded);
                 log.info("Seeded shop catalog ({} products)", shopProductRepository.count());
-                insertMissingProducts(ADDITIONAL_PRODUCTS_RESOURCE);
-                insertMissingProducts(EXTRAS_SEED_RESOURCE);
-                mergeCanonicalCopy(CANONICAL_NAMES_RESOURCE, "names");
-                mergeCanonicalCopy(CANONICAL_DESCRIPTIONS_RESOURCE, "descriptions");
-                syncPickupPromoCatalogPrices();
+                mergeCanonicalDisplayNames();
                 syncCatalogFiltersAndFullText();
                 return;
             }
             syncCanonicalDrinks();
             syncCanonicalExtras();
-            insertMissingProducts(ADDITIONAL_PRODUCTS_RESOURCE);
-            insertMissingProducts(EXTRAS_SEED_RESOURCE);
-            mergeCanonicalCopy(CANONICAL_NAMES_RESOURCE, "names");
-            mergeCanonicalCopy(CANONICAL_DESCRIPTIONS_RESOURCE, "descriptions");
-            syncPickupPromoCatalogPrices();
+            mergeCanonicalDisplayNames();
             syncCatalogFiltersAndFullText();
         } catch (DataAccessResourceFailureException e) {
             log.warn(
@@ -140,106 +121,15 @@ public class ShopCatalogSeedRunner implements ApplicationRunner {
     }
 
     /**
-     * Inserts catalog rows from a classpath JSON array when the id is not already in Mongo.
+     * Overwrites/extends each product's {@code names} with locale strings from the classpath JSON so API responses
+     * include every supported language (fixes rows that only had {@code uk} after manual edits).
+     * <p>Uses {@link MongoTemplate} with an explicit {@code $set} on {@code names}, because mutating the loaded
+     * names map in place and calling {@code save()} often does not persist map changes in Spring Data MongoDB.
      */
-    private void insertMissingProducts(String resourceName) {
-        List<ShopProduct> rows = loadProductList(resourceName);
-        if (rows.isEmpty()) {
-            return;
-        }
-        int inserted = 0;
-        for (ShopProduct product : rows) {
-            if (product.getId() == null || shopProductRepository.existsById(product.getId())) {
-                continue;
-            }
-            if (product.getNames() == null) {
-                product.setNames(new LinkedHashMap<>());
-            }
-            if (product.getDescriptions() == null) {
-                product.setDescriptions(new LinkedHashMap<>());
-            }
-            shopProductRepository.save(product);
-            inserted++;
-        }
-        log.info("Inserted {} missing catalog rows from {}", inserted, resourceName);
-    }
-
-    private void syncPickupPromoCatalogPrices() {
-        int updated = 0;
-        for (Map.Entry<String, long[]> entry : PICKUP_PROMO_PRICE_CENTS.entrySet()) {
-            Optional<ShopProduct> row = shopProductRepository.findById(entry.getKey());
-            if (row.isEmpty()) {
-                continue;
-            }
-            long pickup = entry.getValue()[0];
-            long delivery = entry.getValue()[1];
-            ShopProduct product = row.get();
-            boolean changed = product.getPriceCents() != pickup
-                    || !Objects.equals(product.getCompareAtCents(), delivery)
-                    || !product.isActive();
-            if (!changed) {
-                continue;
-            }
-            product.setPriceCents(pickup);
-            product.setCompareAtCents(delivery);
-            product.setActive(true);
-            shopProductRepository.save(product);
-            updated++;
-        }
-        if (updated > 0) {
-            log.info("Synced pickup-promo catalog prices for {} product(s)", updated);
-        }
-    }
-
-    private List<ShopProduct> loadProductList(String resourceName) {
-        ClassPathResource resource = new ClassPathResource(resourceName);
-        if (!resource.exists()) {
-            log.warn("{} not found on classpath; skipping", resourceName);
-            return List.of();
-        }
-        try (InputStream is = resource.getInputStream()) {
-            List<ShopProduct> rows = objectMapper.readValue(is, new TypeReference<List<ShopProduct>>() {});
-            return rows != null ? rows : List.of();
-        } catch (IOException ex) {
-            log.warn("Could not read {}: {}", resourceName, ex.getMessage());
-            return List.of();
-        }
-    }
-
-    private void mergeCanonicalCopy(String resourceName, String field) {
-        ClassPathResource resource = new ClassPathResource(resourceName);
-        if (!resource.exists()) {
-            log.warn("{} not found on classpath; skipping {} merge", resourceName, field);
-            return;
-        }
-        try (InputStream is = resource.getInputStream()) {
-            Map<String, Map<String, String>> byProductId =
-                    objectMapper.readValue(is, new TypeReference<Map<String, Map<String, String>>>() {});
-            int updated = 0;
-            for (Map.Entry<String, Map<String, String>> e : byProductId.entrySet()) {
-                if (!shopProductRepository.existsById(e.getKey())) {
-                    continue;
-                }
-                var writeResult = mongoTemplate.updateFirst(
-                        Query.query(Criteria.where("_id").is(e.getKey())),
-                        new Update().set(field, e.getValue()),
-                        ShopProduct.class);
-                if (writeResult.getMatchedCount() == 0) {
-                    log.warn("{} merge: MongoDB matched no document for _id={}", field, e.getKey());
-                    continue;
-                }
-                updated++;
-            }
-            log.info("Merged canonical shop {} for {} catalog rows", field, updated);
-        } catch (IOException ex) {
-            log.warn("Could not read {}: {}", resourceName, ex.getMessage());
-        }
-    }
-
     private void syncCatalogFiltersAndFullText() {
         int updated = 0;
         for (ShopProduct product : shopProductRepository.findAll()) {
-            List<ShopProductFilterCategory> categories = ShopCatalogFilterDefinitions.forProduct(product);
+            List<ShopProductFilterCategory> categories = ShopCatalogFilterDefinitions.forProductId(product.getId());
             product.setFilterCategories(new ArrayList<>(categories));
             product.setFullText(ShopProductFullTextBuilder.build(product));
             shopProductRepository.save(product);
@@ -250,9 +140,47 @@ public class ShopCatalogSeedRunner implements ApplicationRunner {
 
     private static void applyCatalogFiltersAndFullText(List<ShopProduct> products) {
         for (ShopProduct product : products) {
-            List<ShopProductFilterCategory> categories = ShopCatalogFilterDefinitions.forProduct(product);
+            List<ShopProductFilterCategory> categories = ShopCatalogFilterDefinitions.forProductId(product.getId());
             product.setFilterCategories(new ArrayList<>(categories));
             product.setFullText(ShopProductFullTextBuilder.build(product));
+        }
+    }
+
+    private void mergeCanonicalDisplayNames() {
+        ClassPathResource resource = new ClassPathResource(CANONICAL_NAMES_RESOURCE);
+        if (!resource.exists()) {
+            log.warn("{} not found on classpath; skipping display-name merge", CANONICAL_NAMES_RESOURCE);
+            return;
+        }
+        try (InputStream is = resource.getInputStream()) {
+            Map<String, Map<String, String>> byProductId =
+                    objectMapper.readValue(is, new TypeReference<Map<String, Map<String, String>>>() {});
+            int updated = 0;
+            for (Map.Entry<String, Map<String, String>> e : byProductId.entrySet()) {
+                Optional<ShopProduct> opt = shopProductRepository.findById(e.getKey());
+                if (opt.isEmpty()) {
+                    continue;
+                }
+                ShopProduct product = opt.get();
+                Map<String, String> merged = new LinkedHashMap<>();
+                if (product.getNames() != null) {
+                    merged.putAll(product.getNames());
+                }
+                merged.putAll(e.getValue());
+
+                var writeResult = mongoTemplate.updateFirst(
+                        Query.query(Criteria.where("_id").is(e.getKey())),
+                        new Update().set("names", merged),
+                        ShopProduct.class);
+                if (writeResult.getMatchedCount() == 0) {
+                    log.warn("Name merge: MongoDB matched no document for _id={}", e.getKey());
+                    continue;
+                }
+                updated++;
+            }
+            log.info("Merged canonical shop display names for {} catalog rows", updated);
+        } catch (IOException ex) {
+            log.warn("Could not read {}: {}", CANONICAL_NAMES_RESOURCE, ex.getMessage());
         }
     }
 
@@ -264,7 +192,7 @@ public class ShopCatalogSeedRunner implements ApplicationRunner {
         list.add(p("roll_bakedKrabRoll", ShopProductCategory.rolls, sort++, 285, 15900, null, "/images/products/rolls/roll_baked_krab_roll.jpg", "Запечений рол з крабом", true));
         list.add(p("set_summerBox15kgRollZdarma", ShopProductCategory.sets, sort++, 1514, 79900, 94700L, "/images/products/sets/set_summer_box_15kg_roll_zdarma.jpg", "Літній бокс 1,5 кг + безкоштовний рол", true));
         list.add(p("set_cervna13kg", ShopProductCategory.sets, sort++, 1275, 64900, 82500L, "/images/products/sets/set_cervna_13kg.jpg", "Сет суші червень 1,3 кг", true));
-        list.add(p("set_chillVibe1kg", ShopProductCategory.sets, sort++, 984, 45900, 55900L, "/images/products/sets/set_chill_vibe_1kg.jpg", "Сет «Спокійний вайб» 1 кг", true));
+        list.add(p("set_chillVibe1kg", ShopProductCategory.sets, sort++, 984, 44900, 63800L, "/images/products/sets/set_chill_vibe_1kg.jpg", "Сет «Спокійний вайб» 1 кг", true));
         list.add(p("set_zapecenyBeachBox12kg", ShopProductCategory.sets, sort++, 1250, 69900, 89900L, "/images/products/sets/set_zapeceny_beach_box_12kg.jpg", "Запечений сет «Пляжний бокс» 1,2 кг", true));
         list.add(p("set_sushiRybiLiga", ShopProductCategory.sets, sort++, 1121, 57900, 80900L, "/images/products/sets/set_sushi_rybi_liga.jpg", "Сет суші «Рибна ліга»", true));
         list.add(p("set_sushiBoxMagic", ShopProductCategory.sets, sort++, 857, 57900, null, "/images/products/sets/set_sushi_box_magic.jpg", "Сет «Чарівний бокс»", true));
@@ -353,6 +281,7 @@ public class ShopCatalogSeedRunner implements ApplicationRunner {
         list.add(p("roll_miniTuna", ShopProductCategory.rolls, sort++, 90, 8900, 11500L, "/images/products/rolls/mini_roll_s_tunakem.jpg", "Mini Roll з тунцем", false));
         list.add(p("roll_miniTeriyaki", ShopProductCategory.rolls, sort++, 90, 8900, null, "/images/products/rolls/mini_roll_s_teriyaki.jpg", "Mini Roll з teriyaki", false));
 
+        list.add(p("fishDog_crunchMix", ShopProductCategory.fishDogs, sort++, 391, 29900, null, "/images/products/fishDogs/fish_dog_crunch_mix.jpg", "Fish-dog Crunch mix", true));
         list.add(p("fishDog_kureciCrunch", ShopProductCategory.fishDogs, sort++, 385, 19900, null, "/images/products/fishDogs/fish_dog_kureci_crunch.jpg", "Fish-Dog Kuřecí Crunch", true));
         list.add(p("fishDog_fishDogSet", ShopProductCategory.fishDogs, sort++, 1174, 79900, null, "/images/products/fishDogs/set_fish_dog.jpg", "Сет Fish-dog"));
         list.add(p("fishDog_miniFishDogSet", ShopProductCategory.fishDogs, sort++,586, 37900, null, "/images/products/fishDogs/set_mini_fish_dog.jpg", "Сет Mini Fish-dog"));
