@@ -1,4 +1,7 @@
 .idea
-target
+target/
+.tools/
+.DS_Store
+*.class
 src/main/resources/application-dev.yml
 data/
