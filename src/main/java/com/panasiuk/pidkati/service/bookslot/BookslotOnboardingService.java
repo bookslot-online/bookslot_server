@@ -86,7 +86,7 @@ public class BookslotOnboardingService {
 
     public List<TreatmentAdminDto> replaceTreatments(String workspaceId, TreatmentsBatchDto batch) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
-        ensureWorkspace(workspaceId);
+        rejectIfPublished(ensureWorkspace(workspaceId));
         Set<String> ownedIds = new HashSet<>();
         for (BookslotTreatment existing : treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc(workspaceId)) {
             if (existing.getId() != null && !existing.getId().isBlank()) {
@@ -116,7 +116,7 @@ public class BookslotOnboardingService {
 
     public OnboardingPublishResponse publish(String workspaceId) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
-        BookslotWorkspace workspace = ensureWorkspace(workspaceId);
+        BookslotWorkspace workspace = rejectIfPublished(ensureWorkspace(workspaceId));
         List<BookslotTreatment> treatments = treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc(workspaceId);
         boolean hasValid = treatments.stream().anyMatch(this::hasTitleAndPrice);
         if (!hasValid) {
@@ -148,6 +148,13 @@ public class BookslotOnboardingService {
     private BookslotWorkspace ensureWorkspace(String workspaceId) {
         return workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+    }
+
+    private BookslotWorkspace rejectIfPublished(BookslotWorkspace workspace) {
+        if (workspace.isPublished()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "already_published");
+        }
+        return workspace;
     }
 
     private List<String> ensureSalonOwner(List<String> existing) {

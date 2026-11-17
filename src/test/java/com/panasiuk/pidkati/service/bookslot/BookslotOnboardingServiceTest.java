@@ -245,6 +245,45 @@ class BookslotOnboardingServiceTest {
     }
 
     @Test
+    void replaceTreatments_conflictWhenWorkspaceAlreadyPublished() {
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(
+                new BookslotWorkspace()
+                        .setId("ws_marianails")
+                        .setHostLabel("marianails")
+                        .setPublished(true)));
+
+        TreatmentsBatchDto batch = new TreatmentsBatchDto().setTreatments(List.of(
+                new TreatmentAdminDto()
+                        .setTitlesByLocale(Map.of("en", "Gel"))
+                        .setPriceMinorUnits(65000)));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.replaceTreatments("ws_marianails", batch));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("already_published", ex.getReason());
+        verify(treatmentRepository, never()).deleteByWorkspaceId("ws_marianails");
+        verify(treatmentRepository, never()).save(any(BookslotTreatment.class));
+    }
+
+    @Test
+    void publish_conflictWhenWorkspaceAlreadyPublished() {
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(
+                new BookslotWorkspace()
+                        .setId("ws_marianails")
+                        .setHostLabel("marianails")
+                        .setPublished(true)));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.publish("ws_marianails"));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("already_published", ex.getReason());
+        verify(workspaceRepository, never()).save(any(BookslotWorkspace.class));
+        verify(treatmentRepository, never()).save(any(BookslotTreatment.class));
+    }
+
+    @Test
     void publish_requiresTreatments() {
         when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(
                 new BookslotWorkspace().setId("ws_marianails").setHostLabel("marianails").setPublished(false)));
