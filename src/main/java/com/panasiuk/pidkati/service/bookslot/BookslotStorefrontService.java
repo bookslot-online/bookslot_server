@@ -4,6 +4,7 @@ import com.panasiuk.pidkati.dto.bookslot.PortfolioAssetPublicDto;
 import com.panasiuk.pidkati.dto.bookslot.StorefrontPublicDto;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentPublicDto;
 import com.panasiuk.pidkati.dto.bookslot.WorkspacePublicDto;
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotPortfolioAssetRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
@@ -59,6 +60,9 @@ public class BookslotStorefrontService {
     }
 
     public List<TreatmentPublicDto> treatments(String workspaceId) {
+        workspaceRepository.findById(workspaceId)
+                .filter(BookslotWorkspace::isPublished)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
         return treatmentRepository.findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc(workspaceId).stream()
                 .map(TreatmentPublicDto::fromEntity)
                 .toList();

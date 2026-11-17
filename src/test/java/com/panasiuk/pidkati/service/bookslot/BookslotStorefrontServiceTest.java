@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -58,6 +59,8 @@ class BookslotStorefrontServiceTest {
 
     @Test
     void treatments_listsOnlyPublishedForWorkspace() {
+        when(workspaceRepository.findById("ws1")).thenReturn(Optional.of(
+                new BookslotWorkspace().setId("ws1").setPublished(true)));
         when(treatmentRepository.findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc("ws1"))
                 .thenReturn(List.of(new BookslotTreatment()
                         .setId("trt_pub")
@@ -67,5 +70,17 @@ class BookslotStorefrontServiceTest {
         var listed = service.treatments("ws1");
         assertEquals(1, listed.size());
         assertEquals("trt_pub", listed.get(0).getId());
+    }
+
+    @Test
+    void treatments_notFoundWhenWorkspaceUnpublished() {
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(
+                new BookslotWorkspace().setId("ws_marianails").setHostLabel("marianails").setPublished(false)));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.treatments("ws_marianails"));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        assertEquals("workspace_not_found", ex.getReason());
     }
 }

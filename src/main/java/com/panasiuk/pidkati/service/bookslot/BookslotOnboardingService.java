@@ -105,7 +105,7 @@ public class BookslotOnboardingService {
                 dto.setId(mintTreatmentId());
             }
             dto.setWorkspaceId(workspaceId);
-            dto.setPublished(true);
+            dto.setPublished(false);
             if (dto.getSortIndex() == 0) {
                 dto.setSortIndex(++index);
             }
@@ -125,10 +125,8 @@ public class BookslotOnboardingService {
         workspace.setPublished(true);
         workspaceRepository.save(workspace);
         for (BookslotTreatment treatment : treatments) {
-            if (!treatment.isPublished()) {
-                treatment.setPublished(true);
-                treatmentRepository.save(treatment);
-            }
+            treatment.setPublished(true);
+            treatmentRepository.save(treatment);
         }
         return new OnboardingPublishResponse()
                 .setHostLabel(workspace.getHostLabel())

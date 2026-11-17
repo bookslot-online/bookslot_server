@@ -192,8 +192,56 @@ class BookslotOnboardingServiceTest {
         assertNotEquals("trt_foreign", persisted.getId());
         assertNotEquals("trt_foreign", saved.get(0).getId());
         assertEquals("ws_marianails", persisted.getWorkspaceId());
-        assertTrue(persisted.isPublished());
+        assertFalse(persisted.isPublished());
+        assertFalse(saved.get(0).isPublished());
         verify(treatmentRepository).deleteByWorkspaceId("ws_marianails");
+    }
+
+    @Test
+    void replaceTreatments_persistsUnpublished() {
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(
+                new BookslotWorkspace().setId("ws_marianails").setHostLabel("marianails").setPublished(false)));
+        when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws_marianails")).thenReturn(List.of());
+        when(treatmentRepository.save(any(BookslotTreatment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TreatmentsBatchDto batch = new TreatmentsBatchDto().setTreatments(List.of(
+                new TreatmentAdminDto()
+                        .setTitlesByLocale(Map.of("en", "Gel"))
+                        .setPriceMinorUnits(65000)
+                        .setPublished(true)));
+
+        List<TreatmentAdminDto> saved = service.replaceTreatments("ws_marianails", batch);
+
+        ArgumentCaptor<BookslotTreatment> captor = ArgumentCaptor.forClass(BookslotTreatment.class);
+        verify(treatmentRepository).save(captor.capture());
+        assertFalse(captor.getValue().isPublished());
+        assertFalse(saved.get(0).isPublished());
+    }
+
+    @Test
+    void publish_setsTreatmentsPublished() {
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setId("ws_marianails")
+                .setHostLabel("marianails")
+                .setPublished(false);
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(workspace));
+        BookslotTreatment treatment = new BookslotTreatment()
+                .setId("trt_1")
+                .setWorkspaceId("ws_marianails")
+                .setTitlesByLocale(Map.of("en", "Gel"))
+                .setPriceMinorUnits(65000)
+                .setPublished(false);
+        when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws_marianails")).thenReturn(List.of(treatment));
+        when(workspaceRepository.save(any(BookslotWorkspace.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(treatmentRepository.save(any(BookslotTreatment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.publish("ws_marianails");
+
+        assertTrue(response.isPublished());
+        assertTrue(workspace.isPublished());
+        ArgumentCaptor<BookslotTreatment> captor = ArgumentCaptor.forClass(BookslotTreatment.class);
+        verify(treatmentRepository).save(captor.capture());
+        assertTrue(captor.getValue().isPublished());
     }
 
     @Test
