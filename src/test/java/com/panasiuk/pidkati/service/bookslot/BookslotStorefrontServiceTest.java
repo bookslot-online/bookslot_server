@@ -1,5 +1,6 @@
 package com.panasiuk.pidkati.service.bookslot;
 
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotPortfolioAssetRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
@@ -12,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -52,5 +54,18 @@ class BookslotStorefrontServiceTest {
     void workspaceByHost_notFoundWhenMissing() {
         when(workspaceRepository.findByHostLabelAndPublishedTrue("missing")).thenReturn(Optional.empty());
         assertThrows(ResponseStatusException.class, () -> service.workspaceByHost("missing"));
+    }
+
+    @Test
+    void treatments_listsOnlyPublishedForWorkspace() {
+        when(treatmentRepository.findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc("ws1"))
+                .thenReturn(List.of(new BookslotTreatment()
+                        .setId("trt_pub")
+                        .setWorkspaceId("ws1")
+                        .setPublished(true)));
+
+        var listed = service.treatments("ws1");
+        assertEquals(1, listed.size());
+        assertEquals("trt_pub", listed.get(0).getId());
     }
 }

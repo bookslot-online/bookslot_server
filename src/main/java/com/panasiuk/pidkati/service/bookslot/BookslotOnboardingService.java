@@ -18,14 +18,17 @@ import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -64,7 +67,11 @@ public class BookslotOnboardingService {
                 .setId("ws_" + requested)
                 .setHostLabel(requested)
                 .setPublished(false);
-        workspace = workspaceRepository.save(workspace);
+        try {
+            workspace = workspaceRepository.save(workspace);
+        } catch (DuplicateKeyException duplicate) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "host_label_taken");
+        }
 
         Map<String, Object> params = user.getParameters() == null
                 ? new HashMap<>()
@@ -80,6 +87,12 @@ public class BookslotOnboardingService {
     public List<TreatmentAdminDto> replaceTreatments(String workspaceId, TreatmentsBatchDto batch) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
         ensureWorkspace(workspaceId);
+        Set<String> ownedIds = new HashSet<>();
+        for (BookslotTreatment existing : treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc(workspaceId)) {
+            if (existing.getId() != null && !existing.getId().isBlank()) {
+                ownedIds.add(existing.getId());
+            }
+        }
         treatmentRepository.deleteByWorkspaceId(workspaceId);
         List<TreatmentAdminDto> incoming = batch == null || batch.getTreatments() == null
                 ? List.of()
@@ -87,10 +100,12 @@ public class BookslotOnboardingService {
         List<TreatmentAdminDto> saved = new ArrayList<>();
         int index = 0;
         for (TreatmentAdminDto dto : incoming) {
-            if (dto.getId() == null || dto.getId().isBlank()) {
-                dto.setId("trt_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10));
+            String requestedId = dto.getId();
+            if (requestedId == null || requestedId.isBlank() || !ownedIds.contains(requestedId)) {
+                dto.setId(mintTreatmentId());
             }
             dto.setWorkspaceId(workspaceId);
+            dto.setPublished(true);
             if (dto.getSortIndex() == 0) {
                 dto.setSortIndex(++index);
             }
@@ -109,10 +124,20 @@ public class BookslotOnboardingService {
         }
         workspace.setPublished(true);
         workspaceRepository.save(workspace);
+        for (BookslotTreatment treatment : treatments) {
+            if (!treatment.isPublished()) {
+                treatment.setPublished(true);
+                treatmentRepository.save(treatment);
+            }
+        }
         return new OnboardingPublishResponse()
                 .setHostLabel(workspace.getHostLabel())
                 .setWorkspaceId(workspace.getId())
                 .setPublished(true);
+    }
+
+    private static String mintTreatmentId() {
+        return "trt_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
     }
 
     private boolean hasTitleAndPrice(BookslotTreatment treatment) {

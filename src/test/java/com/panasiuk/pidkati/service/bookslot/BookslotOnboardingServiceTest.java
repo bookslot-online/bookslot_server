@@ -2,7 +2,10 @@ package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.CreateOnboardingWorkspaceRequest;
 import com.panasiuk.pidkati.dto.bookslot.OnboardingWorkspaceResponse;
+import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
+import com.panasiuk.pidkati.dto.bookslot.TreatmentsBatchDto;
 import com.panasiuk.pidkati.dto.users.AuthResponseDTO;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
@@ -14,8 +17,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -27,6 +32,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -145,6 +151,49 @@ class BookslotOnboardingServiceTest {
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
         assertEquals("host_label_taken", ex.getReason());
+    }
+
+    @Test
+    void create_conflictWhenSaveHitsDuplicateHostLabel() {
+        when(workspaceGuard.workspaceIdFromUser(owner)).thenReturn(null);
+        when(workspaceRepository.existsByHostLabel("marianails")).thenReturn(false);
+        when(workspaceRepository.save(any(BookslotWorkspace.class)))
+                .thenThrow(new DuplicateKeyException("E11000 duplicate key hostLabel"));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.create(new CreateOnboardingWorkspaceRequest().setHostLabel("marianails"), request));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("host_label_taken", ex.getReason());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void replaceTreatments_doesNotReuseForeignTreatmentId() {
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(
+                new BookslotWorkspace().setId("ws_marianails").setHostLabel("marianails")));
+        when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws_marianails")).thenReturn(List.of(
+                new BookslotTreatment().setId("trt_owned").setWorkspaceId("ws_marianails")));
+        when(treatmentRepository.save(any(BookslotTreatment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TreatmentsBatchDto batch = new TreatmentsBatchDto().setTreatments(List.of(
+                new TreatmentAdminDto()
+                        .setId("trt_foreign")
+                        .setWorkspaceId("ws_other")
+                        .setTitlesByLocale(Map.of("en", "Gel"))
+                        .setPriceMinorUnits(65000)
+                        .setPublished(false)));
+
+        List<TreatmentAdminDto> saved = service.replaceTreatments("ws_marianails", batch);
+
+        ArgumentCaptor<BookslotTreatment> captor = ArgumentCaptor.forClass(BookslotTreatment.class);
+        verify(treatmentRepository).save(captor.capture());
+        BookslotTreatment persisted = captor.getValue();
+        assertNotEquals("trt_foreign", persisted.getId());
+        assertNotEquals("trt_foreign", saved.get(0).getId());
+        assertEquals("ws_marianails", persisted.getWorkspaceId());
+        assertTrue(persisted.isPublished());
+        verify(treatmentRepository).deleteByWorkspaceId("ws_marianails");
     }
 
     @Test

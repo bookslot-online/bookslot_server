@@ -42,7 +42,8 @@ public class BookslotWorkspace {
     private String accentColorHex;
     private String ianaTimeZone;
     private List<WeeklyHourBlock> weeklyHours = new ArrayList<>();
-    private boolean published = true;
+    /** Unpublished until onboarding :publish (or seed) sets this true. */
+    private boolean published = false;
 
     @CreatedDate
     private LocalDateTime createdAt;
