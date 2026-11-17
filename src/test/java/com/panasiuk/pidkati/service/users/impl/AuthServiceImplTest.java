@@ -246,7 +246,12 @@ class AuthServiceImplTest {
                 User savedUser = new User();
                 savedUser.setLogin("newuser");
                 savedUser.setEmail("new@example.com");
-                when(userRepository.save(any(User.class))).thenReturn(savedUser);
+                when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+                    User user = invocation.getArgument(0);
+                    assertTrue(user.getRoles().contains("USER"));
+                    assertTrue(user.getRoles().contains("SALON_OWNER"));
+                    return savedUser;
+                });
                 
                 AuthResponseDTO response = authService.register(req, request);
                 
@@ -256,6 +261,8 @@ class AuthServiceImplTest {
                 assertNotNull(response.getUser());
                 verify(userRepository).save(any(User.class));
                 verify(authSessionService).createSession(any(User.class), eq(context));
+                verify(emailVerificationService, never()).consumeToken(any(), any(), any(), any());
+                verify(phoneVerificationService, never()).consumeToken(any(), any(), any(), any());
             }),
             dynamicTest("return LOGIN_TAKEN error when login exists", () -> {
                 RegisterRequestDTO req = new RegisterRequestDTO()
@@ -337,6 +344,30 @@ class AuthServiceImplTest {
                 assertThrows(jakarta.validation.ConstraintViolationException.class, () -> {
                     authService.register(null, request);
                 });
+            }),
+            dynamicTest("register without verification tokens when not required", () -> {
+                RegisterRequestDTO req = new RegisterRequestDTO()
+                        .setLogin("newuser")
+                        .setEmail("new@example.com")
+                        .setPassword("password123")
+                        .setFirstName("John")
+                        .setLastName("Doe")
+                        .setPhone(VERIFIED_PHONE);
+                when(phoneNumberNormalizer.normalize(VERIFIED_PHONE)).thenReturn(VERIFIED_PHONE);
+
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                when(userRepository.findById("newuser")).thenReturn(Optional.empty());
+                when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
+                when(passwordEncoder.encode("password123")).thenReturn("encodedPassword");
+                AuthSessionContext context = buildContext();
+                when(authSessionService.resolveContext(request)).thenReturn(context);
+                when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
+                when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+                AuthResponseDTO response = authService.register(req, request);
+
+                assertNull(response.getError());
+                assertEquals("token123", response.getAccessToken());
             }),
             dynamicTest("return PHONE_REQUIRED error when phone missing", () -> {
                 RegisterRequestDTO req = baseRegisterRequest().setPhone(null);

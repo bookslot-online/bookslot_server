@@ -28,6 +28,7 @@ import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -70,6 +71,9 @@ public class AuthServiceImpl implements AuthService {
     private final PhoneNumberNormalizer phoneNumberNormalizer;
     private final AccountDeletionService accountDeletionService;
     private final AvailabilityCheckCache availabilityCheckCache;
+
+    @Value("${bookslot.register.verification-required:false}")
+    private boolean registerVerificationRequired;
     
     /**
      * Checks the availability of a login and email.
@@ -203,26 +207,27 @@ public class AuthServiceImpl implements AuthService {
                     .setUser(null)
                     .setError("PHONE_REQUIRED");
         }
-        if (StringUtils.isBlank(req.getEmailVerificationToken())) {
-            return new AuthResponseDTO()
-                    .setAccessToken(null)
-                    .setUser(null)
-                    .setError("EMAIL_VERIFICATION_REQUIRED");
-        }
-        emailVerificationService.consumeToken(
-            req.getEmailVerificationToken(),
-            email,
-            EmailVerificationPurpose.REGISTER,
-            null
-        );
-
         String phone = phoneNumberNormalizer.normalize(req.getPhone());
-        phoneVerificationService.consumeToken(
-            req.getPhoneVerificationToken(),
-            phone,
-            PhoneVerificationPurpose.REGISTER,
-            null
-        );
+        if (registerVerificationRequired) {
+            if (StringUtils.isBlank(req.getEmailVerificationToken())) {
+                return new AuthResponseDTO()
+                        .setAccessToken(null)
+                        .setUser(null)
+                        .setError("EMAIL_VERIFICATION_REQUIRED");
+            }
+            emailVerificationService.consumeToken(
+                req.getEmailVerificationToken(),
+                email,
+                EmailVerificationPurpose.REGISTER,
+                null
+            );
+            phoneVerificationService.consumeToken(
+                req.getPhoneVerificationToken(),
+                phone,
+                PhoneVerificationPurpose.REGISTER,
+                null
+            );
+        }
 
         User user = new User();
         user.setLogin(login);
@@ -242,7 +247,7 @@ public class AuthServiceImpl implements AuthService {
         user.setAge(java.math.BigDecimal.ZERO);
         user.setNote(null);
         user.setActive(true);
-        user.setRoles(List.of("USER"));
+        user.setRoles(List.of("USER", "SALON_OWNER"));
         Map<String, Object> params = new java.util.HashMap<>();
         if (req.getLanguage() != null) {
             params.put("language", req.getLanguage());

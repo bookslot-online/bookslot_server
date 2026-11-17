@@ -15,3 +15,6 @@ app:
 stripe:
   secret-key: test
   webhook-secret: test
+bookslot:
+  register:
+    verification-required: false

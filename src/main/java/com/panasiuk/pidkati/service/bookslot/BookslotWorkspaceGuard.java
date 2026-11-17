@@ -47,6 +47,10 @@ public class BookslotWorkspaceGuard {
         return v == null ? null : String.valueOf(v).trim();
     }
 
+    public User requireCurrentUser() {
+        return currentUser();
+    }
+
     private User currentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || auth.getName() == null || auth.getName().isBlank()) {

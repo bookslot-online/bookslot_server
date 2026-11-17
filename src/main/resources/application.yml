@@ -12,6 +12,10 @@ spring:
     serialization:
       write-dates-as-timestamps: false
 
+bookslot:
+  register:
+    verification-required: ${BOOKSLOT_REGISTER_VERIFICATION_REQUIRED:false}
+
 shop:
   feedback:
     upload-dir: ${SHOP_FEEDBACK_UPLOAD_DIR:./data/feedback-uploads}

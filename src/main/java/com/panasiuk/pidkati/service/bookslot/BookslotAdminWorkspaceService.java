@@ -26,8 +26,14 @@ public class BookslotAdminWorkspaceService {
         if (patch.getTitlesByLocale() != null) {
             w.setTitlesByLocale(patch.getTitlesByLocale());
         }
+        if (patch.getTaglineByLocale() != null) {
+            w.setTaglineByLocale(patch.getTaglineByLocale());
+        }
         if (patch.getAboutByLocale() != null) {
             w.setAboutByLocale(patch.getAboutByLocale());
+        }
+        if (patch.getCity() != null) {
+            w.setCity(patch.getCity().trim());
         }
         if (patch.getPhoneE164() != null) {
             w.setPhoneE164(patch.getPhoneE164().trim());

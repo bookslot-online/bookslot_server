@@ -32,7 +32,9 @@ public class BookslotWorkspace {
     private String hostLabel;
 
     private Map<String, String> titlesByLocale = new LinkedHashMap<>();
+    private Map<String, String> taglineByLocale = new LinkedHashMap<>();
     private Map<String, String> aboutByLocale = new LinkedHashMap<>();
+    private String city;
     private String phoneE164;
     private String instagramHandle;
     private String logoAssetPath;

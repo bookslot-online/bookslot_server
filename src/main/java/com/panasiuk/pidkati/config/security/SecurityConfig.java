@@ -44,6 +44,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/stripe/webhook").permitAll() // Stripe webhooks use signature verification, not JWT
                         .requestMatchers(HttpMethod.GET, "/api/v1/shop/products", "/api/v1/shop/products/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/shop/reviews", "/api/v1/shop/reviews/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/bookslot/public/host-labels/*/available").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/bookslot/public/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/bookslot/public/reservations:request").permitAll()
                         .requestMatchers("/api/v1/**").authenticated()

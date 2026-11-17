@@ -18,7 +18,9 @@ public class WorkspaceAdminDto {
     private String id;
     private String hostLabel;
     private Map<String, String> titlesByLocale;
+    private Map<String, String> taglineByLocale;
     private Map<String, String> aboutByLocale;
+    private String city;
     private String phoneE164;
     private String instagramHandle;
     private String logoAssetPath;
@@ -33,7 +35,9 @@ public class WorkspaceAdminDto {
                 .setId(w.getId())
                 .setHostLabel(w.getHostLabel())
                 .setTitlesByLocale(w.getTitlesByLocale() != null ? new LinkedHashMap<>(w.getTitlesByLocale()) : new LinkedHashMap<>())
+                .setTaglineByLocale(w.getTaglineByLocale() != null ? new LinkedHashMap<>(w.getTaglineByLocale()) : new LinkedHashMap<>())
                 .setAboutByLocale(w.getAboutByLocale() != null ? new LinkedHashMap<>(w.getAboutByLocale()) : new LinkedHashMap<>())
+                .setCity(w.getCity())
                 .setPhoneE164(w.getPhoneE164())
                 .setInstagramHandle(w.getInstagramHandle())
                 .setLogoAssetPath(w.getLogoAssetPath())

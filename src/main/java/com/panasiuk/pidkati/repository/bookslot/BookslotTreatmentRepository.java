@@ -9,4 +9,6 @@ public interface BookslotTreatmentRepository extends MongoRepository<BookslotTre
     List<BookslotTreatment> findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc(String workspaceId);
 
     List<BookslotTreatment> findByWorkspaceIdOrderBySortIndexAsc(String workspaceId);
+
+    void deleteByWorkspaceId(String workspaceId);
 }
