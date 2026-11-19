@@ -25,10 +25,10 @@ public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
 
-    @Value("${app.email.from:noreply@sushiboss.cz}")
+    @Value("${app.email.from:noreply@bookslot.online}")
     private String fromEmail;
 
-    @Value("${app.email.fromName:SushiBoss}")
+    @Value("${app.email.fromName:Bookslot}")
     private String fromName;
 
     @Value("${spring.mail.host:}")

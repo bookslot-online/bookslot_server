@@ -57,4 +57,22 @@ class BookslotEmailBrandTest {
             }
         }
     }
+
+    @Test
+    void fromDefaultsAreBookslot() throws Exception {
+        String java = Files.readString(
+                Path.of("src/main/java/com/panasiuk/pidkati/service/email/impl/EmailServiceImpl.java"),
+                StandardCharsets.UTF_8);
+        assertTrue(java.contains("noreply@bookslot.online"));
+        assertTrue(java.contains("fromName:Bookslot") || java.contains("${app.email.fromName:Bookslot}"));
+        assertFalse(java.toLowerCase().contains("sushiboss"));
+
+        String yml = Files.readString(Path.of("src/main/resources/application-dev.yml"), StandardCharsets.UTF_8);
+        int email = yml.indexOf("  email:");
+        int next = yml.indexOf("  mfa:", email);
+        String block = yml.substring(email, next);
+        assertTrue(block.contains("from: noreply@bookslot.online"));
+        assertTrue(block.contains("fromName: Bookslot"));
+        assertFalse(block.toLowerCase().contains("sushiboss"));
+    }
 }
