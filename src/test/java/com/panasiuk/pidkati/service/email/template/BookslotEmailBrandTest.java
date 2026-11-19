@@ -36,4 +36,25 @@ class BookslotEmailBrandTest {
             assertTrue(html.contains("bookslot.online"), name + " missing bookslot.online");
         }
     }
+
+    @Test
+    void passwordResetSubjectsUseBookslot() throws Exception {
+        Path dir = Path.of("src/main/resources/i18n");
+        try (var paths = Files.list(dir)) {
+            List<Path> files = paths
+                    .filter(p -> p.getFileName().toString().startsWith("email_")
+                            && p.getFileName().toString().endsWith(".properties"))
+                    .toList();
+            assertFalse(files.isEmpty());
+            for (Path file : files) {
+                String body = Files.readString(file, StandardCharsets.UTF_8);
+                String subject = body.lines()
+                        .filter(line -> line.startsWith("passwordReset.subject="))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("missing passwordReset.subject in " + file));
+                assertFalse(subject.toLowerCase().contains("sushiboss"), file + " subject still SushiBoss");
+                assertTrue(subject.contains("Bookslot"), file + " subject missing Bookslot");
+            }
+        }
+    }
 }
