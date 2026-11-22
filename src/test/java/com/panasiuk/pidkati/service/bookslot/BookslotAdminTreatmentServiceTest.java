@@ -7,6 +7,7 @@ import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.service.bookslot.i18n.AppLocales;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslator;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -143,6 +146,42 @@ class BookslotAdminTreatmentServiceTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
                 service.rewriteCategory(new TreatmentCategoryRewriteDto().setWorkspaceId("ws").setFrom("  ")));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+    }
+
+    @Test
+    void rewriteCategory_withSourceLocaleCallsApplyCategoryRenameOnce() {
+        OwnerCopyTranslationService translationService = mock(OwnerCopyTranslationService.class);
+        BookslotAdminTreatmentService rewriting = new BookslotAdminTreatmentService(
+                treatmentRepository,
+                workspaceRepository,
+                workspaceGuard,
+                uploadService,
+                translationService);
+        BookslotTreatment hands = treatment("1", Map.of("uk", "Манікюр", "en", "Манікюр"));
+        when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws"))
+                .thenReturn(List.of(hands));
+        BookslotWorkspace workspace = new BookslotWorkspace().setId("ws");
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
+
+        TreatmentCategoryRewriteDto dto = new TreatmentCategoryRewriteDto()
+                .setWorkspaceId("ws")
+                .setFrom("манікюр")
+                .setTo("Hands")
+                .setSourceLocale("uk");
+        rewriting.rewriteCategory(dto);
+
+        verify(translationService, times(1)).applyCategoryRename(List.of(hands), "Hands", dto, workspace);
+        verify(translator, never()).translate(anyString(), anyString(), anyList());
+    }
+
+    @Test
+    void writeCategory_emptyMapBroadcastsAllAppLocales() {
+        BookslotTreatment treatment = new BookslotTreatment().setCategoriesByLocale(new LinkedHashMap<>());
+        BookslotAdminTreatmentService.writeCategory(treatment, "Hands");
+        assertEquals(AppLocales.ALL.size(), treatment.getCategoriesByLocale().size());
+        for (String locale : AppLocales.ALL) {
+            assertEquals("Hands", treatment.getCategoriesByLocale().get(locale));
+        }
     }
 
     private static BookslotTreatment treatment(String id, Map<String, String> category) {

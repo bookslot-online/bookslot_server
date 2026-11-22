@@ -6,6 +6,7 @@ import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.service.bookslot.i18n.LocaleMapMerger;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -157,11 +158,7 @@ public class BookslotAdminTreatmentService {
         }
         Map<String, String> map = treatment.getCategoriesByLocale();
         if (map == null || map.isEmpty()) {
-            map = new LinkedHashMap<>();
-            map.put("uk", name);
-            map.put("en", name);
-            map.put("cs", name);
-            treatment.setCategoriesByLocale(map);
+            treatment.setCategoriesByLocale(LocaleMapMerger.broadcast(name));
             return;
         }
         for (String key : new ArrayList<>(map.keySet())) {
