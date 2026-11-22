@@ -1,15 +1,22 @@
 package com.panasiuk.pidkati.controller.bookslot;
 
+import com.panasiuk.pidkati.dto.bookslot.TranslationJobDto;
 import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
 import com.panasiuk.pidkati.service.bookslot.BookslotAdminWorkspaceService;
+import com.panasiuk.pidkati.service.bookslot.BookslotPortfolioUploadService;
+import com.panasiuk.pidkati.service.bookslot.i18n.WorkspaceTranslateAllService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/bookslot/admin/workspaces")
@@ -18,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class BookslotAdminWorkspaceRestController {
 
     private final BookslotAdminWorkspaceService workspaceService;
+    private final BookslotPortfolioUploadService uploadService;
+    private final WorkspaceTranslateAllService workspaceTranslateAllService;
 
     @GetMapping("/{workspaceId}")
     public WorkspaceAdminDto get(@PathVariable String workspaceId) {
@@ -27,5 +36,31 @@ public class BookslotAdminWorkspaceRestController {
     @PatchMapping("/{workspaceId}")
     public WorkspaceAdminDto patch(@PathVariable String workspaceId, @RequestBody WorkspaceAdminDto body) {
         return workspaceService.patch(workspaceId, body);
+    }
+
+    @PostMapping(value = "/{workspaceId}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public WorkspaceAdminDto uploadLogo(
+            @PathVariable String workspaceId,
+            @RequestParam MultipartFile file) {
+        String path = uploadService.storeFile(workspaceId, file);
+        return workspaceService.setLogoAsset(workspaceId, path);
+    }
+
+    @PostMapping(value = "/{workspaceId}/hero", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public WorkspaceAdminDto uploadHero(
+            @PathVariable String workspaceId,
+            @RequestParam MultipartFile file) {
+        String path = uploadService.storeFile(workspaceId, file);
+        return workspaceService.addHeroAsset(workspaceId, path);
+    }
+
+    @PostMapping("/{workspaceId}/translations/run")
+    public TranslationJobDto runTranslations(@PathVariable String workspaceId) {
+        return workspaceTranslateAllService.run(workspaceId);
+    }
+
+    @GetMapping("/{workspaceId}/translations/status")
+    public TranslationJobDto translationStatus(@PathVariable String workspaceId) {
+        return workspaceTranslateAllService.status(workspaceId);
     }
 }

@@ -93,6 +93,7 @@ public class OwnerCopyTranslationService {
             }
         }
         clearManualsIfReplace(workspace::getManualLocalesByField, workspace::setManualLocalesByField, jobs, policy);
+        workspace.setContentSourceLocale(sourceLocale);
         rememberPolicy(workspace, patch.getRememberRetranslatePolicy(), requestPolicy);
     }
 
@@ -145,6 +146,9 @@ public class OwnerCopyTranslationService {
             }
         }
         clearManualsIfReplace(treatment::getManualLocalesByField, treatment::setManualLocalesByField, jobs, policy);
+        if (workspace != null) {
+            workspace.setContentSourceLocale(sourceLocale);
+        }
         rememberPolicy(workspace, dto.getRememberRetranslatePolicy(), requestPolicy);
     }
 

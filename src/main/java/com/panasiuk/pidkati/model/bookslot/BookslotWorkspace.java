@@ -67,6 +67,8 @@ public class BookslotWorkspace {
     private boolean published = false;
     /** REPLACE_AUTO | KEEP_MANUAL | null until the owner remembers a choice. */
     private String contentRetranslatePolicy;
+    /** Locale last used as Gemini source for owner copy. */
+    private String contentSourceLocale;
     /** Locale ids the owner edited by hand, keyed by translatable field id. */
     private Map<String, List<String>> manualLocalesByField = new LinkedHashMap<>();
 

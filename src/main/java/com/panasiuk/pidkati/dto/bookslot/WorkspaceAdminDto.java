@@ -53,6 +53,7 @@ public class WorkspaceAdminDto {
     private Boolean rememberRetranslatePolicy;
     private Map<String, List<String>> manualLocalesByField;
     private String contentRetranslatePolicy;
+    private String contentSourceLocale;
 
     public static WorkspaceAdminDto fromEntity(BookslotWorkspace w) {
         return new WorkspaceAdminDto()
@@ -88,7 +89,8 @@ public class WorkspaceAdminDto {
                 .setManualLocalesByField(w.getManualLocalesByField() != null
                         ? copyManuals(w.getManualLocalesByField())
                         : new LinkedHashMap<>())
-                .setContentRetranslatePolicy(w.getContentRetranslatePolicy());
+                .setContentRetranslatePolicy(w.getContentRetranslatePolicy())
+                .setContentSourceLocale(w.getContentSourceLocale());
     }
 
     private static Map<String, List<String>> copyManuals(Map<String, List<String>> manuals) {
