@@ -89,6 +89,9 @@ shop:
     cash-payment-type-id: ${SHOP_IIKO_CASH_PAYMENT_TYPE_ID:}
     card-payment-type-id: ${SHOP_IIKO_CARD_PAYMENT_TYPE_ID:}
     terminal-payment-type-id: ${SHOP_IIKO_TERMINAL_PAYMENT_TYPE_ID:}
+gemini:
+  api-key: ${GEMINI_API_KEY}
+  model: ${GEMINI_MODEL:gemini-2.0-flash}
 oauth:
   frontend-url: ${FRONTEND_URL}
   google:

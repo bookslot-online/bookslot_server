@@ -16,6 +16,10 @@ bookslot:
   register:
     verification-required: ${BOOKSLOT_REGISTER_VERIFICATION_REQUIRED:false}
 
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-2.0-flash}
+
 shop:
   feedback:
     upload-dir: ${SHOP_FEEDBACK_UPLOAD_DIR:./data/feedback-uploads}
