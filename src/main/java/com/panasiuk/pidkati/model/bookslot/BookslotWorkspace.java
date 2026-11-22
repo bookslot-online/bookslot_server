@@ -33,21 +33,55 @@ public class BookslotWorkspace {
 
     private Map<String, String> titlesByLocale = new LinkedHashMap<>();
     private Map<String, String> taglineByLocale = new LinkedHashMap<>();
+    private Map<String, String> heroKickerByLocale = new LinkedHashMap<>();
+    private Map<String, String> heroHintByLocale = new LinkedHashMap<>();
     private Map<String, String> aboutByLocale = new LinkedHashMap<>();
     private String city;
+    /** Street and building shown on the public contact card. */
+    private String addressLine;
+    /** Google Place ID so the public contact link opens the exact Maps pin. */
+    private String mapsPlaceId;
     private String phoneE164;
     private String instagramHandle;
+    private String facebookHandle;
+    private String tiktokHandle;
+    private String youtubeHandle;
+    private String pinterestHandle;
+    private String telegramHandle;
+    private String xHandle;
     private String logoAssetPath;
     private String heroAssetPath;
+    private List<String> heroAssetPaths = new ArrayList<>();
     private String accentColorHex;
+    /** nothing | auto | glass | plaque — readability of hero copy on media. */
+    private String heroTextMode;
+    /** s | m | l — scale for the whole hero copy block. */
+    private String heroTextSize;
+    /** Hex color for kicker, title, tagline, city, and hint. */
+    private String heroTextColor;
     private String ianaTimeZone;
+    /** ISO 4217 code for service prices unless a treatment overrides it. */
+    private String defaultCurrency;
     private List<WeeklyHourBlock> weeklyHours = new ArrayList<>();
     /** Unpublished until onboarding :publish (or seed) sets this true. */
     private boolean published = false;
+    /** REPLACE_AUTO | KEEP_MANUAL | null until the owner remembers a choice. */
+    private String contentRetranslatePolicy;
+    /** Locale ids the owner edited by hand, keyed by translatable field id. */
+    private Map<String, List<String>> manualLocalesByField = new LinkedHashMap<>();
 
     @CreatedDate
     private LocalDateTime createdAt;
 
     @LastModifiedDate
     private LocalDateTime updatedAt;
+
+    public List<String> resolvedHeroAssetPaths() {
+        List<String> paths = heroAssetPaths != null ? new ArrayList<>(heroAssetPaths) : new ArrayList<>();
+        paths.removeIf(path -> path == null || path.isBlank());
+        if (paths.isEmpty() && heroAssetPath != null && !heroAssetPath.isBlank()) {
+            paths.add(heroAssetPath);
+        }
+        return paths;
+    }
 }

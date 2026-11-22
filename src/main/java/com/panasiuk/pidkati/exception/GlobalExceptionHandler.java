@@ -13,6 +13,8 @@ import org.springframework.security.authentication.AuthenticationCredentialsNotF
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.server.ResponseStatusException;
 import jakarta.validation.ConstraintViolationException;
 
 @RestControllerAdvice
@@ -100,6 +102,29 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
     }
 
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleResponseStatusException(ResponseStatusException e) {
+        String reason = e.getReason() != null && !e.getReason().isBlank()
+                ? e.getReason()
+                : e.getStatusCode().toString();
+        log.warn("Request rejected: {} {}", e.getStatusCode(), reason);
+        return ResponseEntity.status(e.getStatusCode()).body(new ErrorResponse(reason, reason));
+    }
+
+    @ExceptionHandler(TranslationPolicyRequiredException.class)
+    public ResponseEntity<ErrorResponse> handleTranslationPolicyRequired(TranslationPolicyRequiredException e) {
+        log.warn("Translation policy required: {}", e.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(e.getMessage(), TranslationPolicyRequiredException.ERROR_CODE));
+    }
+
+    @ExceptionHandler(TranslationFailedException.class)
+    public ResponseEntity<ErrorResponse> handleTranslationFailed(TranslationFailedException e) {
+        log.warn("Owner-copy translation failed: {}", e.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(new ErrorResponse(e.getMessage(), TranslationFailedException.ERROR_CODE));
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ErrorResponse> handleRuntimeException(RuntimeException e) {
         // Check if it's a Stripe-related error
@@ -155,6 +180,16 @@ public class GlobalExceptionHandler {
         log.warn("Constraint violation: {}", message);
         ErrorResponse errorResponse = new ErrorResponse(message, "INVALID_REQUEST");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
+        log.warn("Upload too large: {}", e.getMessage());
+        ErrorResponse errorResponse = new ErrorResponse(
+            "Image is too large. Maximum size is 20 MB.",
+            "FILE_TOO_LARGE"
+        );
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(errorResponse);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

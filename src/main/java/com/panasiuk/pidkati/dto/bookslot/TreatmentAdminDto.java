@@ -5,7 +5,9 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Getter
@@ -16,11 +18,18 @@ public class TreatmentAdminDto {
     private String workspaceId;
     private Map<String, String> titlesByLocale;
     private Map<String, String> descriptionsByLocale;
+    private Map<String, String> categoriesByLocale;
     private long priceMinorUnits;
+    private String currency;
     private int durationMinutes;
     private String coverAssetPath;
+    private List<String> resultAssetPaths;
     private int sortIndex;
     private boolean published;
+    private String sourceLocale;
+    private String retranslatePolicy;
+    private Boolean rememberRetranslatePolicy;
+    private Map<String, List<String>> manualLocalesByField;
 
     public static TreatmentAdminDto fromEntity(BookslotTreatment t) {
         return new TreatmentAdminDto()
@@ -28,11 +37,17 @@ public class TreatmentAdminDto {
                 .setWorkspaceId(t.getWorkspaceId())
                 .setTitlesByLocale(t.getTitlesByLocale() != null ? new LinkedHashMap<>(t.getTitlesByLocale()) : new LinkedHashMap<>())
                 .setDescriptionsByLocale(t.getDescriptionsByLocale() != null ? new LinkedHashMap<>(t.getDescriptionsByLocale()) : new LinkedHashMap<>())
+                .setCategoriesByLocale(t.getCategoriesByLocale() != null ? new LinkedHashMap<>(t.getCategoriesByLocale()) : new LinkedHashMap<>())
                 .setPriceMinorUnits(t.getPriceMinorUnits())
+                .setCurrency(t.getCurrency())
                 .setDurationMinutes(t.getDurationMinutes())
                 .setCoverAssetPath(t.getCoverAssetPath())
+                .setResultAssetPaths(t.getResultAssetPaths() != null ? new ArrayList<>(t.getResultAssetPaths()) : new ArrayList<>())
                 .setSortIndex(t.getSortIndex())
-                .setPublished(t.isPublished());
+                .setPublished(t.isPublished())
+                .setManualLocalesByField(t.getManualLocalesByField() != null
+                        ? copyManuals(t.getManualLocalesByField())
+                        : new LinkedHashMap<>());
     }
 
     public BookslotTreatment toEntity() {
@@ -41,10 +56,23 @@ public class TreatmentAdminDto {
                 .setWorkspaceId(workspaceId)
                 .setTitlesByLocale(titlesByLocale != null ? new LinkedHashMap<>(titlesByLocale) : new LinkedHashMap<>())
                 .setDescriptionsByLocale(descriptionsByLocale != null ? new LinkedHashMap<>(descriptionsByLocale) : new LinkedHashMap<>())
+                .setCategoriesByLocale(categoriesByLocale != null ? new LinkedHashMap<>(categoriesByLocale) : new LinkedHashMap<>())
                 .setPriceMinorUnits(priceMinorUnits)
+                .setCurrency(currency)
                 .setDurationMinutes(durationMinutes)
                 .setCoverAssetPath(coverAssetPath)
+                .setResultAssetPaths(resultAssetPaths != null ? new ArrayList<>(resultAssetPaths) : new ArrayList<>())
                 .setSortIndex(sortIndex)
-                .setPublished(published);
+                .setPublished(published)
+                .setManualLocalesByField(manualLocalesByField != null
+                        ? copyManuals(manualLocalesByField)
+                        : new LinkedHashMap<>());
+    }
+
+    private static Map<String, List<String>> copyManuals(Map<String, List<String>> manuals) {
+        Map<String, List<String>> copy = new LinkedHashMap<>();
+        manuals.forEach((field, locales) ->
+                copy.put(field, locales != null ? new ArrayList<>(locales) : new ArrayList<>()));
+        return copy;
     }
 }

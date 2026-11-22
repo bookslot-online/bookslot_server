@@ -1,0 +1,154 @@
+package com.panasiuk.pidkati.service.bookslot;
+
+import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
+import com.panasiuk.pidkati.dto.bookslot.TreatmentCategoryRewriteDto;
+import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
+import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslator;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class BookslotAdminTreatmentServiceTest {
+
+    @Mock
+    private BookslotTreatmentRepository treatmentRepository;
+    @Mock
+    private BookslotWorkspaceRepository workspaceRepository;
+    @Mock
+    private BookslotWorkspaceGuard workspaceGuard;
+    @Mock
+    private BookslotPortfolioUploadService uploadService;
+    @Mock
+    private OwnerCopyTranslator translator;
+
+    private BookslotAdminTreatmentService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new BookslotAdminTreatmentService(
+                treatmentRepository,
+                workspaceRepository,
+                workspaceGuard,
+                uploadService,
+                new OwnerCopyTranslationService(translator));
+    }
+
+    @Test
+    void create_withoutSourceLocaleDoesNotCallGemini() {
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(new BookslotWorkspace().setId("ws")));
+        when(treatmentRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> inv.getArgument(0));
+
+        TreatmentAdminDto saved = service.create(new TreatmentAdminDto()
+                .setWorkspaceId("ws")
+                .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "Манікюр", "en", "Manicure"))));
+
+        assertEquals("Манікюр", saved.getTitlesByLocale().get("uk"));
+        assertEquals("Manicure", saved.getTitlesByLocale().get("en"));
+        verify(translator, never()).translate(anyString(), anyString(), anyList());
+    }
+
+    @Test
+    void replace_inheritsWorkspacePolicyFor409() {
+        BookslotTreatment existing = new BookslotTreatment()
+                .setId("1")
+                .setWorkspaceId("ws")
+                .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "Old", "de", "Manuell")))
+                .setManualLocalesByField(new LinkedHashMap<>(Map.of("title", List.of("de"))));
+        when(treatmentRepository.findById("1")).thenReturn(Optional.of(existing));
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(new BookslotWorkspace().setId("ws")));
+
+        assertThrows(TranslationPolicyRequiredException.class, () ->
+                service.replace("1", new TreatmentAdminDto()
+                        .setId("1")
+                        .setWorkspaceId("ws")
+                        .setSourceLocale("uk")
+                        .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "New")))
+                        .setManualLocalesByField(new LinkedHashMap<>(Map.of("title", List.of("de"))))));
+
+        verify(translator, never()).translate(anyString(), anyString(), anyList());
+    }
+
+    @Test
+    void rewriteCategory_renamesMatchingTreatments() {
+        BookslotTreatment hands = treatment("1", Map.of("uk", "Манікюр", "en", "Манікюр"));
+        BookslotTreatment other = treatment("2", Map.of("en", "Pedicure"));
+        when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws"))
+                .thenReturn(List.of(hands, other));
+
+        service.rewriteCategory(new TreatmentCategoryRewriteDto()
+                .setWorkspaceId("ws")
+                .setFrom("манікюр")
+                .setTo("Hands"));
+
+        ArgumentCaptor<List<BookslotTreatment>> captor = ArgumentCaptor.forClass(List.class);
+        verify(treatmentRepository).saveAll(captor.capture());
+        assertEquals(1, captor.getValue().size());
+        assertEquals("Hands", captor.getValue().get(0).getCategoriesByLocale().get("uk"));
+        assertEquals("Hands", captor.getValue().get(0).getCategoriesByLocale().get("en"));
+        assertEquals("Pedicure", other.getCategoriesByLocale().get("en"));
+    }
+
+    @Test
+    void rewriteCategory_blankToUngroups() {
+        BookslotTreatment hands = treatment("1", Map.of("en", "Hands"));
+        when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws"))
+                .thenReturn(List.of(hands));
+
+        service.rewriteCategory(new TreatmentCategoryRewriteDto()
+                .setWorkspaceId("ws")
+                .setFrom("Hands")
+                .setTo(""));
+
+        assertTrue(hands.getCategoriesByLocale().isEmpty());
+        verify(treatmentRepository).saveAll(List.of(hands));
+    }
+
+    @Test
+    void rewriteCategory_sameNameSkipsSave() {
+        when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws")).thenReturn(List.of());
+        service.rewriteCategory(new TreatmentCategoryRewriteDto()
+                .setWorkspaceId("ws")
+                .setFrom("Hands")
+                .setTo("hands"));
+        verify(treatmentRepository, never()).saveAll(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void rewriteCategory_requiresFrom() {
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.rewriteCategory(new TreatmentCategoryRewriteDto().setWorkspaceId("ws").setFrom("  ")));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+    }
+
+    private static BookslotTreatment treatment(String id, Map<String, String> category) {
+        return new BookslotTreatment()
+                .setId(id)
+                .setWorkspaceId("ws")
+                .setCategoriesByLocale(new LinkedHashMap<>(category));
+    }
+}

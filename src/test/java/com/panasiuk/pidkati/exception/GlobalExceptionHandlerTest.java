@@ -11,6 +11,9 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.stream.Stream;
 
@@ -61,6 +64,26 @@ class GlobalExceptionHandlerTest {
         public void throwIllegalArgumentException() {
             throw new IllegalArgumentException("Invalid argument");
         }
+
+        @org.springframework.web.bind.annotation.GetMapping("/test/patron-exists")
+        public void throwPatronExists() {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "patron_exists");
+        }
+
+        @org.springframework.web.bind.annotation.GetMapping("/test/upload-too-large")
+        public void throwMaxUploadSizeExceededException() {
+            throw new MaxUploadSizeExceededException(20L * 1024 * 1024);
+        }
+
+        @org.springframework.web.bind.annotation.GetMapping("/test/translation-policy")
+        public void throwTranslationPolicyRequired() {
+            throw new TranslationPolicyRequiredException();
+        }
+
+        @org.springframework.web.bind.annotation.GetMapping("/test/translation-failed")
+        public void throwTranslationFailed() {
+            throw new TranslationFailedException("TRANSLATION_FAILED: HTTP 429");
+        }
     }
 
     @TestFactory
@@ -97,6 +120,45 @@ class GlobalExceptionHandlerTest {
                 mockMvc.perform(get("/test/auth-credentials"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.errorCode").value("AUTHENTICATION_ERROR"));
+            })
+        );
+    }
+
+    @TestFactory
+    Stream<DynamicTest> testHandleMaxUploadSizeExceededException() {
+        return Stream.of(
+            dynamicTest("Handle MaxUploadSizeExceededException", () -> {
+                mockMvc.perform(get("/test/upload-too-large"))
+                    .andExpect(status().isPayloadTooLarge())
+                    .andExpect(jsonPath("$.errorCode").value("FILE_TOO_LARGE"));
+            })
+        );
+    }
+
+    @TestFactory
+    Stream<DynamicTest> testHandleResponseStatusException() {
+        return Stream.of(
+            dynamicTest("Keep 409 patron_exists instead of generic 500", () -> {
+                mockMvc.perform(get("/test/patron-exists"))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.message").value("patron_exists"))
+                    .andExpect(jsonPath("$.errorCode").value("patron_exists"));
+            })
+        );
+    }
+
+    @TestFactory
+    Stream<DynamicTest> testHandleTranslationExceptions() {
+        return Stream.of(
+            dynamicTest("Handle TranslationPolicyRequiredException as 409", () -> {
+                mockMvc.perform(get("/test/translation-policy"))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.errorCode").value("TRANSLATION_POLICY_REQUIRED"));
+            }),
+            dynamicTest("Handle TranslationFailedException as 502 not 500", () -> {
+                mockMvc.perform(get("/test/translation-failed"))
+                    .andExpect(status().isBadGateway())
+                    .andExpect(jsonPath("$.errorCode").value("TRANSLATION_FAILED"));
             })
         );
     }

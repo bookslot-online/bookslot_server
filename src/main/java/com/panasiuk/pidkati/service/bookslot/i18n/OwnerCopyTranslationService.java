@@ -1,0 +1,393 @@
+package com.panasiuk.pidkati.service.bookslot.i18n;
+
+import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
+import com.panasiuk.pidkati.dto.bookslot.TreatmentCategoryRewriteDto;
+import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
+import com.panasiuk.pidkati.exception.TranslationFailedException;
+import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+@Service
+@RequiredArgsConstructor
+public class OwnerCopyTranslationService {
+
+    public static final String FIELD_TAGLINE = "tagline";
+    public static final String FIELD_HERO_KICKER = "heroKicker";
+    public static final String FIELD_HERO_HINT = "heroHint";
+    public static final String FIELD_ABOUT = "about";
+    public static final String FIELD_TITLE = "title";
+    public static final String FIELD_DESCRIPTION = "description";
+    public static final String FIELD_CATEGORY = "category";
+
+    private final OwnerCopyTranslator translator;
+
+    public void applyWorkspace(BookslotWorkspace workspace, WorkspaceAdminDto patch) {
+        applyIncomingManuals(workspace::getManualLocalesByField, workspace::setManualLocalesByField, patch.getManualLocalesByField());
+        String sourceLocale = StringUtils.trimToNull(patch.getSourceLocale());
+        RetranslatePolicy requestPolicy = RetranslatePolicy.parse(patch.getRetranslatePolicy());
+        RetranslatePolicy policy = effectivePolicy(requestPolicy, workspace);
+
+        if (patch.getTitlesByLocale() != null) {
+            workspace.setTitlesByLocale(LocaleMapMerger.broadcast(firstNonBlank(patch.getTitlesByLocale(), sourceLocale)));
+        }
+
+        if (sourceLocale == null) {
+            if (patch.getTaglineByLocale() != null) {
+                workspace.setTaglineByLocale(copyMap(patch.getTaglineByLocale()));
+            }
+            if (patch.getHeroKickerByLocale() != null) {
+                workspace.setHeroKickerByLocale(copyMap(patch.getHeroKickerByLocale()));
+            }
+            if (patch.getHeroHintByLocale() != null) {
+                workspace.setHeroHintByLocale(copyMap(patch.getHeroHintByLocale()));
+            }
+            if (patch.getAboutByLocale() != null) {
+                workspace.setAboutByLocale(copyMap(patch.getAboutByLocale()));
+            }
+            rememberPolicy(workspace, patch.getRememberRetranslatePolicy(), requestPolicy);
+            return;
+        }
+
+        List<FieldJob> jobs = new ArrayList<>();
+        addJob(jobs, FIELD_TAGLINE, "tagline", workspace.getTaglineByLocale(), patch.getTaglineByLocale(), sourceLocale);
+        addJob(jobs, FIELD_HERO_KICKER, "hero kicker", workspace.getHeroKickerByLocale(), patch.getHeroKickerByLocale(), sourceLocale);
+        addJob(jobs, FIELD_HERO_HINT, "hero hint", workspace.getHeroHintByLocale(), patch.getHeroHintByLocale(), sourceLocale);
+        addJob(jobs, FIELD_ABOUT, "about HTML; preserve tags, translate text nodes only",
+                workspace.getAboutByLocale(), patch.getAboutByLocale(), sourceLocale);
+
+        Map<String, Map<String, String>> translated = translate(
+                sourceLocale,
+                firstNonBlank(workspace.getTitlesByLocale(), sourceLocale),
+                jobs,
+                workspace.getManualLocalesByField(),
+                policy);
+
+        for (FieldJob job : jobs) {
+            Map<String, String> merged = LocaleMapMerger.apply(
+                    overlay(job.existing, job.incoming),
+                    sourceLocale,
+                    job.sourceValue,
+                    translated.getOrDefault(job.id, Map.of()),
+                    manualsFor(workspace.getManualLocalesByField(), job.id),
+                    policy);
+            switch (job.id) {
+                case FIELD_TAGLINE -> workspace.setTaglineByLocale(merged);
+                case FIELD_HERO_KICKER -> workspace.setHeroKickerByLocale(merged);
+                case FIELD_HERO_HINT -> workspace.setHeroHintByLocale(merged);
+                case FIELD_ABOUT -> workspace.setAboutByLocale(merged);
+                default -> {
+                }
+            }
+        }
+        clearManualsIfReplace(workspace::getManualLocalesByField, workspace::setManualLocalesByField, jobs, policy);
+        rememberPolicy(workspace, patch.getRememberRetranslatePolicy(), requestPolicy);
+    }
+
+    public void applyTreatment(BookslotTreatment treatment, TreatmentAdminDto dto, BookslotWorkspace workspace) {
+        applyIncomingManuals(treatment::getManualLocalesByField, treatment::setManualLocalesByField, dto.getManualLocalesByField());
+        String sourceLocale = StringUtils.trimToNull(dto.getSourceLocale());
+        RetranslatePolicy requestPolicy = RetranslatePolicy.parse(dto.getRetranslatePolicy());
+        RetranslatePolicy policy = effectivePolicy(requestPolicy, workspace);
+
+        if (sourceLocale == null) {
+            if (dto.getTitlesByLocale() != null) {
+                treatment.setTitlesByLocale(copyMap(dto.getTitlesByLocale()));
+            }
+            if (dto.getDescriptionsByLocale() != null) {
+                treatment.setDescriptionsByLocale(copyMap(dto.getDescriptionsByLocale()));
+            }
+            if (dto.getCategoriesByLocale() != null) {
+                treatment.setCategoriesByLocale(copyMap(dto.getCategoriesByLocale()));
+            }
+            rememberPolicy(workspace, dto.getRememberRetranslatePolicy(), requestPolicy);
+            return;
+        }
+
+        List<FieldJob> jobs = new ArrayList<>();
+        addJob(jobs, FIELD_TITLE, "treatment title", treatment.getTitlesByLocale(), dto.getTitlesByLocale(), sourceLocale);
+        addJob(jobs, FIELD_DESCRIPTION, "treatment description", treatment.getDescriptionsByLocale(), dto.getDescriptionsByLocale(), sourceLocale);
+        addJob(jobs, FIELD_CATEGORY, "category", treatment.getCategoriesByLocale(), dto.getCategoriesByLocale(), sourceLocale);
+
+        Map<String, Map<String, String>> translated = translate(
+                sourceLocale,
+                firstNonBlank(workspace.getTitlesByLocale(), sourceLocale),
+                jobs,
+                treatment.getManualLocalesByField(),
+                policy);
+
+        for (FieldJob job : jobs) {
+            Map<String, String> merged = LocaleMapMerger.apply(
+                    overlay(job.existing, job.incoming),
+                    sourceLocale,
+                    job.sourceValue,
+                    translated.getOrDefault(job.id, Map.of()),
+                    manualsFor(treatment.getManualLocalesByField(), job.id),
+                    policy);
+            switch (job.id) {
+                case FIELD_TITLE -> treatment.setTitlesByLocale(merged);
+                case FIELD_DESCRIPTION -> treatment.setDescriptionsByLocale(merged);
+                case FIELD_CATEGORY -> treatment.setCategoriesByLocale(merged);
+                default -> {
+                }
+            }
+        }
+        clearManualsIfReplace(treatment::getManualLocalesByField, treatment::setManualLocalesByField, jobs, policy);
+        rememberPolicy(workspace, dto.getRememberRetranslatePolicy(), requestPolicy);
+    }
+
+    public void applyCategoryRename(
+            List<BookslotTreatment> treatments,
+            String to,
+            TreatmentCategoryRewriteDto dto,
+            BookslotWorkspace workspace) {
+        String sourceLocale = StringUtils.trimToNull(dto.getSourceLocale());
+        if (sourceLocale == null || treatments.isEmpty()) {
+            return;
+        }
+        if (StringUtils.isBlank(to)) {
+            for (BookslotTreatment treatment : treatments) {
+                treatment.setCategoriesByLocale(new LinkedHashMap<>());
+            }
+            return;
+        }
+        RetranslatePolicy requestPolicy = RetranslatePolicy.parse(dto.getRetranslatePolicy());
+        RetranslatePolicy policy = effectivePolicy(requestPolicy, workspace);
+        List<FieldJob> jobs = new ArrayList<>();
+        for (BookslotTreatment treatment : treatments) {
+            jobs.add(new FieldJob(
+                    FIELD_CATEGORY,
+                    "category",
+                    treatment.getCategoriesByLocale(),
+                    Map.of(sourceLocale, to),
+                    sourceLocale));
+        }
+        Map<String, Map<String, String>> translated = translate(
+                sourceLocale,
+                firstNonBlank(workspace.getTitlesByLocale(), sourceLocale),
+                jobs,
+                unionCategoryManuals(treatments),
+                policy);
+
+        for (int i = 0; i < treatments.size(); i++) {
+            BookslotTreatment treatment = treatments.get(i);
+            FieldJob job = jobs.get(i);
+            Map<String, String> merged = LocaleMapMerger.apply(
+                    overlay(treatment.getCategoriesByLocale(), Map.of(sourceLocale, to)),
+                    sourceLocale,
+                    to,
+                    translated.getOrDefault(FIELD_CATEGORY, Map.of()),
+                    manualsFor(treatment.getManualLocalesByField(), FIELD_CATEGORY),
+                    policy);
+            treatment.setCategoriesByLocale(merged);
+            if (policy == RetranslatePolicy.REPLACE_AUTO && job.sourceChangedFromStored()) {
+                Map<String, List<String>> manuals = copyManuals(treatment.getManualLocalesByField());
+                manuals.remove(FIELD_CATEGORY);
+                treatment.setManualLocalesByField(manuals);
+            }
+        }
+        rememberPolicy(workspace, dto.getRememberRetranslatePolicy(), requestPolicy);
+    }
+
+    private Map<String, Map<String, String>> translate(
+            String sourceLocale,
+            String salonName,
+            List<FieldJob> jobs,
+            Map<String, List<String>> manualsByField,
+            RetranslatePolicy policy) {
+        checkPolicy(jobs, manualsByField, policy);
+        List<TranslationField> fields = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (FieldJob job : jobs) {
+            if (StringUtils.isNotBlank(job.sourceValue) && seen.add(job.id)) {
+                fields.add(new TranslationField(job.id, job.sourceValue.trim(), job.role));
+            }
+        }
+        if (fields.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            Map<String, Map<String, String>> result = translator.translate(sourceLocale, salonName, fields);
+            return result != null ? result : Map.of();
+        } catch (TranslationFailedException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new TranslationFailedException(
+                    e.getMessage() != null ? e.getMessage() : TranslationFailedException.ERROR_CODE,
+                    e);
+        }
+    }
+
+    private static void checkPolicy(
+            List<FieldJob> jobs,
+            Map<String, List<String>> manualsByField,
+            RetranslatePolicy policy) {
+        Set<String> union = new LinkedHashSet<>();
+        for (FieldJob job : jobs) {
+            if (job.sourceChangedFromStored()) {
+                union.addAll(manualsFor(manualsByField, job.id));
+            }
+        }
+        if (LocaleMapMerger.needsPolicy(union, policy)) {
+            throw new TranslationPolicyRequiredException();
+        }
+    }
+
+    private static void addJob(
+            List<FieldJob> jobs,
+            String id,
+            String role,
+            Map<String, String> existing,
+            Map<String, String> incoming,
+            String sourceLocale) {
+        if (incoming == null) {
+            return;
+        }
+        jobs.add(new FieldJob(id, role, existing, incoming, sourceLocale));
+    }
+
+    private static RetranslatePolicy effectivePolicy(RetranslatePolicy requestPolicy, BookslotWorkspace workspace) {
+        if (requestPolicy != null) {
+            return requestPolicy;
+        }
+        return workspace == null ? null : RetranslatePolicy.parse(workspace.getContentRetranslatePolicy());
+    }
+
+    private static void rememberPolicy(BookslotWorkspace workspace, Boolean remember, RetranslatePolicy requestPolicy) {
+        if (workspace != null && Boolean.TRUE.equals(remember) && requestPolicy != null) {
+            workspace.setContentRetranslatePolicy(requestPolicy.name());
+        }
+    }
+
+    private static void applyIncomingManuals(
+            Supplier<Map<String, List<String>>> getter,
+            Consumer<Map<String, List<String>>> setter,
+            Map<String, List<String>> incoming) {
+        if (incoming == null) {
+            return;
+        }
+        Map<String, List<String>> next = copyManuals(getter.get());
+        incoming.forEach((field, locales) -> next.put(field, locales == null ? new ArrayList<>() : new ArrayList<>(locales)));
+        setter.accept(next);
+    }
+
+    private static void clearManualsIfReplace(
+            Supplier<Map<String, List<String>>> getter,
+            Consumer<Map<String, List<String>>> setter,
+            List<FieldJob> jobs,
+            RetranslatePolicy policy) {
+        if (policy != RetranslatePolicy.REPLACE_AUTO) {
+            return;
+        }
+        Map<String, List<String>> next = copyManuals(getter.get());
+        for (FieldJob job : jobs) {
+            if (job.sourceChangedFromStored()) {
+                next.remove(job.id);
+            }
+        }
+        setter.accept(next);
+    }
+
+    private static Map<String, List<String>> unionCategoryManuals(List<BookslotTreatment> treatments) {
+        Map<String, List<String>> union = new LinkedHashMap<>();
+        Set<String> locales = new LinkedHashSet<>();
+        for (BookslotTreatment treatment : treatments) {
+            locales.addAll(manualsFor(treatment.getManualLocalesByField(), FIELD_CATEGORY));
+        }
+        if (!locales.isEmpty()) {
+            union.put(FIELD_CATEGORY, new ArrayList<>(locales));
+        }
+        return union;
+    }
+
+    private static Set<String> manualsFor(Map<String, List<String>> manualsByField, String fieldId) {
+        if (manualsByField == null || manualsByField.get(fieldId) == null) {
+            return Set.of();
+        }
+        return new LinkedHashSet<>(manualsByField.get(fieldId));
+    }
+
+    private static Map<String, List<String>> copyManuals(Map<String, List<String>> manuals) {
+        Map<String, List<String>> next = new LinkedHashMap<>();
+        if (manuals == null) {
+            return next;
+        }
+        manuals.forEach((k, v) -> next.put(k, v == null ? new ArrayList<>() : new ArrayList<>(v)));
+        return next;
+    }
+
+    private static Map<String, String> overlay(Map<String, String> existing, Map<String, String> incoming) {
+        Map<String, String> base = copyMap(existing);
+        if (incoming != null) {
+            base.putAll(incoming);
+        }
+        return base;
+    }
+
+    private static Map<String, String> copyMap(Map<String, String> map) {
+        return map == null ? new LinkedHashMap<>() : new LinkedHashMap<>(map);
+    }
+
+    static String firstNonBlank(Map<String, String> map, String preferredLocale) {
+        if (map == null || map.isEmpty()) {
+            return "";
+        }
+        if (preferredLocale != null && StringUtils.isNotBlank(map.get(preferredLocale))) {
+            return map.get(preferredLocale).trim();
+        }
+        for (String locale : AppLocales.ALL) {
+            if (StringUtils.isNotBlank(map.get(locale))) {
+                return map.get(locale).trim();
+            }
+        }
+        for (String value : map.values()) {
+            if (StringUtils.isNotBlank(value)) {
+                return value.trim();
+            }
+        }
+        return "";
+    }
+
+    private static final class FieldJob {
+        private final String id;
+        private final String role;
+        private final Map<String, String> existing;
+        private final Map<String, String> incoming;
+        private final String sourceValue;
+        private final boolean sourceChangedFromStored;
+
+        private FieldJob(
+                String id,
+                String role,
+                Map<String, String> existing,
+                Map<String, String> incoming,
+                String sourceLocale) {
+            this.id = id;
+            this.role = role;
+            this.existing = existing;
+            this.incoming = incoming;
+            this.sourceValue = incoming != null && incoming.containsKey(sourceLocale)
+                    ? StringUtils.trimToEmpty(incoming.get(sourceLocale))
+                    : firstNonBlank(incoming, sourceLocale);
+            String prior = existing != null ? existing.get(sourceLocale) : null;
+            this.sourceChangedFromStored = StringUtils.isNotBlank(prior)
+                    && LocaleMapMerger.sourceChanged(existing, sourceLocale, this.sourceValue);
+        }
+
+        private boolean sourceChangedFromStored() {
+            return sourceChangedFromStored;
+        }
+    }
+}
