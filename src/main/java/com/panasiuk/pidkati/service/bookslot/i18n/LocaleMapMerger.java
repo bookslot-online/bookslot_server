@@ -49,7 +49,7 @@ public final class LocaleMapMerger {
             if (locale.equals(sourceLocale)) {
                 continue;
             }
-            if (policy == RetranslatePolicy.KEEP_MANUAL && manual.contains(locale)) {
+            if (manual.contains(locale) && policy != RetranslatePolicy.REPLACE_AUTO) {
                 continue;
             }
             if (translations.containsKey(locale)) {

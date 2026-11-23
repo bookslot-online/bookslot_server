@@ -51,6 +51,7 @@ public class WorkspaceAdminDto {
     private String sourceLocale;
     private String retranslatePolicy;
     private Boolean rememberRetranslatePolicy;
+    private Boolean forceTranslate;
     private Map<String, List<String>> manualLocalesByField;
     private String contentRetranslatePolicy;
     private String contentSourceLocale;

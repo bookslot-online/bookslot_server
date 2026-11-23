@@ -5,7 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.panasiuk.pidkati.config.gemini.GeminiProperties;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-@EnableConfigurationProperties(GeminiProperties.class)
 public class GeminiFlashTranslator implements OwnerCopyTranslator {
 
     static final String TRANSLATION_FAILED = "TRANSLATION_FAILED";
@@ -29,6 +28,7 @@ public class GeminiFlashTranslator implements OwnerCopyTranslator {
     private final GeminiProperties properties;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @Autowired
     public GeminiFlashTranslator(WebClient.Builder webClientBuilder, GeminiProperties properties) {
         this(webClientBuilder, properties, DEFAULT_BASE_URL);
     }

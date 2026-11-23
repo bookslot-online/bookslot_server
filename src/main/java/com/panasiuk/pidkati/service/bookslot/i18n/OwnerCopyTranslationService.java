@@ -73,7 +73,8 @@ public class OwnerCopyTranslationService {
                 firstNonBlank(workspace.getTitlesByLocale(), sourceLocale),
                 jobs,
                 workspace.getManualLocalesByField(),
-                policy);
+                policy,
+                Boolean.TRUE.equals(patch.getForceTranslate()));
 
         for (FieldJob job : jobs) {
             Map<String, String> merged = LocaleMapMerger.apply(
@@ -127,7 +128,8 @@ public class OwnerCopyTranslationService {
                 firstNonBlank(workspace.getTitlesByLocale(), sourceLocale),
                 jobs,
                 treatment.getManualLocalesByField(),
-                policy);
+                policy,
+                Boolean.TRUE.equals(dto.getForceTranslate()));
 
         for (FieldJob job : jobs) {
             Map<String, String> merged = LocaleMapMerger.apply(
@@ -183,7 +185,8 @@ public class OwnerCopyTranslationService {
                 firstNonBlank(workspace.getTitlesByLocale(), sourceLocale),
                 jobs,
                 unionCategoryManuals(treatments),
-                policy);
+                policy,
+                Boolean.TRUE.equals(dto.getForceTranslate()));
 
         for (int i = 0; i < treatments.size(); i++) {
             BookslotTreatment treatment = treatments.get(i);
@@ -202,6 +205,9 @@ public class OwnerCopyTranslationService {
                 treatment.setManualLocalesByField(manuals);
             }
         }
+        if (workspace != null) {
+            workspace.setContentSourceLocale(sourceLocale);
+        }
         rememberPolicy(workspace, dto.getRememberRetranslatePolicy(), requestPolicy);
     }
 
@@ -210,12 +216,14 @@ public class OwnerCopyTranslationService {
             String salonName,
             List<FieldJob> jobs,
             Map<String, List<String>> manualsByField,
-            RetranslatePolicy policy) {
+            RetranslatePolicy policy,
+            boolean forceTranslate) {
         checkPolicy(jobs, manualsByField, policy);
         List<TranslationField> fields = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         for (FieldJob job : jobs) {
-            if (StringUtils.isNotBlank(job.sourceValue) && seen.add(job.id)) {
+            boolean shouldTranslate = forceTranslate || job.sourceChanged();
+            if (StringUtils.isNotBlank(job.sourceValue) && shouldTranslate && seen.add(job.id)) {
                 fields.add(new TranslationField(job.id, job.sourceValue.trim(), job.role));
             }
         }
@@ -370,6 +378,7 @@ public class OwnerCopyTranslationService {
         private final Map<String, String> existing;
         private final Map<String, String> incoming;
         private final String sourceValue;
+        private final boolean sourceChanged;
         private final boolean sourceChangedFromStored;
 
         private FieldJob(
@@ -386,12 +395,16 @@ public class OwnerCopyTranslationService {
                     ? StringUtils.trimToEmpty(incoming.get(sourceLocale))
                     : firstNonBlank(incoming, sourceLocale);
             String prior = existing != null ? existing.get(sourceLocale) : null;
-            this.sourceChangedFromStored = StringUtils.isNotBlank(prior)
-                    && LocaleMapMerger.sourceChanged(existing, sourceLocale, this.sourceValue);
+            this.sourceChanged = LocaleMapMerger.sourceChanged(existing, sourceLocale, this.sourceValue);
+            this.sourceChangedFromStored = StringUtils.isNotBlank(prior) && this.sourceChanged;
         }
 
         private boolean sourceChangedFromStored() {
             return sourceChangedFromStored;
+        }
+
+        private boolean sourceChanged() {
+            return sourceChanged;
         }
     }
 }

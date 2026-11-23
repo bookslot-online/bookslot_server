@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -51,8 +52,9 @@ public class BookslotAdminTreatmentService {
 
         applyCurrency(dto);
         BookslotTreatment entity = dto.toEntity();
+        String previousSource = workspace.getContentSourceLocale();
         ownerCopyTranslationService.applyTreatment(entity, dto, workspace);
-        persistRememberedPolicy(workspace, dto.getRememberRetranslatePolicy());
+        persistWorkspaceAfterCopy(workspace, previousSource, dto.getRememberRetranslatePolicy());
         BookslotTreatment saved = treatmentRepository.save(entity);
         return TreatmentAdminDto.fromEntity(saved);
     }
@@ -69,13 +71,14 @@ public class BookslotAdminTreatmentService {
         }
         BookslotWorkspace workspace = loadWorkspace(existing.getWorkspaceId());
         applyCurrency(dto);
+        String previousSource = workspace.getContentSourceLocale();
         ownerCopyTranslationService.applyTreatment(existing, dto, workspace);
         BookslotTreatment next = dto.toEntity();
         next.setTitlesByLocale(existing.getTitlesByLocale());
         next.setDescriptionsByLocale(existing.getDescriptionsByLocale());
         next.setCategoriesByLocale(existing.getCategoriesByLocale());
         next.setManualLocalesByField(existing.getManualLocalesByField());
-        persistRememberedPolicy(workspace, dto.getRememberRetranslatePolicy());
+        persistWorkspaceAfterCopy(workspace, previousSource, dto.getRememberRetranslatePolicy());
         BookslotTreatment saved = treatmentRepository.save(next);
         return TreatmentAdminDto.fromEntity(saved);
     }
@@ -129,8 +132,9 @@ public class BookslotAdminTreatmentService {
                 }
             } else {
                 BookslotWorkspace workspace = loadWorkspace(dto.getWorkspaceId());
+                String previousSource = workspace.getContentSourceLocale();
                 ownerCopyTranslationService.applyCategoryRename(changed, to, dto, workspace);
-                persistRememberedPolicy(workspace, dto.getRememberRetranslatePolicy());
+                persistWorkspaceAfterCopy(workspace, previousSource, dto.getRememberRetranslatePolicy());
             }
             treatmentRepository.saveAll(changed);
         }
@@ -179,8 +183,9 @@ public class BookslotAdminTreatmentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
     }
 
-    private void persistRememberedPolicy(BookslotWorkspace workspace, Boolean remember) {
-        if (Boolean.TRUE.equals(remember)) {
+    private void persistWorkspaceAfterCopy(BookslotWorkspace workspace, String previousSource, Boolean remember) {
+        boolean sourceChanged = !Objects.equals(previousSource, workspace.getContentSourceLocale());
+        if (Boolean.TRUE.equals(remember) || sourceChanged) {
             workspaceRepository.save(workspace);
         }
     }

@@ -115,6 +115,25 @@ class BookslotAdminWorkspaceServiceTest {
     }
 
     @Test
+    void patch_forceTranslateCallsGeminiWhenSourceUnchanged() {
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setId("ws")
+                .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "Запишіть сет")));
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
+        when(workspaceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(translator.translate(eq("uk"), any(), anyList()))
+                .thenReturn(Map.of("tagline", Map.of("en", "Book your set")));
+
+        WorkspaceAdminDto result = service.patch("ws", new WorkspaceAdminDto()
+                .setSourceLocale("uk")
+                .setForceTranslate(true)
+                .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "Запишіть сет"))));
+
+        assertEquals("Book your set", result.getTaglineByLocale().get("en"));
+        verify(translator).translate(eq("uk"), any(), anyList());
+    }
+
+    @Test
     void patch_withoutSourceLocaleBroadcastsTitleAndSkipsGemini() {
         BookslotWorkspace workspace = new BookslotWorkspace().setId("ws");
         when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
