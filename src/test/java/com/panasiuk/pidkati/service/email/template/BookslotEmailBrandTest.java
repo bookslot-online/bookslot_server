@@ -2,12 +2,16 @@ package com.panasiuk.pidkati.service.email.template;
 
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BookslotEmailBrandTest {
@@ -56,6 +60,49 @@ class BookslotEmailBrandTest {
                 assertTrue(subject.contains("Bookslot"), file + " subject missing Bookslot");
             }
         }
+    }
+
+    @Test
+    void inlineEmailIconIsBookslotNotSushiboss() throws Exception {
+        Path emailLogo = Path.of("src/main/resources/email-logo.png");
+        assertTrue(Files.exists(emailLogo), "email-logo.png must exist — EmailServiceImpl attaches it as cid:app-icon");
+        byte[] png = Files.readAllBytes(emailLogo);
+        assertTrue(png.length > 1000, "email-logo.png is too small to be the Bookslot wordmark");
+        assertTrue(png[0] == (byte) 0x89 && png[1] == 0x50 && png[2] == 0x4E && png[3] == 0x47,
+                "email-logo.png is not a PNG");
+        BufferedImage img = ImageIO.read(emailLogo.toFile());
+        assertEquals(998, img.getWidth(), "email-logo.png must be the Bookslot wordmark (998×254), not SushiBoss");
+        assertEquals(254, img.getHeight(), "email-logo.png must be the Bookslot wordmark (998×254), not SushiBoss");
+        assertNotEquals(280, img.getWidth(), "email-logo.png is still the SushiBoss 280×74 logo");
+
+        Path iconPng = Path.of("src/main/resources/icon.png");
+        if (Files.exists(iconPng)) {
+            BufferedImage icon = ImageIO.read(iconPng.toFile());
+            assertFalse(icon.getWidth() == 280 && icon.getHeight() == 74,
+                    "icon.png is still the SushiBoss email logo");
+        }
+
+        Path iconSvg = Path.of("src/main/resources/icon.svg");
+        if (Files.exists(iconSvg)) {
+            String svg = Files.readString(iconSvg, StandardCharsets.UTF_8).toLowerCase();
+            assertFalse(svg.contains("sushiboss"), "icon.svg still branded SushiBoss");
+            assertFalse(svg.contains("#d946ef"), "icon.svg still uses SushiBoss magenta");
+            assertFalse(svg.contains("m30 42 q50 28 70 42"), "icon.svg still uses SushiBoss sushi path");
+            assertTrue(svg.contains("#b8875a") || svg.contains("bookslot"),
+                    "icon.svg fallback is not Bookslot-branded");
+        }
+
+        String java = Files.readString(
+                Path.of("src/main/java/com/panasiuk/pidkati/service/email/impl/EmailServiceImpl.java"),
+                StandardCharsets.UTF_8);
+        int emailLogoIdx = java.indexOf("ClassPathResource(\"email-logo.png\")");
+        int iconPngIdx = java.indexOf("ClassPathResource(\"icon.png\")");
+        int iconSvgIdx = java.indexOf("ClassPathResource(\"icon.svg\")");
+        assertTrue(emailLogoIdx >= 0, "EmailServiceImpl must attach email-logo.png");
+        assertTrue(emailLogoIdx < iconPngIdx && iconPngIdx < iconSvgIdx,
+                "email-logo.png must be preferred over icon.png/icon.svg");
+        assertTrue(java.contains("addInline(\"app-icon\""));
+        assertFalse(java.toLowerCase().contains("sushiboss"));
     }
 
     @Test

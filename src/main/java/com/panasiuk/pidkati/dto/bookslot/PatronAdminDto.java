@@ -16,6 +16,9 @@ public class PatronAdminDto {
     private String phoneE164;
     private String email;
     private String note;
+    private long visitCount;
+    private String lastVisitAt;
+    private String nextVisitAt;
 
     public static PatronAdminDto fromEntity(BookslotPatron p) {
         return new PatronAdminDto()

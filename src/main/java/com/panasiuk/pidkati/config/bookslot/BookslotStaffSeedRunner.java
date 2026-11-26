@@ -28,7 +28,8 @@ import java.util.Map;
 @Slf4j
 public class BookslotStaffSeedRunner implements ApplicationRunner {
 
-    private static final String WORKSPACE_ID = "ws_oksananails";
+    private static final String WORKSPACE_ID = BookslotSeedRunner.DEMO_WORKSPACE_ID;
+    private static final String HOST_LABEL = BookslotSeedRunner.DEMO_HOST_LABEL;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -41,28 +42,29 @@ public class BookslotStaffSeedRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (userRepository.findById(staffLogin).isPresent()) {
-            return;
+        User user = userRepository.findById(staffLogin).orElse(null);
+        if (user == null) {
+            user = new User()
+                    .setLogin(staffLogin)
+                    .setPhone("+420777000111")
+                    .setPassword(passwordEncoder.encode(staffPassword))
+                    .setLocale("cs")
+                    .setZoneId("Europe/Prague")
+                    .setActive(true)
+                    .setAccountStatus(UserAccountStatus.ACTIVE)
+                    .setRoles(List.of("SALON_OWNER"));
+            UserPasswordCredentials.enable(user);
         }
-        Map<String, Object> parameters = new HashMap<>();
+        Map<String, Object> parameters = user.getParameters() == null
+                ? new HashMap<>()
+                : new HashMap<>(user.getParameters());
         parameters.put("workspaceId", WORKSPACE_ID);
         parameters.put("bookslotWorkspaceId", WORKSPACE_ID);
-
-        User user = new User()
-                .setLogin(staffLogin)
-                .setEmail("owner@oksananails.demo")
-                .setFirstName("Oksana")
-                .setLastName("Owner")
-                .setPhone("+420777000111")
-                .setPassword(passwordEncoder.encode(staffPassword))
-                .setLocale("cs")
-                .setZoneId("Europe/Prague")
-                .setActive(true)
-                .setAccountStatus(UserAccountStatus.ACTIVE)
-                .setRoles(List.of("SALON_OWNER"))
+        parameters.put("hostLabel", HOST_LABEL);
+        user.setEmail("owner@" + HOST_LABEL + ".demo")
+                .setFirstName("Velvet")
+                .setLastName("Studio")
                 .setParameters(parameters);
-
-        UserPasswordCredentials.enable(user);
         userRepository.save(user);
         log.info(
                 "Seeded bookslot staff user '{}' (workspace {}). Dev password from bookslot.seed.staff-password — change in prod.",

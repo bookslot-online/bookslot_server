@@ -58,6 +58,8 @@ public class BookslotWorkspace {
     private String logoAssetPath;
     private String heroAssetPath;
     private List<String> heroAssetPaths = new ArrayList<>();
+    /** Per-slide contain/cover + focal point, aligned with heroAssetPaths. */
+    private List<HeroSlideLayout> heroSlideLayouts = new ArrayList<>();
     private String accentColorHex;
     /** nothing | glass | plaque — readability of hero copy on media. */
     private String heroTextMode;

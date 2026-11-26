@@ -44,6 +44,12 @@ public final class LocaleMapMerger {
 
         Set<String> manual = manualLocales != null ? manualLocales : Set.of();
         Map<String, String> translations = translated != null ? translated : Map.of();
+        if (trimmedSource.isEmpty()) {
+            for (String locale : AppLocales.ALL) {
+                next.put(locale, "");
+            }
+            return next;
+        }
 
         for (String locale : AppLocales.ALL) {
             if (locale.equals(sourceLocale)) {

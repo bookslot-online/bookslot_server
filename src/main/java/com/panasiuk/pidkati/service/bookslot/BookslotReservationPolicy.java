@@ -72,9 +72,15 @@ public class BookslotReservationPolicy {
     void assertNoOverlap(String workspaceId, Instant startsAt, int durationMinutes) {
         Instant windowStart = startsAt.minusSeconds(durationMinutes * 60L);
         Instant windowEnd = startsAt.plusSeconds(durationMinutes * 120L);
-        Instant endsAt = startsAt.plusSeconds(durationMinutes * 60L);
         List<BookslotReservation> existing =
                 reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(workspaceId, windowStart, windowEnd);
+        if (overlapsExisting(startsAt, durationMinutes, existing)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "slot_conflict");
+        }
+    }
+
+    public boolean overlapsExisting(Instant startsAt, int durationMinutes, List<BookslotReservation> existing) {
+        Instant endsAt = startsAt.plusSeconds(durationMinutes * 60L);
         for (BookslotReservation r : existing) {
             if (r.getStatus() == BookslotReservationStatus.CANCELLED) {
                 continue;
@@ -83,9 +89,10 @@ public class BookslotReservationPolicy {
                     r.getTreatmentSnapshot() != null ? r.getTreatmentSnapshot().getDurationMinutes() : 60;
             Instant rEnd = r.getStartsAt().plusSeconds(dur * 60L);
             if (startsAt.isBefore(rEnd) && endsAt.isAfter(r.getStartsAt())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "slot_conflict");
+                return true;
             }
         }
+        return false;
     }
 
     private static int dayOfWeek1to7(DayOfWeek d) {

@@ -41,14 +41,20 @@ class BookslotStorefrontServiceTest {
     void workspaceByHost_returnsDtoWhenPublished() {
         BookslotWorkspace w = new BookslotWorkspace()
                 .setId("ws1")
-                .setHostLabel("oksananails")
-                .setTitlesByLocale(Map.of("en", "Oksana"))
+                .setHostLabel("velvetnails")
+                .setTitlesByLocale(Map.of("en", "Velvet Nails"))
+                .setCity("Praha")
+                .setAddressLine("Fiktivní 1")
                 .setPublished(true);
-        when(workspaceRepository.findByHostLabelAndPublishedTrue("oksananails")).thenReturn(Optional.of(w));
+        when(workspaceRepository.findByHostLabelAndPublishedTrue("velvetnails")).thenReturn(Optional.of(w));
 
-        var dto = service.workspaceByHost("oksananails");
-        assertEquals("oksananails", dto.getHostLabel());
-        assertEquals("Oksana", dto.getTitlesByLocale().get("en"));
+        var dto = service.workspaceByHost("velvetnails");
+        assertEquals("velvetnails", dto.getHostLabel());
+        assertEquals("Velvet Nails", dto.getTitlesByLocale().get("en"));
+        assertEquals("Praha", dto.getCity());
+        assertEquals("Fiktivní 1", dto.getAddressLine());
+        assertEquals(Boolean.TRUE, dto.getHeroKickerEnabled());
+        assertEquals(Boolean.TRUE, dto.getHeroHintEnabled());
     }
 
     @Test
@@ -70,6 +76,21 @@ class BookslotStorefrontServiceTest {
         var listed = service.treatments("ws1");
         assertEquals(1, listed.size());
         assertEquals("trt_pub", listed.get(0).getId());
+        assertEquals("CZK", listed.get(0).getCurrency());
+    }
+
+    @Test
+    void treatments_resolveWorkspaceDefaultAndServiceOverride() {
+        when(workspaceRepository.findById("ws1")).thenReturn(Optional.of(
+                new BookslotWorkspace().setId("ws1").setPublished(true).setDefaultCurrency("UAH")));
+        when(treatmentRepository.findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc("ws1"))
+                .thenReturn(List.of(
+                        new BookslotTreatment().setId("trt_inherit").setWorkspaceId("ws1").setPublished(true),
+                        new BookslotTreatment().setId("trt_eur").setWorkspaceId("ws1").setPublished(true).setCurrency("EUR")));
+
+        var listed = service.treatments("ws1");
+        assertEquals("UAH", listed.get(0).getCurrency());
+        assertEquals("EUR", listed.get(1).getCurrency());
     }
 
     @Test

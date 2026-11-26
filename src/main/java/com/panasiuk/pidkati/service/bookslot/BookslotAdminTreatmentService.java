@@ -2,12 +2,14 @@ package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentCategoryRewriteDto;
+import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.i18n.LocaleMapMerger;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
+import com.panasiuk.pidkati.service.bookslot.i18n.WorkspaceTranslateAllService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ public class BookslotAdminTreatmentService {
     private final BookslotWorkspaceGuard workspaceGuard;
     private final BookslotPortfolioUploadService uploadService;
     private final OwnerCopyTranslationService ownerCopyTranslationService;
+    private final WorkspaceTranslateAllService workspaceTranslateAllService;
 
     public List<TreatmentAdminDto> list(String workspaceId) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
@@ -52,11 +55,15 @@ public class BookslotAdminTreatmentService {
 
         applyCurrency(dto);
         BookslotTreatment entity = dto.toEntity();
+        entity.setTitlesByLocale(new LinkedHashMap<>());
+        entity.setDescriptionsByLocale(new LinkedHashMap<>());
+        entity.setCategoriesByLocale(new LinkedHashMap<>());
         String previousSource = workspace.getContentSourceLocale();
-        ownerCopyTranslationService.applyTreatment(entity, dto, workspace);
+        OwnerCopyTranslationService.CopyPersistResult copy =
+                ownerCopyTranslationService.persistTreatmentSource(entity, dto, workspace);
         persistWorkspaceAfterCopy(workspace, previousSource, dto.getRememberRetranslatePolicy());
         BookslotTreatment saved = treatmentRepository.save(entity);
-        return TreatmentAdminDto.fromEntity(saved);
+        return finishTreatmentSave(saved, copy);
     }
 
     public TreatmentAdminDto replace(String id, TreatmentAdminDto dto) {
@@ -72,7 +79,8 @@ public class BookslotAdminTreatmentService {
         BookslotWorkspace workspace = loadWorkspace(existing.getWorkspaceId());
         applyCurrency(dto);
         String previousSource = workspace.getContentSourceLocale();
-        ownerCopyTranslationService.applyTreatment(existing, dto, workspace);
+        OwnerCopyTranslationService.CopyPersistResult copy =
+                ownerCopyTranslationService.persistTreatmentSource(existing, dto, workspace);
         BookslotTreatment next = dto.toEntity();
         next.setTitlesByLocale(existing.getTitlesByLocale());
         next.setDescriptionsByLocale(existing.getDescriptionsByLocale());
@@ -80,7 +88,7 @@ public class BookslotAdminTreatmentService {
         next.setManualLocalesByField(existing.getManualLocalesByField());
         persistWorkspaceAfterCopy(workspace, previousSource, dto.getRememberRetranslatePolicy());
         BookslotTreatment saved = treatmentRepository.save(next);
-        return TreatmentAdminDto.fromEntity(saved);
+        return finishTreatmentSave(saved, copy);
     }
 
     public TreatmentAdminDto addResultPhoto(String id, MultipartFile file) {
@@ -126,6 +134,7 @@ public class BookslotAdminTreatmentService {
         }
         if (!changed.isEmpty()) {
             String sourceLocale = dto.getSourceLocale() == null ? "" : dto.getSourceLocale().trim();
+            OwnerCopyTranslationService.CopyPersistResult copy = new OwnerCopyTranslationService.CopyPersistResult(false, false);
             if (sourceLocale.isEmpty()) {
                 for (BookslotTreatment treatment : changed) {
                     writeCategory(treatment, to);
@@ -133,10 +142,29 @@ public class BookslotAdminTreatmentService {
             } else {
                 BookslotWorkspace workspace = loadWorkspace(dto.getWorkspaceId());
                 String previousSource = workspace.getContentSourceLocale();
-                ownerCopyTranslationService.applyCategoryRename(changed, to, dto, workspace);
+                copy = ownerCopyTranslationService.persistCategoryRenameSource(changed, to, dto, workspace);
                 persistWorkspaceAfterCopy(workspace, previousSource, dto.getRememberRetranslatePolicy());
             }
             treatmentRepository.saveAll(changed);
+            if (copy.policyRequired()) {
+                throw new TranslationPolicyRequiredException();
+            }
+            if (copy.needsTranslation()) {
+                workspaceTranslateAllService.enqueueTreatments(
+                        dto.getWorkspaceId(),
+                        changed.stream().map(BookslotTreatment::getId).toList());
+            }
+            List<TreatmentAdminDto> listed = list(dto.getWorkspaceId());
+            if (copy.needsTranslation()) {
+                java.util.Set<String> queued = new java.util.HashSet<>();
+                changed.forEach(item -> queued.add(item.getId()));
+                listed.forEach(item -> {
+                    if (queued.contains(item.getId())) {
+                        item.setTranslationQueued(true);
+                    }
+                });
+            }
+            return listed;
         }
         return list(dto.getWorkspaceId());
     }
@@ -181,6 +209,20 @@ public class BookslotAdminTreatmentService {
     private BookslotWorkspace loadWorkspace(String workspaceId) {
         return workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+    }
+
+    private TreatmentAdminDto finishTreatmentSave(
+            BookslotTreatment saved,
+            OwnerCopyTranslationService.CopyPersistResult copy) {
+        if (copy.policyRequired()) {
+            throw new TranslationPolicyRequiredException();
+        }
+        TreatmentAdminDto dto = TreatmentAdminDto.fromEntity(saved);
+        if (copy.needsTranslation()) {
+            workspaceTranslateAllService.enqueueTreatments(saved.getWorkspaceId(), List.of(saved.getId()));
+            dto.setTranslationQueued(true);
+        }
+        return dto;
     }
 
     private void persistWorkspaceAfterCopy(BookslotWorkspace workspace, String previousSource, Boolean remember) {

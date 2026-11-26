@@ -1,6 +1,9 @@
 package com.panasiuk.pidkati.service.bookslot;
 
+import com.panasiuk.pidkati.dto.bookslot.CreateAdminReservationDto;
+import com.panasiuk.pidkati.dto.bookslot.CreateBusyBlockDto;
 import com.panasiuk.pidkati.dto.bookslot.CreateReservationRequestDto;
+import com.panasiuk.pidkati.dto.bookslot.PatronAdminDto;
 import com.panasiuk.pidkati.dto.bookslot.ReservationPublicDto;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
@@ -10,13 +13,18 @@ import com.panasiuk.pidkati.model.bookslot.ReservationTreatmentSnapshot;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -29,6 +37,7 @@ public class BookslotReservationService {
     private final BookslotWorkspaceGuard workspaceGuard;
     private final BookslotPatronService patronService;
     private final BookslotReservationPolicy reservationPolicy;
+    private final PhoneNumberNormalizer phoneNumberNormalizer;
 
     public ReservationPublicDto requestReservation(CreateReservationRequestDto request) {
         if (request.getWorkspaceId() == null || request.getWorkspaceId().isBlank()) {
@@ -39,6 +48,13 @@ public class BookslotReservationService {
         }
         if (request.getStartsAt() == null || request.getStartsAt().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "starts_at_required");
+        }
+
+        String guestPhone;
+        try {
+            guestPhone = phoneNumberNormalizer.normalize(trim(request.getGuestPhone()));
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "guest_phone_invalid");
         }
 
         BookslotWorkspace workspace = workspaceRepository.findById(request.getWorkspaceId())
@@ -62,13 +78,14 @@ public class BookslotReservationService {
                 .setTreatmentId(treatment.getId())
                 .setTitlesByLocale(treatment.getTitlesByLocale())
                 .setPriceMinorUnits(treatment.getPriceMinorUnits())
+                .setCurrency(BookslotCurrency.resolve(workspace.getDefaultCurrency(), treatment.getCurrency()))
                 .setDurationMinutes(treatment.getDurationMinutes());
 
         String patronId = patronService.upsertFromGuest(
                 request.getWorkspaceId(),
                 trim(request.getGuestGivenName()),
                 trim(request.getGuestFamilyName()),
-                trim(request.getGuestPhone()));
+                guestPhone);
 
         BookslotReservation reservation = new BookslotReservation()
                 .setId("rsv_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12))
@@ -77,11 +94,135 @@ public class BookslotReservationService {
                 .setPatronId(patronId)
                 .setGuestGivenName(trim(request.getGuestGivenName()))
                 .setGuestFamilyName(trim(request.getGuestFamilyName()))
-                .setGuestPhone(trim(request.getGuestPhone()))
+                .setGuestPhone(guestPhone)
                 .setVisitorLocale(trim(request.getVisitorLocale()))
                 .setTreatmentSnapshot(snapshot)
                 .setStartsAt(startsAt)
                 .setStatus(BookslotReservationStatus.PENDING);
+
+        return ReservationPublicDto.fromEntity(reservationRepository.save(reservation));
+    }
+
+    public List<ReservationPublicDto> createBusyBlocks(CreateBusyBlockDto dto) {
+        if (dto.getWorkspaceId() == null || dto.getWorkspaceId().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "workspace_required");
+        }
+        if (dto.getStartsAt() == null || dto.getStartsAt().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "starts_at_required");
+        }
+        if (dto.getDurationMinutes() < 15 || dto.getDurationMinutes() > 12 * 60) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "duration_invalid");
+        }
+        workspaceGuard.assertCanAccessWorkspace(dto.getWorkspaceId());
+        workspaceRepository.findById(dto.getWorkspaceId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+
+        Instant firstStart;
+        try {
+            firstStart = Instant.parse(dto.getStartsAt());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "starts_at_invalid");
+        }
+
+        int weeks = dto.getRepeatWeeks() == null ? 1 : dto.getRepeatWeeks();
+        if (weeks < 1 || weeks > 12) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "repeat_weeks_invalid");
+        }
+
+        String note = trim(dto.getNote());
+        if (note == null || note.isBlank()) {
+            note = "Busy";
+        }
+
+        Map<String, String> titles = new LinkedHashMap<>();
+        titles.put("uk", note);
+        titles.put("en", note);
+        titles.put("cs", note);
+
+        List<ReservationPublicDto> created = new ArrayList<>();
+        for (int i = 0; i < weeks; i++) {
+            Instant startsAt = firstStart.plus(i * 7L, ChronoUnit.DAYS);
+            reservationPolicy.assertNoOverlap(dto.getWorkspaceId(), startsAt, dto.getDurationMinutes());
+            ReservationTreatmentSnapshot snapshot = new ReservationTreatmentSnapshot()
+                    .setTreatmentId("")
+                    .setTitlesByLocale(titles)
+                    .setPriceMinorUnits(0)
+                    .setDurationMinutes(dto.getDurationMinutes());
+            BookslotReservation reservation = new BookslotReservation()
+                    .setId("rsv_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12))
+                    .setVersion(0)
+                    .setWorkspaceId(dto.getWorkspaceId())
+                    .setGuestGivenName(note)
+                    .setGuestFamilyName("")
+                    .setTreatmentSnapshot(snapshot)
+                    .setStartsAt(startsAt)
+                    .setStatus(BookslotReservationStatus.BLOCKED);
+            created.add(ReservationPublicDto.fromEntity(reservationRepository.save(reservation)));
+        }
+        return created;
+    }
+
+    public ReservationPublicDto createAdminReservation(CreateAdminReservationDto dto) {
+        if (dto.getWorkspaceId() == null || dto.getWorkspaceId().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "workspace_required");
+        }
+        if (dto.getTreatmentId() == null || dto.getTreatmentId().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "treatment_required");
+        }
+        if (dto.getPatronId() == null || dto.getPatronId().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "patron_required");
+        }
+        if (dto.getStartsAt() == null || dto.getStartsAt().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "starts_at_required");
+        }
+
+        workspaceGuard.assertCanAccessWorkspace(dto.getWorkspaceId());
+        BookslotWorkspace workspace = workspaceRepository.findById(dto.getWorkspaceId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+
+        BookslotTreatment treatment = treatmentRepository.findById(dto.getTreatmentId())
+                .filter(t -> dto.getWorkspaceId().equals(t.getWorkspaceId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "treatment_not_found"));
+
+        PatronAdminDto patron = patronService.get(dto.getPatronId());
+        if (!dto.getWorkspaceId().equals(patron.getWorkspaceId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "patron_not_found");
+        }
+
+        Instant startsAt;
+        try {
+            startsAt = Instant.parse(dto.getStartsAt());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "starts_at_invalid");
+        }
+
+        int durationMinutes = dto.getDurationMinutes() != null && dto.getDurationMinutes() > 0
+                ? dto.getDurationMinutes()
+                : treatment.getDurationMinutes();
+        if (durationMinutes < 15 || durationMinutes > 12 * 60) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "duration_invalid");
+        }
+
+        reservationPolicy.assertNoOverlap(dto.getWorkspaceId(), startsAt, durationMinutes);
+
+        ReservationTreatmentSnapshot snapshot = new ReservationTreatmentSnapshot()
+                .setTreatmentId(treatment.getId())
+                .setTitlesByLocale(treatment.getTitlesByLocale())
+                .setPriceMinorUnits(treatment.getPriceMinorUnits())
+                .setCurrency(BookslotCurrency.resolve(workspace.getDefaultCurrency(), treatment.getCurrency()))
+                .setDurationMinutes(durationMinutes);
+
+        BookslotReservation reservation = new BookslotReservation()
+                .setId("rsv_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12))
+                .setVersion(0)
+                .setWorkspaceId(dto.getWorkspaceId())
+                .setPatronId(patron.getId())
+                .setGuestGivenName(trim(patron.getGivenName()))
+                .setGuestFamilyName(trim(patron.getFamilyName()))
+                .setGuestPhone(patron.getPhoneE164())
+                .setTreatmentSnapshot(snapshot)
+                .setStartsAt(startsAt)
+                .setStatus(BookslotReservationStatus.CONFIRMED);
 
         return ReservationPublicDto.fromEntity(reservationRepository.save(reservation));
     }
@@ -100,6 +241,13 @@ public class BookslotReservationService {
         workspaceGuard.assertCanAccessWorkspace(reservation.getWorkspaceId());
         reservation.setStatus(status);
         return ReservationPublicDto.fromEntity(reservationRepository.save(reservation));
+    }
+
+    public void delete(String reservationId) {
+        BookslotReservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "reservation_not_found"));
+        workspaceGuard.assertCanAccessWorkspace(reservation.getWorkspaceId());
+        reservationRepository.deleteById(reservationId);
     }
 
     private static String trim(String s) {

@@ -2,8 +2,10 @@ package com.panasiuk.pidkati.dto.bookslot;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.model.bookslot.WeeklyHourBlock;
 import com.panasiuk.pidkati.service.bookslot.BookslotCurrency;
+import com.panasiuk.pidkati.service.bookslot.BookslotHeroSlideLayouts;
 import com.panasiuk.pidkati.service.bookslot.BookslotHeroTextStyle;
 import lombok.Getter;
 import lombok.Setter;
@@ -43,6 +45,7 @@ public class WorkspacePublicDto {
     private String logoAssetPath;
     private String heroAssetPath;
     private List<String> heroAssetPaths;
+    private List<HeroSlideLayout> heroSlideLayouts;
     private String accentColorHex;
     private String heroTextMode;
     private String heroTextSize;
@@ -79,6 +82,7 @@ public class WorkspacePublicDto {
                 .setLogoAssetPath(w.getLogoAssetPath())
                 .setHeroAssetPath(w.resolvedHeroAssetPaths().stream().findFirst().orElse(w.getHeroAssetPath()))
                 .setHeroAssetPaths(w.resolvedHeroAssetPaths())
+                .setHeroSlideLayouts(BookslotHeroSlideLayouts.align(w.resolvedHeroAssetPaths(), w.getHeroSlideLayouts()))
                 .setAccentColorHex(w.getAccentColorHex())
                 .setHeroTextMode(BookslotHeroTextStyle.sanitizeMode(w.getHeroTextMode()))
                 .setHeroTextSize(BookslotHeroTextStyle.sanitizeSize(w.getHeroTextSize()))

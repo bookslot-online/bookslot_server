@@ -14,10 +14,14 @@ import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
+import com.panasiuk.pidkati.service.bookslot.i18n.RetranslatePolicy;
+import com.panasiuk.pidkati.service.bookslot.i18n.WorkspaceTranslateAllService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,8 +30,10 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -41,6 +47,8 @@ public class BookslotOnboardingService {
     private final BookslotWorkspaceGuard workspaceGuard;
     private final UserRepository userRepository;
     private final AuthSessionService authSessionService;
+    private final OwnerCopyTranslationService ownerCopyTranslationService;
+    private final WorkspaceTranslateAllService workspaceTranslateAllService;
 
     public OnboardingWorkspaceResponse create(CreateOnboardingWorkspaceRequest request, HttpServletRequest httpRequest) {
         User user = workspaceGuard.requireCurrentUser();
@@ -66,6 +74,7 @@ public class BookslotOnboardingService {
         BookslotWorkspace workspace = new BookslotWorkspace()
                 .setId("ws_" + requested)
                 .setHostLabel(requested)
+                .setDefaultCurrency(BookslotCurrency.sanitizeOrDefault(request == null ? null : request.getDefaultCurrency()))
                 .setPublished(false);
         try {
             workspace = workspaceRepository.save(workspace);
@@ -77,6 +86,7 @@ public class BookslotOnboardingService {
                 ? new HashMap<>()
                 : new HashMap<>(user.getParameters());
         params.put("workspaceId", workspace.getId());
+        params.put("hostLabel", workspace.getHostLabel());
         user.setParameters(params);
         user.setRoles(ensureSalonOwner(user.getRoles()));
         userRepository.save(user);
@@ -86,7 +96,7 @@ public class BookslotOnboardingService {
 
     public List<TreatmentAdminDto> replaceTreatments(String workspaceId, TreatmentsBatchDto batch) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
-        rejectIfPublished(ensureWorkspace(workspaceId));
+        BookslotWorkspace workspace = rejectIfPublished(ensureWorkspace(workspaceId));
         Set<String> ownedIds = new HashSet<>();
         for (BookslotTreatment existing : treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc(workspaceId)) {
             if (existing.getId() != null && !existing.getId().isBlank()) {
@@ -97,7 +107,10 @@ public class BookslotOnboardingService {
         List<TreatmentAdminDto> incoming = batch == null || batch.getTreatments() == null
                 ? List.of()
                 : batch.getTreatments();
+        String sourceLocale = StringUtils.trimToNull(batch == null ? null : batch.getSourceLocale());
+        String previousSource = workspace.getContentSourceLocale();
         List<TreatmentAdminDto> saved = new ArrayList<>();
+        List<String> queuedIds = new ArrayList<>();
         int index = 0;
         for (TreatmentAdminDto dto : incoming) {
             String requestedId = dto.getId();
@@ -106,10 +119,34 @@ public class BookslotOnboardingService {
             }
             dto.setWorkspaceId(workspaceId);
             dto.setPublished(false);
+            try {
+                dto.setCurrency(BookslotCurrency.optionalOverride(dto.getCurrency()));
+            } catch (IllegalArgumentException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+            }
             if (dto.getSortIndex() == 0) {
                 dto.setSortIndex(++index);
             }
-            saved.add(TreatmentAdminDto.fromEntity(treatmentRepository.save(dto.toEntity())));
+            BookslotTreatment entity = dto.toEntity();
+            if (sourceLocale != null) {
+                dto.setSourceLocale(sourceLocale);
+                dto.setRetranslatePolicy(RetranslatePolicy.REPLACE_AUTO.name());
+                entity.setTitlesByLocale(new LinkedHashMap<>());
+                entity.setDescriptionsByLocale(new LinkedHashMap<>());
+                entity.setCategoriesByLocale(new LinkedHashMap<>());
+                OwnerCopyTranslationService.CopyPersistResult copy =
+                        ownerCopyTranslationService.persistTreatmentSource(entity, dto, workspace);
+                if (copy.needsTranslation()) {
+                    queuedIds.add(entity.getId());
+                }
+            }
+            saved.add(TreatmentAdminDto.fromEntity(treatmentRepository.save(entity)));
+        }
+        if (!Objects.equals(previousSource, workspace.getContentSourceLocale())) {
+            workspaceRepository.save(workspace);
+        }
+        if (!queuedIds.isEmpty()) {
+            workspaceTranslateAllService.enqueueTreatments(workspaceId, queuedIds);
         }
         return saved;
     }

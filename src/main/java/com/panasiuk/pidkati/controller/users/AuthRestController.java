@@ -53,7 +53,8 @@ public class AuthRestController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequestDTO req, HttpServletRequest request) {
-        if ((req.getEmail() == null && req.getLogin() == null) || req.getPassword() == null) {
+        if (req.getPassword() == null
+                || (req.getEmail() == null && req.getLogin() == null && req.getPhone() == null)) {
             return ResponseEntity.badRequest().build();
         }
 

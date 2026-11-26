@@ -8,6 +8,9 @@ import lombok.experimental.Accessors;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Getter
 @Setter
 @ToString
@@ -26,4 +29,10 @@ public class BookslotTranslationJob {
     private int done;
     private int total;
     private String message;
+    /** profile | service */
+    private String currentKind;
+    private String currentLabel;
+    /** Units still to process: "profile" or "service:{id}". */
+    private List<String> pendingUnits = new ArrayList<>();
+    private Boolean forceTranslate;
 }

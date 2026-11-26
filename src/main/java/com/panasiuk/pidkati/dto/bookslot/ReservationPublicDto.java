@@ -16,6 +16,7 @@ public class ReservationPublicDto {
     private BookslotReservationStatus status;
     private String guestGivenName;
     private String guestFamilyName;
+    private String guestPhone;
     private ReservationTreatmentSnapshotPublicDto treatmentSnapshot;
 
     public static ReservationPublicDto fromEntity(BookslotReservation r) {
@@ -26,6 +27,7 @@ public class ReservationPublicDto {
                 .setStatus(r.getStatus())
                 .setGuestGivenName(r.getGuestGivenName())
                 .setGuestFamilyName(r.getGuestFamilyName())
+                .setGuestPhone(r.getGuestPhone())
                 .setTreatmentSnapshot(ReservationTreatmentSnapshotPublicDto.fromEmbed(r.getTreatmentSnapshot()));
     }
 }

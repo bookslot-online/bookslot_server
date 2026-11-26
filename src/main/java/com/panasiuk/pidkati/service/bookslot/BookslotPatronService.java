@@ -2,6 +2,8 @@ package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.PatronAdminDto;
 import com.panasiuk.pidkati.model.bookslot.BookslotPatron;
+import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
+import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
 import com.panasiuk.pidkati.repository.bookslot.BookslotPatronRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
@@ -10,7 +12,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,9 +30,30 @@ public class BookslotPatronService {
 
     public List<PatronAdminDto> list(String workspaceId) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
-        return patronRepository.findByWorkspaceIdOrderByFamilyNameAscGivenNameAsc(workspaceId).stream()
-                .map(PatronAdminDto::fromEntity)
-                .toList();
+        List<BookslotPatron> patrons =
+                patronRepository.findByWorkspaceIdOrderByFamilyNameAscGivenNameAsc(workspaceId);
+        Map<String, VisitAgg> byPhone = new HashMap<>();
+        Instant now = Instant.now();
+        for (BookslotReservation reservation : reservationRepository.findByWorkspaceId(workspaceId)) {
+            if (!countsAsVisit(reservation.getStatus())) {
+                continue;
+            }
+            if (reservation.getGuestPhone() == null || reservation.getGuestPhone().isBlank()) {
+                continue;
+            }
+            byPhone.computeIfAbsent(reservation.getGuestPhone(), key -> new VisitAgg())
+                    .add(reservation.getStartsAt(), now);
+        }
+        return patrons.stream().map(patron -> {
+            PatronAdminDto dto = PatronAdminDto.fromEntity(patron);
+            VisitAgg agg = patron.getPhoneE164() == null ? null : byPhone.get(patron.getPhoneE164());
+            if (agg != null) {
+                dto.setVisitCount(agg.count);
+                dto.setLastVisitAt(agg.last == null ? null : agg.last.toString());
+                dto.setNextVisitAt(agg.next == null ? null : agg.next.toString());
+            }
+            return dto;
+        }).toList();
     }
 
     public PatronAdminDto get(String patronId) {
@@ -73,7 +99,23 @@ public class BookslotPatronService {
         if (patch.getNote() != null) {
             patron.setNote(patch.getNote());
         }
+        if (patch.getPhoneE164() != null && !patch.getPhoneE164().isBlank()) {
+            String normalized = normalizePhone(patch.getPhoneE164());
+            Optional<BookslotPatron> clash =
+                    patronRepository.findByWorkspaceIdAndPhoneE164(patron.getWorkspaceId(), normalized);
+            if (clash.isPresent() && !clash.get().getId().equals(patronId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "patron_exists");
+            }
+            patron.setPhoneE164(normalized);
+        }
         return PatronAdminDto.fromEntity(patronRepository.save(patron));
+    }
+
+    public void delete(String patronId) {
+        BookslotPatron patron = patronRepository.findById(patronId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "patron_not_found"));
+        workspaceGuard.assertCanAccessWorkspace(patron.getWorkspaceId());
+        patronRepository.deleteById(patronId);
     }
 
     /**
@@ -119,5 +161,29 @@ public class BookslotPatronService {
 
     private static String normalizePhone(String phone) {
         return phone.trim().replaceAll("\\s+", "");
+    }
+
+    private static boolean countsAsVisit(BookslotReservationStatus status) {
+        return status != BookslotReservationStatus.CANCELLED && status != BookslotReservationStatus.BLOCKED;
+    }
+
+    private static final class VisitAgg {
+        private long count;
+        private Instant last;
+        private Instant next;
+
+        void add(Instant startsAt, Instant now) {
+            count++;
+            if (startsAt == null) {
+                return;
+            }
+            if (startsAt.isAfter(now)) {
+                if (next == null || startsAt.isBefore(next)) {
+                    next = startsAt;
+                }
+            } else if (last == null || startsAt.isAfter(last)) {
+                last = startsAt;
+            }
+        }
     }
 }

@@ -4,5 +4,6 @@ public enum BookslotReservationStatus {
     PENDING,
     CONFIRMED,
     CANCELLED,
-    NO_SHOW
+    NO_SHOW,
+    BLOCKED
 }

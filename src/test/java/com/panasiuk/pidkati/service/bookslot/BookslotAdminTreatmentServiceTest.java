@@ -10,6 +10,7 @@ import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.i18n.AppLocales;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslator;
+import com.panasiuk.pidkati.service.bookslot.i18n.WorkspaceTranslateAllService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -48,6 +50,8 @@ class BookslotAdminTreatmentServiceTest {
     private BookslotPortfolioUploadService uploadService;
     @Mock
     private OwnerCopyTranslator translator;
+    @Mock
+    private WorkspaceTranslateAllService workspaceTranslateAllService;
 
     private BookslotAdminTreatmentService service;
 
@@ -58,7 +62,8 @@ class BookslotAdminTreatmentServiceTest {
                 workspaceRepository,
                 workspaceGuard,
                 uploadService,
-                new OwnerCopyTranslationService(translator));
+                new OwnerCopyTranslationService(translator),
+                workspaceTranslateAllService);
     }
 
     @Test
@@ -73,6 +78,26 @@ class BookslotAdminTreatmentServiceTest {
         assertEquals("Манікюр", saved.getTitlesByLocale().get("uk"));
         assertEquals("Manicure", saved.getTitlesByLocale().get("en"));
         verify(translator, never()).translate(anyString(), anyString(), anyList());
+        verify(workspaceTranslateAllService, never()).enqueueTreatments(anyString(), anyList());
+    }
+
+    @Test
+    void create_withSourceLocalePersistsThenQueuesTranslation() {
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(new BookslotWorkspace().setId("ws")));
+        when(treatmentRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> inv.getArgument(0));
+
+        TreatmentAdminDto saved = service.create(new TreatmentAdminDto()
+                .setWorkspaceId("ws")
+                .setSourceLocale("uk")
+                .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "Family photo session")))
+                .setDescriptionsByLocale(new LinkedHashMap<>(Map.of("uk", "Тепла сімейна фотосесія")))
+                .setCategoriesByLocale(new LinkedHashMap<>(Map.of("uk", "Фотосесія"))));
+
+        assertEquals("Family photo session", saved.getTitlesByLocale().get("uk"));
+        assertEquals("Фотосесія", saved.getCategoriesByLocale().get("uk"));
+        assertEquals(true, saved.getTranslationQueued());
+        verify(translator, never()).translate(anyString(), anyString(), anyList());
+        verify(workspaceTranslateAllService).enqueueTreatments(eq("ws"), anyList());
     }
 
     @Test
@@ -84,6 +109,7 @@ class BookslotAdminTreatmentServiceTest {
                 .setManualLocalesByField(new LinkedHashMap<>(Map.of("title", List.of("de"))));
         when(treatmentRepository.findById("1")).thenReturn(Optional.of(existing));
         when(workspaceRepository.findById("ws")).thenReturn(Optional.of(new BookslotWorkspace().setId("ws")));
+        when(treatmentRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> inv.getArgument(0));
 
         assertThrows(TranslationPolicyRequiredException.class, () ->
                 service.replace("1", new TreatmentAdminDto()
@@ -93,7 +119,9 @@ class BookslotAdminTreatmentServiceTest {
                         .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "New")))
                         .setManualLocalesByField(new LinkedHashMap<>(Map.of("title", List.of("de"))))));
 
+        verify(treatmentRepository).save(org.mockito.ArgumentMatchers.any());
         verify(translator, never()).translate(anyString(), anyString(), anyList());
+        verify(workspaceTranslateAllService, never()).enqueueTreatments(anyString(), anyList());
     }
 
     @Test
@@ -156,7 +184,8 @@ class BookslotAdminTreatmentServiceTest {
                 workspaceRepository,
                 workspaceGuard,
                 uploadService,
-                translationService);
+                translationService,
+                workspaceTranslateAllService);
         BookslotTreatment hands = treatment("1", Map.of("uk", "Манікюр", "en", "Манікюр"));
         when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws"))
                 .thenReturn(List.of(hands));
@@ -168,9 +197,12 @@ class BookslotAdminTreatmentServiceTest {
                 .setFrom("манікюр")
                 .setTo("Hands")
                 .setSourceLocale("uk");
+        when(translationService.persistCategoryRenameSource(List.of(hands), "Hands", dto, workspace))
+                .thenReturn(new OwnerCopyTranslationService.CopyPersistResult(true, false));
         rewriting.rewriteCategory(dto);
 
-        verify(translationService, times(1)).applyCategoryRename(List.of(hands), "Hands", dto, workspace);
+        verify(translationService, times(1)).persistCategoryRenameSource(List.of(hands), "Hands", dto, workspace);
+        verify(workspaceTranslateAllService).enqueueTreatments(eq("ws"), anyList());
         verify(translator, never()).translate(anyString(), anyString(), anyList());
     }
 

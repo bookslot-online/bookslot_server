@@ -14,5 +14,6 @@ public class ReservationTreatmentSnapshot {
     private String treatmentId;
     private Map<String, String> titlesByLocale = new LinkedHashMap<>();
     private long priceMinorUnits;
+    private String currency;
     private int durationMinutes;
 }

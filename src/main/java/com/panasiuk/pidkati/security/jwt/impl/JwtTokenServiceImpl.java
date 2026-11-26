@@ -61,6 +61,10 @@ public class JwtTokenServiceImpl implements JwtTokenService {
         if (workspaceId != null && !workspaceId.isBlank()) {
             claims.put("workspaceId", workspaceId);
         }
+        String hostLabel = resolveBookslotHostLabel(user);
+        if (hostLabel != null && !hostLabel.isBlank()) {
+            claims.put("hostLabel", hostLabel);
+        }
 
         return Jwts.builder()
                 .claims(claims)
@@ -78,6 +82,14 @@ public class JwtTokenServiceImpl implements JwtTokenService {
         if (v == null) {
             v = user.getParameters().get("bookslotWorkspaceId");
         }
+        return v == null ? null : String.valueOf(v).trim();
+    }
+
+    private static String resolveBookslotHostLabel(User user) {
+        if (user.getParameters() == null) {
+            return null;
+        }
+        Object v = user.getParameters().get("hostLabel");
         return v == null ? null : String.valueOf(v).trim();
     }
 

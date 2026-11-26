@@ -49,6 +49,20 @@ class LocaleMapMergerTest {
     }
 
     @Test
+    void blankSourceClearsEveryLocale() {
+        Map<String, String> next = LocaleMapMerger.apply(
+                Map.of("uk", "Старий", "en", "Old", "de", "Manuell"),
+                "uk",
+                "  ",
+                Map.of("en", "Should not apply"),
+                Set.of("de"),
+                RetranslatePolicy.KEEP_MANUAL);
+        for (String locale : AppLocales.ALL) {
+            assertEquals("", next.get(locale));
+        }
+    }
+
+    @Test
     void replaceAutoOverwritesManual() {
         Map<String, String> next = LocaleMapMerger.apply(
                 Map.of("uk", "Старий", "de", "Manuell"),

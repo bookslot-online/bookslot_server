@@ -13,12 +13,16 @@ public class TranslationJobDto {
     private int done;
     private int total;
     private String message;
+    private String currentKind;
+    private String currentLabel;
 
     public static TranslationJobDto fromEntity(BookslotTranslationJob job) {
         return new TranslationJobDto()
                 .setStatus(job.getStatus())
                 .setDone(job.getDone())
                 .setTotal(job.getTotal())
-                .setMessage(job.getMessage());
+                .setMessage(job.getMessage())
+                .setCurrentKind(job.getCurrentKind())
+                .setCurrentLabel(job.getCurrentLabel());
     }
 }

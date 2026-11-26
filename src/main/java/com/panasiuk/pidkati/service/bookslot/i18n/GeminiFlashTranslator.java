@@ -45,29 +45,50 @@ public class GeminiFlashTranslator implements OwnerCopyTranslator {
             throw new IllegalStateException(TRANSLATION_FAILED + ": Gemini API key is not configured");
         }
         String model = properties.getModel() == null || properties.getModel().isBlank()
-                ? "gemini-2.0-flash"
+                ? "gemini-3.1-flash-lite"
                 : properties.getModel();
         Map<String, Object> requestBody = Map.of(
                 "contents", List.of(Map.of("parts", List.of(Map.of("text", buildPrompt(sourceLocale, salonName, fields))))),
                 "generationConfig", Map.of("responseMimeType", "application/json"));
-        String raw;
-        try {
-            raw = webClient.post()
-                    .uri(uriBuilder -> uriBuilder
-                            .path("/v1beta/models/" + model + ":generateContent")
-                            .queryParam("key", apiKey)
-                            .build())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .bodyValue(requestBody)
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .block(Duration.ofSeconds(60));
-        } catch (WebClientResponseException e) {
-            throw new IllegalStateException(TRANSLATION_FAILED + ": HTTP " + e.getStatusCode().value(), e);
-        } catch (RuntimeException e) {
-            throw new IllegalStateException(TRANSLATION_FAILED + ": request failed", e);
-        }
+        String raw = postGenerateContent(apiKey, model, requestBody);
         return parseTranslations(raw);
+    }
+
+    private String postGenerateContent(String apiKey, String model, Map<String, Object> requestBody) {
+        WebClientResponseException last429or503 = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            try {
+                return webClient.post()
+                        .uri("/v1beta/models/" + model + ":generateContent")
+                        .header("x-goog-api-key", apiKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .bodyValue(requestBody)
+                        .retrieve()
+                        .bodyToMono(String.class)
+                        .block(Duration.ofSeconds(60));
+            } catch (WebClientResponseException e) {
+                int status = e.getStatusCode().value();
+                if (status == 503 && attempt < 2) {
+                    last429or503 = e;
+                    try {
+                        Thread.sleep(1500L * (attempt + 1));
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException(TRANSLATION_FAILED + ": HTTP " + status, e);
+                    }
+                    continue;
+                }
+                String detail = status == 401
+                        ? "Gemini API key rejected (401). Use an AI Studio key with the x-goog-api-key header."
+                        : "HTTP " + status;
+                throw new IllegalStateException(TRANSLATION_FAILED + ": " + detail, e);
+            } catch (RuntimeException e) {
+                String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                throw new IllegalStateException(TRANSLATION_FAILED + ": request failed (" + reason + ")", e);
+            }
+        }
+        int status = last429or503 == null ? 503 : last429or503.getStatusCode().value();
+        throw new IllegalStateException(TRANSLATION_FAILED + ": HTTP " + status, last429or503);
     }
 
     private String buildPrompt(String sourceLocale, String salonName, List<TranslationField> fields) {

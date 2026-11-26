@@ -11,6 +11,9 @@ import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
+import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslator;
+import com.panasiuk.pidkati.service.bookslot.i18n.WorkspaceTranslateAllService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,6 +39,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -56,6 +61,10 @@ class BookslotOnboardingServiceTest {
     private UserRepository userRepository;
     @Mock
     private AuthSessionService authSessionService;
+    @Mock
+    private OwnerCopyTranslator translator;
+    @Mock
+    private WorkspaceTranslateAllService workspaceTranslateAllService;
 
     private BookslotOnboardingService service;
     private User owner;
@@ -71,7 +80,9 @@ class BookslotOnboardingServiceTest {
                 hostLabelService,
                 workspaceGuard,
                 userRepository,
-                authSessionService);
+                authSessionService,
+                new OwnerCopyTranslationService(translator),
+                workspaceTranslateAllService);
         owner = new User()
                 .setLogin("owner1")
                 .setRoles(new ArrayList<>(List.of("USER")))
@@ -105,6 +116,27 @@ class BookslotOnboardingServiceTest {
         assertEquals("ws_marianails", owner.getParameters().get("workspaceId"));
         assertTrue(owner.getRoles().contains("SALON_OWNER"));
         assertFalse(Boolean.TRUE.equals(response.getWorkspace().getPublished()));
+        assertEquals("CZK", response.getWorkspace().getDefaultCurrency());
+    }
+
+    @Test
+    void create_storesRequestedDefaultCurrency() {
+        when(workspaceGuard.workspaceIdFromUser(owner)).thenReturn(null);
+        when(workspaceRepository.existsByHostLabel("marianails")).thenReturn(false);
+        when(workspaceRepository.save(any(BookslotWorkspace.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(authSessionService.resolveContext(request)).thenReturn(context);
+        when(authSessionService.createSession(any(User.class), eq(context)))
+                .thenReturn(new AuthResponseDTO().setAccessToken("fresh-jwt"));
+
+        OnboardingWorkspaceResponse response = service.create(
+                new CreateOnboardingWorkspaceRequest().setHostLabel("MariaNails").setDefaultCurrency("uah"),
+                request);
+
+        assertEquals("UAH", response.getWorkspace().getDefaultCurrency());
+        ArgumentCaptor<BookslotWorkspace> cap = ArgumentCaptor.forClass(BookslotWorkspace.class);
+        verify(workspaceRepository).save(cap.capture());
+        assertEquals("UAH", cap.getValue().getDefaultCurrency());
     }
 
     @Test
@@ -135,7 +167,7 @@ class BookslotOnboardingServiceTest {
                 new BookslotWorkspace().setId("ws_marianails").setHostLabel("marianails")));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                service.create(new CreateOnboardingWorkspaceRequest().setHostLabel("oksananails"), request));
+                service.create(new CreateOnboardingWorkspaceRequest().setHostLabel("velvetnails"), request));
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
         assertEquals("workspace_already_exists", ex.getReason());
@@ -144,10 +176,10 @@ class BookslotOnboardingServiceTest {
     @Test
     void create_conflictWhenHostLabelTaken() {
         when(workspaceGuard.workspaceIdFromUser(owner)).thenReturn(null);
-        when(workspaceRepository.existsByHostLabel("oksananails")).thenReturn(true);
+        when(workspaceRepository.existsByHostLabel("velvetnails")).thenReturn(true);
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                service.create(new CreateOnboardingWorkspaceRequest().setHostLabel("oksananails"), request));
+                service.create(new CreateOnboardingWorkspaceRequest().setHostLabel("velvetnails"), request));
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
         assertEquals("host_label_taken", ex.getReason());
@@ -195,6 +227,30 @@ class BookslotOnboardingServiceTest {
         assertFalse(persisted.isPublished());
         assertFalse(saved.get(0).isPublished());
         verify(treatmentRepository).deleteByWorkspaceId("ws_marianails");
+        verify(workspaceTranslateAllService, never()).enqueueTreatments(any(), any());
+    }
+
+    @Test
+    void replaceTreatments_queuesBackgroundTranslationForSourceCopy() {
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(
+                new BookslotWorkspace().setId("ws_marianails").setHostLabel("marianails")));
+        when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws_marianails")).thenReturn(List.of());
+        when(treatmentRepository.save(any(BookslotTreatment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TreatmentsBatchDto batch = new TreatmentsBatchDto()
+                .setSourceLocale("uk")
+                .setTreatments(List.of(
+                        new TreatmentAdminDto()
+                                .setTitlesByLocale(Map.of("uk", "Манікюр"))
+                                .setPriceMinorUnits(45000)));
+
+        List<TreatmentAdminDto> saved = service.replaceTreatments("ws_marianails", batch);
+
+        assertEquals("Манікюр", saved.get(0).getTitlesByLocale().get("uk"));
+        ArgumentCaptor<List<String>> ids = ArgumentCaptor.forClass(List.class);
+        verify(workspaceTranslateAllService).enqueueTreatments(eq("ws_marianails"), ids.capture());
+        assertEquals(1, ids.getValue().size());
+        verify(translator, never()).translate(anyString(), any(), anyList());
     }
 
     @Test

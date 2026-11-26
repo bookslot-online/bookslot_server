@@ -12,4 +12,5 @@ import java.util.List;
 @Accessors(chain = true)
 public class TreatmentsBatchDto {
     private List<TreatmentAdminDto> treatments = new ArrayList<>();
+    private String sourceLocale;
 }

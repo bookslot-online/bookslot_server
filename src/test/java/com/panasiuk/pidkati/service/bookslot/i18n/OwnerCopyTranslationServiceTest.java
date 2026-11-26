@@ -1,0 +1,72 @@
+package com.panasiuk.pidkati.service.bookslot.i18n;
+
+import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class OwnerCopyTranslationServiceTest {
+
+    @Mock
+    private OwnerCopyTranslator translator;
+
+    @Test
+    void applyWorkspace_translatesEnglishWhenSourceWasMislabeled() {
+        String uk = "Бачу тебе і світ по особливому";
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setContentSourceLocale("en")
+                .setTitlesByLocale(new LinkedHashMap<>(Map.of("en", "Savitska")))
+                .setTaglineByLocale(new LinkedHashMap<>(Map.of(
+                        "uk", uk,
+                        "en", uk,
+                        "cs", "Vidím tebe i svět zvláštním způsobem")));
+        when(translator.translate(anyString(), any(), anyList()))
+                .thenReturn(Map.of("tagline", Map.of(
+                        "en", "I see you and the world in a special way",
+                        "de", "Ich sehe dich und die Welt auf eine besondere Weise")));
+
+        new OwnerCopyTranslationService(translator).applyWorkspace(workspace, new WorkspaceAdminDto()
+                .setSourceLocale("en")
+                .setForceTranslate(true)
+                .setRetranslatePolicy(RetranslatePolicy.KEEP_MANUAL.name())
+                .setTaglineByLocale(new LinkedHashMap<>(workspace.getTaglineByLocale())));
+
+        assertEquals("I see you and the world in a special way", workspace.getTaglineByLocale().get("en"));
+        assertEquals(uk, workspace.getTaglineByLocale().get("uk"));
+        assertEquals("uk", workspace.getContentSourceLocale());
+        verify(translator).translate(eq("uk"), any(), anyList());
+    }
+
+    @Test
+    void persistWorkspaceSource_queuesTranslationWhenEnglishSlotHoldsUkrainian() {
+        String uk = "Бачу тебе і світ по особливому";
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setContentSourceLocale("en")
+                .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", uk, "en", uk)));
+
+        OwnerCopyTranslationService.CopyPersistResult result =
+                new OwnerCopyTranslationService(translator).persistWorkspaceSource(workspace, new WorkspaceAdminDto()
+                        .setSourceLocale("en")
+                        .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", uk, "en", uk))));
+
+        assertTrue(result.needsTranslation());
+        assertEquals(uk, workspace.getTaglineByLocale().get("uk"));
+        assertEquals("uk", workspace.getContentSourceLocale());
+    }
+}

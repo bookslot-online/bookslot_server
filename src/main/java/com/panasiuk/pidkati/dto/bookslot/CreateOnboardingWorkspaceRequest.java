@@ -9,4 +9,5 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 public class CreateOnboardingWorkspaceRequest {
     private String hostLabel;
+    private String defaultCurrency;
 }

@@ -36,11 +36,7 @@ public class BookslotStorefrontService {
                 .filter(w -> w.isPublished())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
 
-        List<TreatmentPublicDto> treatments = treatmentRepository
-                .findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc(workspaceId)
-                .stream()
-                .map(TreatmentPublicDto::fromEntity)
-                .toList();
+        List<TreatmentPublicDto> treatments = mapTreatments(workspace);
 
         List<PortfolioAssetPublicDto> portfolio = portfolioRepository
                 .findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc(workspaceId)
@@ -60,11 +56,16 @@ public class BookslotStorefrontService {
     }
 
     public List<TreatmentPublicDto> treatments(String workspaceId) {
-        workspaceRepository.findById(workspaceId)
+        BookslotWorkspace workspace = workspaceRepository.findById(workspaceId)
                 .filter(BookslotWorkspace::isPublished)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
-        return treatmentRepository.findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc(workspaceId).stream()
-                .map(TreatmentPublicDto::fromEntity)
+        return mapTreatments(workspace);
+    }
+
+    private List<TreatmentPublicDto> mapTreatments(BookslotWorkspace workspace) {
+        String defaultCurrency = BookslotCurrency.sanitizeOrDefault(workspace.getDefaultCurrency());
+        return treatmentRepository.findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc(workspace.getId()).stream()
+                .map(t -> TreatmentPublicDto.fromEntity(t, defaultCurrency))
                 .toList();
     }
 }

@@ -27,12 +27,14 @@ class GeminiFlashTranslatorTest {
     private final AtomicReference<byte[]> responseBody = new AtomicReference<>(new byte[0]);
     private final AtomicReference<String> requestPath = new AtomicReference<>();
     private final AtomicReference<String> requestBody = new AtomicReference<>();
+    private final AtomicReference<String> apiKeyHeader = new AtomicReference<>();
 
     @BeforeEach
     void startServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
             requestPath.set(exchange.getRequestURI().toString());
+            apiKeyHeader.set(exchange.getRequestHeaders().getFirst("x-goog-api-key"));
             requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             byte[] body = responseBody.get();
             exchange.getResponseHeaders().add("Content-Type", "application/json");
@@ -60,8 +62,8 @@ class GeminiFlashTranslatorTest {
 
         assertEquals(Map.of("heroKicker", Map.of("en", "Book your set")), result);
         String path = requestPath.get();
-        assertTrue(path.startsWith("/v1beta/models/gemini-2.0-flash:generateContent"));
-        assertTrue(path.contains("key=test-key"));
+        assertEquals("/v1beta/models/gemini-2.0-flash:generateContent", path);
+        assertEquals("test-key", apiKeyHeader.get());
         String body = requestBody.get();
         assertTrue(body.contains("\"responseMimeType\":\"application/json\"")
                 || body.contains("\"responseMimeType\": \"application/json\""));

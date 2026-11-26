@@ -6,8 +6,8 @@ spring:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   servlet:
     multipart:
-      max-file-size: 2MB
-      max-request-size: 12MB
+      max-file-size: 80MB
+      max-request-size: 85MB
   jackson:
     serialization:
       write-dates-as-timestamps: false
@@ -18,7 +18,7 @@ bookslot:
 
 gemini:
   api-key: ${GEMINI_API_KEY:}
-  model: ${GEMINI_MODEL:gemini-2.0-flash}
+  model: ${GEMINI_MODEL:gemini-3.1-flash-lite}
 
 shop:
   feedback:

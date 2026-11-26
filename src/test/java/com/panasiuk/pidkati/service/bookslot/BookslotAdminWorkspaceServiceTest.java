@@ -195,4 +195,25 @@ class BookslotAdminWorkspaceServiceTest {
         assertEquals(100.0, moved.getHeroCopyX());
         assertEquals(0.0, moved.getHeroCopyY());
     }
+
+    @Test
+    void patch_remapsHeroSlideLayoutsWhenPathsReorder() {
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setId("ws")
+                .setHeroAssetPaths(new java.util.ArrayList<>(java.util.List.of("a.jpg", "b.jpg")))
+                .setHeroSlideLayouts(new java.util.ArrayList<>(java.util.List.of(
+                        new com.panasiuk.pidkati.model.bookslot.HeroSlideLayout()
+                                .setFit("cover").setFocusX(20.0).setFocusY(80.0),
+                        new com.panasiuk.pidkati.model.bookslot.HeroSlideLayout()
+                                .setFit("contain").setFocusX(50.0).setFocusY(50.0)
+                )));
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
+        when(workspaceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        WorkspaceAdminDto result = service.patch("ws", new WorkspaceAdminDto()
+                .setHeroAssetPaths(java.util.List.of("b.jpg", "a.jpg")));
+        assertEquals("contain", result.getHeroSlideLayouts().get(0).getFit());
+        assertEquals("cover", result.getHeroSlideLayouts().get(1).getFit());
+        assertEquals(20.0, result.getHeroSlideLayouts().get(1).getFocusX());
+    }
 }

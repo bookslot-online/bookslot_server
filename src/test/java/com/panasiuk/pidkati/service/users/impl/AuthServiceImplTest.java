@@ -31,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Map;
@@ -369,15 +370,52 @@ class AuthServiceImplTest {
                 assertNull(response.getError());
                 assertEquals("token123", response.getAccessToken());
             }),
-            dynamicTest("return PHONE_REQUIRED error when phone missing", () -> {
+            dynamicTest("register without phone when verification is not required", () -> {
+                ReflectionTestUtils.setField(authService, "registerVerificationRequired", false);
                 RegisterRequestDTO req = baseRegisterRequest().setPhone(null);
+                clearInvocations(phoneNumberNormalizer, phoneVerificationService, emailVerificationService, userRepository);
+
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
                 when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
+                when(passwordEncoder.encode("password123")).thenReturn("encodedPassword");
+                AuthSessionContext context = buildContext();
+                when(authSessionService.resolveContext(request)).thenReturn(context);
+                when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
+                when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+                    User user = invocation.getArgument(0);
+                    assertNull(user.getPhone());
+                    return user;
+                });
 
                 AuthResponseDTO response = authService.register(req, request);
 
-                assertEquals("PHONE_REQUIRED", response.getError());
+                assertNull(response.getError());
+                assertEquals("token123", response.getAccessToken());
+                verify(userRepository).save(any(User.class));
+                verify(phoneNumberNormalizer, never()).normalize(any());
+                verify(phoneVerificationService, never()).consumeToken(any(), any(), any(), any());
+                verify(emailVerificationService, never()).consumeToken(any(), any(), any(), any());
+            }),
+            dynamicTest("return PHONE_REQUIRED when phone blank and verification is required", () -> {
+                ReflectionTestUtils.setField(authService, "registerVerificationRequired", true);
+                try {
+                    RegisterRequestDTO req = baseRegisterRequest().setPhone("   ");
+                    clearInvocations(phoneNumberNormalizer, phoneVerificationService, userRepository);
+                    HttpServletRequest request = mock(HttpServletRequest.class);
+                    when(userRepository.findById("newuser")).thenReturn(Optional.empty());
+                    when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
+
+                    AuthResponseDTO response = authService.register(req, request);
+
+                    assertEquals("PHONE_REQUIRED", response.getError());
+                    assertNull(response.getAccessToken());
+                    verify(userRepository, never()).save(any());
+                    verify(phoneNumberNormalizer, never()).normalize(any());
+                    verify(phoneVerificationService, never()).consumeToken(any(), any(), any(), any());
+                } finally {
+                    ReflectionTestUtils.setField(authService, "registerVerificationRequired", false);
+                }
             }),
             dynamicTest("include language in parameters when provided", () -> {
                 RegisterRequestDTO req = baseRegisterRequest()
@@ -454,6 +492,34 @@ class AuthServiceImplTest {
                 assertEquals("token123", response.getAccessToken());
                 assertNull(response.getError());
                 verify(authSessionService).createSession(user, context);
+            }),
+            dynamicTest("login successfully with phone", () -> {
+                LoginRequestDTO req = new LoginRequestDTO()
+                        .setPhone(VERIFIED_PHONE)
+                        .setPassword("password123");
+
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                when(request.getHeader("User-Agent")).thenReturn("Mozilla/5.0");
+
+                User user = new User();
+                user.setLogin("user1");
+                user.setPhone(VERIFIED_PHONE);
+                user.setPassword("encodedPassword");
+                user.setActive(true);
+
+                when(phoneNumberNormalizer.normalize(VERIFIED_PHONE)).thenReturn(VERIFIED_PHONE);
+                when(userRepository.findByPhone(VERIFIED_PHONE)).thenReturn(Optional.of(user));
+                when(passwordEncoder.matches("password123", "encodedPassword")).thenReturn(true);
+                AuthSessionContext context = buildContext();
+                when(authSessionService.resolveContext(request)).thenReturn(context);
+                when(authSessionService.createSession(user, context)).thenReturn(buildAuthResponse());
+                when(subscriptionCodeRetriever.getUserSubscriptionCode("user1")).thenReturn(null);
+                when(sessionService.hasReachedLimit("user1", null)).thenReturn(false);
+
+                Object result = authService.login(req, request);
+
+                assertNotNull(result);
+                assertTrue(result instanceof AuthResponseDTO);
             }),
             dynamicTest("login successfully with login", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()

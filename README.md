@@ -15,7 +15,7 @@ This repo is **bookslot_server** (not `beauty_server`). The Next.js app is **boo
 SPRING_PROFILES_ACTIVE=dev MONGODB_DATABASE=beauty ./scripts/mvn.sh spring-boot:run -DskipTests
 ```
 
-On startup, **BookslotSeedRunner** inserts demo workspace `oksananails` (`ws_oksananails`) when missing.
+On startup, **BookslotSeedRunner** inserts demo workspace `velvetnails` (`ws_oksananails`) when missing, and rebrands an existing Oksana demo in place.
 
 In **dev** profile, **BookslotStaffSeedRunner** creates `bookslot_owner` / `demo123` (override `bookslot.seed.*`) with `SALON_OWNER` and `workspaceId=ws_oksananails`. **Never use in prod.**
 
@@ -58,4 +58,4 @@ Brand, city, tagline, photos, hours: `PATCH /api/v1/bookslot/admin/workspaces/{i
 
 ## Relation to bookslot_ui
 
-Next.js app in `/Users/s4mdeveloper/git/bookslot_ui` — set `NEXT_PUBLIC_API_BASE_URL=http://localhost:9999`. Local platform: `http://localhost:3000`. Demo salon: `http://oksananails.localhost:3000`. Production onboarding/DNS: `bookslot_ui/docs/PRODUCTION.md`.
+Next.js app in `/Users/s4mdeveloper/git/bookslot_ui` — set `NEXT_PUBLIC_API_BASE_URL=http://localhost:9999`. Local platform: `http://localhost:3000`. Demo salon: `http://velvetnails.localhost:3000`. Production onboarding/DNS: `bookslot_ui/docs/PRODUCTION.md`.

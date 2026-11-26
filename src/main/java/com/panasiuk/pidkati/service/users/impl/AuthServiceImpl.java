@@ -201,13 +201,14 @@ public class AuthServiceImpl implements AuthService {
                     .setError("EMAIL_TAKEN");
         }
 
-        if (req.getPhone() == null || req.getPhone().isBlank()) {
+        boolean phoneBlank = req.getPhone() == null || req.getPhone().isBlank();
+        if (phoneBlank && registerVerificationRequired) {
             return new AuthResponseDTO()
                     .setAccessToken(null)
                     .setUser(null)
                     .setError("PHONE_REQUIRED");
         }
-        String phone = phoneNumberNormalizer.normalize(req.getPhone());
+        String phone = phoneBlank ? null : phoneNumberNormalizer.normalize(req.getPhone());
         if (registerVerificationRequired) {
             if (StringUtils.isBlank(req.getEmailVerificationToken())) {
                 return new AuthResponseDTO()
@@ -221,12 +222,14 @@ public class AuthServiceImpl implements AuthService {
                 EmailVerificationPurpose.REGISTER,
                 null
             );
-            phoneVerificationService.consumeToken(
-                req.getPhoneVerificationToken(),
-                phone,
-                PhoneVerificationPurpose.REGISTER,
-                null
-            );
+            if (!phoneBlank) {
+                phoneVerificationService.consumeToken(
+                    req.getPhoneVerificationToken(),
+                    phone,
+                    PhoneVerificationPurpose.REGISTER,
+                    null
+                );
+            }
         }
 
         User user = new User();
@@ -304,10 +307,13 @@ public class AuthServiceImpl implements AuthService {
         Optional<User> userOpt;
         if (req.getEmail() != null && !req.getEmail().isBlank()) {
             userOpt = userRepository.findByEmail(req.getEmail().trim().toLowerCase(Locale.ROOT));
+        } else if (req.getPhone() != null && !req.getPhone().isBlank()) {
+            String phone = phoneNumberNormalizer.normalize(req.getPhone().trim());
+            userOpt = userRepository.findByPhone(phone);
         } else if (req.getLogin() != null && !req.getLogin().isBlank()) {
             userOpt = userRepository.findById(Objects.requireNonNull(req.getLogin(), "login").trim());
         } else {
-            throw new IllegalArgumentException("Email or login is required");
+            throw new IllegalArgumentException("Email or phone is required");
         }
 
         if (userOpt.isEmpty()) {

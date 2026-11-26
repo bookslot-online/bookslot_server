@@ -30,6 +30,7 @@ public class TreatmentAdminDto {
     private String retranslatePolicy;
     private Boolean rememberRetranslatePolicy;
     private Boolean forceTranslate;
+    private Boolean translationQueued;
     private Map<String, List<String>> manualLocalesByField;
 
     public static TreatmentAdminDto fromEntity(BookslotTreatment t) {

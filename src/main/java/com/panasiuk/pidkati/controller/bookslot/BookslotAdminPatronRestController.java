@@ -9,6 +9,7 @@ import com.panasiuk.pidkati.service.bookslot.BookslotWorkspaceGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -51,6 +52,11 @@ public class BookslotAdminPatronRestController {
     @PatchMapping("/{id}")
     public PatronAdminDto patch(@PathVariable String id, @RequestBody PatronAdminDto body) {
         return patronService.patch(id, body);
+    }
+
+    @DeleteMapping("/{id}")
+    public void delete(@PathVariable String id) {
+        patronService.delete(id);
     }
 
     @GetMapping("/{id}/reservations")

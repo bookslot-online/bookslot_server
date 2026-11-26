@@ -3,6 +3,7 @@ package com.panasiuk.pidkati.service.bookslot;
 import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
 import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
 import com.panasiuk.pidkati.service.bookslot.i18n.WorkspaceTranslateAllService;
@@ -74,9 +75,27 @@ public class BookslotAdminWorkspaceService {
             w.setLogoAssetPath(patch.getLogoAssetPath());
         }
         if (patch.getHeroAssetPaths() != null) {
+            List<String> previousPaths = w.resolvedHeroAssetPaths();
+            List<HeroSlideLayout> previousLayouts = w.getHeroSlideLayouts();
             applyHeroPaths(w, patch.getHeroAssetPaths());
+            if (patch.getHeroSlideLayouts() != null) {
+                w.setHeroSlideLayouts(BookslotHeroSlideLayouts.align(w.resolvedHeroAssetPaths(), patch.getHeroSlideLayouts()));
+            } else {
+                w.setHeroSlideLayouts(BookslotHeroSlideLayouts.remapByPath(
+                        previousPaths, previousLayouts, w.resolvedHeroAssetPaths()));
+            }
         } else if (patch.getHeroAssetPath() != null) {
+            List<String> previousPaths = w.resolvedHeroAssetPaths();
+            List<HeroSlideLayout> previousLayouts = w.getHeroSlideLayouts();
             applyHeroPaths(w, List.of(patch.getHeroAssetPath()));
+            if (patch.getHeroSlideLayouts() != null) {
+                w.setHeroSlideLayouts(BookslotHeroSlideLayouts.align(w.resolvedHeroAssetPaths(), patch.getHeroSlideLayouts()));
+            } else {
+                w.setHeroSlideLayouts(BookslotHeroSlideLayouts.remapByPath(
+                        previousPaths, previousLayouts, w.resolvedHeroAssetPaths()));
+            }
+        } else if (patch.getHeroSlideLayouts() != null) {
+            w.setHeroSlideLayouts(BookslotHeroSlideLayouts.align(w.resolvedHeroAssetPaths(), patch.getHeroSlideLayouts()));
         }
         if (patch.getAccentColorHex() != null) {
             w.setAccentColorHex(patch.getAccentColorHex());
@@ -140,11 +159,14 @@ public class BookslotAdminWorkspaceService {
     public WorkspaceAdminDto addHeroAsset(String workspaceId, String path) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
         BookslotWorkspace w = load(workspaceId);
-        List<String> paths = w.resolvedHeroAssetPaths();
+        List<String> previousPaths = w.resolvedHeroAssetPaths();
+        List<HeroSlideLayout> previousLayouts = w.getHeroSlideLayouts();
+        List<String> paths = new ArrayList<>(previousPaths);
         if (!paths.contains(path)) {
             paths.add(path);
         }
         applyHeroPaths(w, paths);
+        w.setHeroSlideLayouts(BookslotHeroSlideLayouts.remapByPath(previousPaths, previousLayouts, paths));
         return WorkspaceAdminDto.fromEntity(workspaceRepository.save(w));
     }
 

@@ -16,4 +16,5 @@ public class TreatmentCategoryRewriteDto {
     private String sourceLocale;
     private String retranslatePolicy;
     private Boolean rememberRetranslatePolicy;
+    private Boolean forceTranslate;
 }

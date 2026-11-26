@@ -1,11 +1,17 @@
 package com.panasiuk.pidkati.service.bookslot;
 
+import com.panasiuk.pidkati.dto.bookslot.CreateAdminReservationDto;
+import com.panasiuk.pidkati.dto.bookslot.CreateBusyBlockDto;
 import com.panasiuk.pidkati.dto.bookslot.CreateReservationRequestDto;
+import com.panasiuk.pidkati.dto.bookslot.PatronAdminDto;
+import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
+import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -38,6 +44,8 @@ class BookslotReservationServiceTest {
     private BookslotPatronService patronService;
     @Mock
     private BookslotReservationPolicy reservationPolicy;
+    @Mock
+    private PhoneNumberNormalizer phoneNumberNormalizer;
 
     @InjectMocks
     private BookslotReservationService service;
@@ -56,6 +64,7 @@ class BookslotReservationServiceTest {
                         .setDurationMinutes(60)));
         when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(patronService.upsertFromGuest(any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
 
         var req = new CreateReservationRequestDto()
                 .setWorkspaceId("ws_oksananails")
@@ -73,6 +82,22 @@ class BookslotReservationServiceTest {
                 ArgumentCaptor.forClass(com.panasiuk.pidkati.model.bookslot.BookslotReservation.class);
         verify(reservationRepository).save(cap.capture());
         assertEquals("Anna", cap.getValue().getGuestGivenName());
+        assertEquals("+420111222333", cap.getValue().getGuestPhone());
+    }
+
+    @Test
+    void requestReservation_rejectsInvalidPhone() {
+        when(phoneNumberNormalizer.normalize("4124jawlfnawf"))
+                .thenThrow(new IllegalArgumentException("Invalid phone number format"));
+
+        var req = new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setGuestPhone("4124jawlfnawf");
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(req));
+        assertEquals("guest_phone_invalid", ex.getReason());
     }
 
     @Test
@@ -87,5 +112,70 @@ class BookslotReservationServiceTest {
                 .setStartsAt("2026-12-01T10:00:00Z");
 
         assertThrows(ResponseStatusException.class, () -> service.requestReservation(req));
+    }
+
+    @Test
+    void createBusyBlocks_repeatsWeekly() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails")));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var created = service.createBusyBlocks(new CreateBusyBlockDto()
+                .setWorkspaceId("ws_oksananails")
+                .setStartsAt("2026-11-20T13:00:00Z")
+                .setDurationMinutes(120)
+                .setNote("Instagram")
+                .setRepeatWeeks(3));
+
+        assertEquals(3, created.size());
+        assertEquals(BookslotReservationStatus.BLOCKED, created.get(0).getStatus());
+        assertEquals("Instagram", created.get(0).getGuestGivenName());
+        assertEquals(120, created.get(0).getTreatmentSnapshot().getDurationMinutes());
+    }
+
+    @Test
+    void createAdminReservation_persistsConfirmedReservation() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setDefaultCurrency("CZK")));
+        when(treatmentRepository.findById("trt_gel"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_gel")
+                        .setWorkspaceId("ws_oksananails")
+                        .setTitlesByLocale(Map.of("uk", "Гель"))
+                        .setPriceMinorUnits(65000)
+                        .setDurationMinutes(60)));
+        when(patronService.get("ptr_1")).thenReturn(new PatronAdminDto()
+                .setId("ptr_1")
+                .setWorkspaceId("ws_oksananails")
+                .setGivenName("Olena")
+                .setFamilyName("Koval")
+                .setPhoneE164("+420111222333"));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var dto = service.createAdminReservation(new CreateAdminReservationDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setPatronId("ptr_1")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setDurationMinutes(60));
+
+        assertEquals(BookslotReservationStatus.CONFIRMED, dto.getStatus());
+        assertEquals("Olena", dto.getGuestGivenName());
+        assertEquals("Koval", dto.getGuestFamilyName());
+        assertEquals("trt_gel", dto.getTreatmentSnapshot().getTreatmentId());
+        verify(reservationPolicy).assertNoOverlap("ws_oksananails", java.time.Instant.parse("2026-12-01T10:00:00Z"), 60);
+    }
+
+    @Test
+    void delete_removesReservation() {
+        when(reservationRepository.findById("rsv_1"))
+                .thenReturn(Optional.of(new BookslotReservation()
+                        .setId("rsv_1")
+                        .setWorkspaceId("ws_oksananails")));
+
+        service.delete("rsv_1");
+
+        verify(workspaceGuard).assertCanAccessWorkspace("ws_oksananails");
+        verify(reservationRepository).deleteById("rsv_1");
     }
 }

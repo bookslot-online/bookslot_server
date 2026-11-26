@@ -67,6 +67,7 @@ public class SecurityConfig {
         CorsConfiguration cfg = new CorsConfiguration();
         cfg.setAllowedOriginPatterns(List.of(
             "http://localhost:3000",
+            "http://*.localhost:3000",
             "https://bookslot.online",
             "https://*.bookslot.online",
             "https://astrid-synecdochical-raina.ngrok-free.dev",

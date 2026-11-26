@@ -17,8 +17,9 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 public class LoginRequestDTO {
 
-    private String email; // or login
+    private String email;
     private String login;
+    private String phone;
 
     @NotBlank
     private String password;

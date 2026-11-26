@@ -38,8 +38,8 @@ class BookslotHostLabelServiceTest {
 
     @Test
     void availability_takenWhenExists() {
-        when(workspaceRepository.existsByHostLabel("oksananails")).thenReturn(true);
-        HostLabelAvailabilityDto dto = service.availability("oksananails");
+        when(workspaceRepository.existsByHostLabel("velvetnails")).thenReturn(true);
+        HostLabelAvailabilityDto dto = service.availability("velvetnails");
         assertFalse(dto.isAvailable());
         assertEquals("taken", dto.getReason());
     }

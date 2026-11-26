@@ -211,6 +211,20 @@ class AuthRestControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.accessToken").value("token123"));
             }),
+            dynamicTest("login successfully with phone", () -> {
+                AuthResponseDTO response = new AuthResponseDTO()
+                        .setAccessToken("token123")
+                        .setUser(null)
+                        .setError(null);
+
+                when(authService.login(any(), any())).thenReturn(response);
+
+                mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"phone\":\"+420731484878\",\"password\":\"password123\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.accessToken").value("token123"));
+            }),
             dynamicTest("return 401 for invalid credentials", () -> {
                 when(authService.login(any(), any())).thenReturn(null);
                 
@@ -241,7 +255,7 @@ class AuthRestControllerTest {
                         .content("{\"email\":\"user@example.com\"}"))
                     .andExpect(status().isBadRequest());
             }),
-            dynamicTest("return 400 when both email and login are missing", () -> {
+            dynamicTest("return 400 when email, login, and phone are missing", () -> {
                 mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"password\":\"password123\"}"))
