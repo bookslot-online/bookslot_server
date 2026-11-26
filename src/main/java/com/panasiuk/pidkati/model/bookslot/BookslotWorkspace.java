@@ -35,6 +35,10 @@ public class BookslotWorkspace {
     private Map<String, String> taglineByLocale = new LinkedHashMap<>();
     private Map<String, String> heroKickerByLocale = new LinkedHashMap<>();
     private Map<String, String> heroHintByLocale = new LinkedHashMap<>();
+    /** Null means shown (legacy workspaces). */
+    private Boolean heroKickerEnabled;
+    /** Null means shown (legacy workspaces). */
+    private Boolean heroHintEnabled;
     private Map<String, String> aboutByLocale = new LinkedHashMap<>();
     private String city;
     /** Street and building shown on the public contact card. */
@@ -49,16 +53,22 @@ public class BookslotWorkspace {
     private String pinterestHandle;
     private String telegramHandle;
     private String xHandle;
+    /** WhatsApp number shown on the site; independent of phoneE164. */
+    private String whatsappHandle;
     private String logoAssetPath;
     private String heroAssetPath;
     private List<String> heroAssetPaths = new ArrayList<>();
     private String accentColorHex;
-    /** nothing | auto | glass | plaque — readability of hero copy on media. */
+    /** nothing | glass | plaque — readability of hero copy on media. */
     private String heroTextMode;
     /** s | m | l — scale for the whole hero copy block. */
     private String heroTextSize;
     /** Hex color for kicker, title, tagline, city, and hint. */
     private String heroTextColor;
+    /** 0–100, copy stack horizontal origin. Null = default 8. */
+    private Double heroCopyX;
+    /** 0–100, copy stack vertical origin. Null = default 82. */
+    private Double heroCopyY;
     private String ianaTimeZone;
     /** ISO 4217 code for service prices unless a treatment overrides it. */
     private String defaultCurrency;
@@ -77,6 +87,14 @@ public class BookslotWorkspace {
 
     @LastModifiedDate
     private LocalDateTime updatedAt;
+
+    public boolean heroKickerIsEnabled() {
+        return heroKickerEnabled == null || heroKickerEnabled;
+    }
+
+    public boolean heroHintIsEnabled() {
+        return heroHintEnabled == null || heroHintEnabled;
+    }
 
     public List<String> resolvedHeroAssetPaths() {
         List<String> paths = heroAssetPaths != null ? new ArrayList<>(heroAssetPaths) : new ArrayList<>();

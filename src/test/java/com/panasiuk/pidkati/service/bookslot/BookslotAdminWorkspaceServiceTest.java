@@ -1,18 +1,16 @@
 package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
-import com.panasiuk.pidkati.exception.TranslationFailedException;
 import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.i18n.AppLocales;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslator;
-import com.panasiuk.pidkati.service.bookslot.i18n.TranslationField;
+import com.panasiuk.pidkati.service.bookslot.i18n.WorkspaceTranslateAllService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -26,7 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -40,6 +37,8 @@ class BookslotAdminWorkspaceServiceTest {
     private BookslotWorkspaceGuard workspaceGuard;
     @Mock
     private OwnerCopyTranslator translator;
+    @Mock
+    private WorkspaceTranslateAllService workspaceTranslateAllService;
 
     private BookslotAdminWorkspaceService service;
 
@@ -48,16 +47,15 @@ class BookslotAdminWorkspaceServiceTest {
         service = new BookslotAdminWorkspaceService(
                 workspaceRepository,
                 workspaceGuard,
-                new OwnerCopyTranslationService(translator));
+                new OwnerCopyTranslationService(translator),
+                workspaceTranslateAllService);
     }
 
     @Test
-    void patch_translatesTaglineAndBroadcastsTitleToEveryLocale() {
+    void patch_savesSourceAndQueuesTranslation() {
         BookslotWorkspace workspace = new BookslotWorkspace().setId("ws");
         when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
         when(workspaceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(translator.translate(eq("uk"), eq("Velvet"), anyList()))
-                .thenReturn(Map.of("tagline", Map.of("en", "Book your set")));
 
         WorkspaceAdminDto result = service.patch("ws", new WorkspaceAdminDto()
                 .setSourceLocale("uk")
@@ -68,12 +66,9 @@ class BookslotAdminWorkspaceServiceTest {
             assertEquals("Velvet", result.getTitlesByLocale().get(locale));
         }
         assertEquals("Запишіть сет", result.getTaglineByLocale().get("uk"));
-        assertEquals("Book your set", result.getTaglineByLocale().get("en"));
-
-        ArgumentCaptor<List<TranslationField>> fields = ArgumentCaptor.forClass(List.class);
-        verify(translator).translate(eq("uk"), eq("Velvet"), fields.capture());
-        assertEquals(1, fields.getValue().size());
-        assertEquals("tagline", fields.getValue().get(0).id());
+        assertEquals(Boolean.TRUE, result.getTranslationQueued());
+        verify(translator, never()).translate(anyString(), any(), anyList());
+        verify(workspaceTranslateAllService).enqueueProfile("ws");
     }
 
     @Test
@@ -83,6 +78,7 @@ class BookslotAdminWorkspaceServiceTest {
                 .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "Old", "de", "Manuell")))
                 .setManualLocalesByField(new LinkedHashMap<>(Map.of("tagline", List.of("de"))));
         when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
+        when(workspaceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         assertThrows(TranslationPolicyRequiredException.class, () ->
                 service.patch("ws", new WorkspaceAdminDto()
@@ -90,7 +86,9 @@ class BookslotAdminWorkspaceServiceTest {
                         .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "New")))
                         .setManualLocalesByField(new LinkedHashMap<>(Map.of("tagline", List.of("de"))))));
 
+        verify(workspaceRepository).save(any());
         verify(translator, never()).translate(anyString(), anyString(), anyList());
+        verify(workspaceTranslateAllService, never()).enqueueProfile(anyString());
     }
 
     @Test
@@ -101,8 +99,6 @@ class BookslotAdminWorkspaceServiceTest {
                 .setManualLocalesByField(new LinkedHashMap<>(Map.of("tagline", List.of("de"))));
         when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
         when(workspaceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(translator.translate(eq("uk"), any(), anyList()))
-                .thenReturn(Map.of("tagline", Map.of("en", "Book your set", "de", "Bitte buchen")));
 
         WorkspaceAdminDto result = service.patch("ws", new WorkspaceAdminDto()
                 .setSourceLocale("uk")
@@ -110,8 +106,9 @@ class BookslotAdminWorkspaceServiceTest {
                 .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "New"))));
 
         assertEquals("New", result.getTaglineByLocale().get("uk"));
-        assertEquals("Book your set", result.getTaglineByLocale().get("en"));
         assertEquals("Manuell", result.getTaglineByLocale().get("de"));
+        assertEquals(Boolean.TRUE, result.getTranslationQueued());
+        verify(workspaceTranslateAllService).enqueueProfile("ws");
     }
 
     @Test
@@ -121,16 +118,16 @@ class BookslotAdminWorkspaceServiceTest {
                 .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "Запишіть сет")));
         when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
         when(workspaceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(translator.translate(eq("uk"), any(), anyList()))
-                .thenReturn(Map.of("tagline", Map.of("en", "Book your set")));
 
         WorkspaceAdminDto result = service.patch("ws", new WorkspaceAdminDto()
                 .setSourceLocale("uk")
                 .setForceTranslate(true)
                 .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "Запишіть сет"))));
 
-        assertEquals("Book your set", result.getTaglineByLocale().get("en"));
-        verify(translator).translate(eq("uk"), any(), anyList());
+        assertEquals("Запишіть сет", result.getTaglineByLocale().get("uk"));
+        assertEquals(Boolean.TRUE, result.getTranslationQueued());
+        verify(translator, never()).translate(anyString(), any(), anyList());
+        verify(workspaceTranslateAllService).enqueueProfile("ws");
     }
 
     @Test
@@ -151,16 +148,51 @@ class BookslotAdminWorkspaceServiceTest {
     }
 
     @Test
-    void patch_wrapsTranslatorFailure() {
+    void patch_doesNotFailWhenTranslatorWouldFailOnSave() {
         BookslotWorkspace workspace = new BookslotWorkspace().setId("ws");
         when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
-        when(translator.translate(anyString(), any(), anyList()))
-                .thenThrow(new IllegalStateException("TRANSLATION_FAILED: HTTP 429"));
+        when(workspaceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        TranslationFailedException ex = assertThrows(TranslationFailedException.class, () ->
-                service.patch("ws", new WorkspaceAdminDto()
-                        .setSourceLocale("uk")
-                        .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "New")))));
-        assertEquals("TRANSLATION_FAILED", ex.getErrorCode());
+        WorkspaceAdminDto result = service.patch("ws", new WorkspaceAdminDto()
+                .setSourceLocale("uk")
+                .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "New"))));
+
+        assertEquals("New", result.getTaglineByLocale().get("uk"));
+        assertEquals(Boolean.TRUE, result.getTranslationQueued());
+        verify(workspaceTranslateAllService).enqueueProfile("ws");
+    }
+
+    @Test
+    void patch_persistsHeroCopyTogglesAndDefaultsMissingToOn() {
+        BookslotWorkspace workspace = new BookslotWorkspace().setId("ws");
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
+        when(workspaceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        WorkspaceAdminDto unset = service.patch("ws", new WorkspaceAdminDto());
+        assertEquals(Boolean.TRUE, unset.getHeroKickerEnabled());
+        assertEquals(Boolean.TRUE, unset.getHeroHintEnabled());
+
+        WorkspaceAdminDto hidden = service.patch("ws", new WorkspaceAdminDto()
+                .setHeroKickerEnabled(false)
+                .setHeroHintEnabled(false));
+        assertEquals(Boolean.FALSE, hidden.getHeroKickerEnabled());
+        assertEquals(Boolean.FALSE, hidden.getHeroHintEnabled());
+    }
+
+    @Test
+    void patch_persistsHeroCopyPercentsAndDefaultsMissing() {
+        BookslotWorkspace workspace = new BookslotWorkspace().setId("ws");
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
+        when(workspaceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        WorkspaceAdminDto unset = service.patch("ws", new WorkspaceAdminDto());
+        assertEquals(8.0, unset.getHeroCopyX());
+        assertEquals(82.0, unset.getHeroCopyY());
+
+        WorkspaceAdminDto moved = service.patch("ws", new WorkspaceAdminDto()
+                .setHeroCopyX(120.0)
+                .setHeroCopyY(-2.0));
+        assertEquals(100.0, moved.getHeroCopyX());
+        assertEquals(0.0, moved.getHeroCopyY());
     }
 }

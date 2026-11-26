@@ -24,6 +24,8 @@ public class WorkspaceAdminDto {
     private Map<String, String> taglineByLocale;
     private Map<String, String> heroKickerByLocale;
     private Map<String, String> heroHintByLocale;
+    private Boolean heroKickerEnabled;
+    private Boolean heroHintEnabled;
     private Map<String, String> aboutByLocale;
     private String city;
     private String addressLine;
@@ -37,6 +39,7 @@ public class WorkspaceAdminDto {
     private String telegramHandle;
     @JsonProperty("xHandle")
     private String xHandle;
+    private String whatsappHandle;
     private String logoAssetPath;
     private String heroAssetPath;
     private List<String> heroAssetPaths;
@@ -44,6 +47,8 @@ public class WorkspaceAdminDto {
     private String heroTextMode;
     private String heroTextSize;
     private String heroTextColor;
+    private Double heroCopyX;
+    private Double heroCopyY;
     private String ianaTimeZone;
     private List<WeeklyHourBlock> weeklyHours;
     private Boolean published;
@@ -52,6 +57,7 @@ public class WorkspaceAdminDto {
     private String retranslatePolicy;
     private Boolean rememberRetranslatePolicy;
     private Boolean forceTranslate;
+    private Boolean translationQueued;
     private Map<String, List<String>> manualLocalesByField;
     private String contentRetranslatePolicy;
     private String contentSourceLocale;
@@ -64,6 +70,8 @@ public class WorkspaceAdminDto {
                 .setTaglineByLocale(w.getTaglineByLocale() != null ? new LinkedHashMap<>(w.getTaglineByLocale()) : new LinkedHashMap<>())
                 .setHeroKickerByLocale(w.getHeroKickerByLocale() != null ? new LinkedHashMap<>(w.getHeroKickerByLocale()) : new LinkedHashMap<>())
                 .setHeroHintByLocale(w.getHeroHintByLocale() != null ? new LinkedHashMap<>(w.getHeroHintByLocale()) : new LinkedHashMap<>())
+                .setHeroKickerEnabled(w.heroKickerIsEnabled())
+                .setHeroHintEnabled(w.heroHintIsEnabled())
                 .setAboutByLocale(w.getAboutByLocale() != null ? new LinkedHashMap<>(w.getAboutByLocale()) : new LinkedHashMap<>())
                 .setCity(w.getCity())
                 .setAddressLine(w.getAddressLine())
@@ -76,6 +84,7 @@ public class WorkspaceAdminDto {
                 .setPinterestHandle(w.getPinterestHandle())
                 .setTelegramHandle(w.getTelegramHandle())
                 .setXHandle(w.getXHandle())
+                .setWhatsappHandle(w.getWhatsappHandle())
                 .setLogoAssetPath(w.getLogoAssetPath())
                 .setHeroAssetPath(w.resolvedHeroAssetPaths().stream().findFirst().orElse(w.getHeroAssetPath()))
                 .setHeroAssetPaths(w.resolvedHeroAssetPaths())
@@ -83,6 +92,8 @@ public class WorkspaceAdminDto {
                 .setHeroTextMode(BookslotHeroTextStyle.sanitizeMode(w.getHeroTextMode()))
                 .setHeroTextSize(BookslotHeroTextStyle.sanitizeSize(w.getHeroTextSize()))
                 .setHeroTextColor(BookslotHeroTextStyle.sanitizeColor(w.getHeroTextColor(), w.getHeroTextMode()))
+                .setHeroCopyX(BookslotHeroTextStyle.sanitizeCopyPercent(w.getHeroCopyX(), BookslotHeroTextStyle.DEFAULT_COPY_X))
+                .setHeroCopyY(BookslotHeroTextStyle.sanitizeCopyPercent(w.getHeroCopyY(), BookslotHeroTextStyle.DEFAULT_COPY_Y))
                 .setIanaTimeZone(w.getIanaTimeZone())
                 .setWeeklyHours(w.getWeeklyHours() != null ? new ArrayList<>(w.getWeeklyHours()) : new ArrayList<>())
                 .setPublished(w.isPublished())

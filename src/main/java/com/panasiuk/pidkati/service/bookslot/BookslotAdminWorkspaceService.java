@@ -1,9 +1,11 @@
 package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
+import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
+import com.panasiuk.pidkati.service.bookslot.i18n.WorkspaceTranslateAllService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,7 @@ public class BookslotAdminWorkspaceService {
     private final BookslotWorkspaceRepository workspaceRepository;
     private final BookslotWorkspaceGuard workspaceGuard;
     private final OwnerCopyTranslationService ownerCopyTranslationService;
+    private final WorkspaceTranslateAllService workspaceTranslateAllService;
 
     public WorkspaceAdminDto get(String workspaceId) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
@@ -28,7 +31,8 @@ public class BookslotAdminWorkspaceService {
     public WorkspaceAdminDto patch(String workspaceId, WorkspaceAdminDto patch) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
         BookslotWorkspace w = load(workspaceId);
-        ownerCopyTranslationService.applyWorkspace(w, patch);
+        OwnerCopyTranslationService.CopyPersistResult copy =
+                ownerCopyTranslationService.persistWorkspaceSource(w, patch);
         if (patch.getCity() != null) {
             w.setCity(patch.getCity().trim());
         }
@@ -63,6 +67,9 @@ public class BookslotAdminWorkspaceService {
         if (patch.getXHandle() != null) {
             w.setXHandle(patch.getXHandle().trim());
         }
+        if (patch.getWhatsappHandle() != null) {
+            w.setWhatsappHandle(patch.getWhatsappHandle().trim());
+        }
         if (patch.getLogoAssetPath() != null) {
             w.setLogoAssetPath(patch.getLogoAssetPath());
         }
@@ -74,6 +81,12 @@ public class BookslotAdminWorkspaceService {
         if (patch.getAccentColorHex() != null) {
             w.setAccentColorHex(patch.getAccentColorHex());
         }
+        if (patch.getHeroKickerEnabled() != null) {
+            w.setHeroKickerEnabled(patch.getHeroKickerEnabled());
+        }
+        if (patch.getHeroHintEnabled() != null) {
+            w.setHeroHintEnabled(patch.getHeroHintEnabled());
+        }
         if (patch.getHeroTextMode() != null) {
             w.setHeroTextMode(BookslotHeroTextStyle.sanitizeMode(patch.getHeroTextMode()));
         }
@@ -83,6 +96,12 @@ public class BookslotAdminWorkspaceService {
         if (patch.getHeroTextColor() != null) {
             String mode = patch.getHeroTextMode() != null ? patch.getHeroTextMode() : w.getHeroTextMode();
             w.setHeroTextColor(BookslotHeroTextStyle.sanitizeColor(patch.getHeroTextColor(), mode));
+        }
+        if (patch.getHeroCopyX() != null) {
+            w.setHeroCopyX(BookslotHeroTextStyle.sanitizeCopyPercent(patch.getHeroCopyX(), BookslotHeroTextStyle.DEFAULT_COPY_X));
+        }
+        if (patch.getHeroCopyY() != null) {
+            w.setHeroCopyY(BookslotHeroTextStyle.sanitizeCopyPercent(patch.getHeroCopyY(), BookslotHeroTextStyle.DEFAULT_COPY_Y));
         }
         if (patch.getIanaTimeZone() != null) {
             w.setIanaTimeZone(patch.getIanaTimeZone());
@@ -100,7 +119,15 @@ public class BookslotAdminWorkspaceService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
             }
         }
-        return WorkspaceAdminDto.fromEntity(workspaceRepository.save(w));
+        WorkspaceAdminDto saved = WorkspaceAdminDto.fromEntity(workspaceRepository.save(w));
+        if (copy.policyRequired()) {
+            throw new TranslationPolicyRequiredException();
+        }
+        if (copy.needsTranslation()) {
+            workspaceTranslateAllService.enqueueProfile(workspaceId);
+            saved.setTranslationQueued(true);
+        }
+        return saved;
     }
 
     public WorkspaceAdminDto setLogoAsset(String workspaceId, String path) {

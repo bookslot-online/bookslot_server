@@ -6,7 +6,6 @@ import java.util.Set;
 public final class BookslotHeroTextStyle {
 
     public static final String MODE_NOTHING = "nothing";
-    public static final String MODE_AUTO = "auto";
     public static final String MODE_GLASS = "glass";
     public static final String MODE_PLAQUE = "plaque";
     public static final String SIZE_S = "s";
@@ -14,23 +13,25 @@ public final class BookslotHeroTextStyle {
     public static final String SIZE_L = "l";
     public static final String COLOR_LIGHT = "#fffdf9";
     public static final String COLOR_DARK = "#1a1410";
+    public static final double DEFAULT_COPY_X = 8.0;
+    public static final double DEFAULT_COPY_Y = 82.0;
 
-    private static final Set<String> MODES = Set.of(MODE_NOTHING, MODE_AUTO, MODE_GLASS, MODE_PLAQUE);
+    private static final Set<String> MODES = Set.of(MODE_NOTHING, MODE_GLASS, MODE_PLAQUE);
     private static final Set<String> SIZES = Set.of(SIZE_S, SIZE_M, SIZE_L);
-    private static final Set<String> LEGACY_AUTO = Set.of("light", "dark");
+    private static final Set<String> LEGACY_GLASS = Set.of("auto", "light", "dark");
 
     private BookslotHeroTextStyle() {
     }
 
     public static String sanitizeMode(String raw) {
         if (raw == null) {
-            return MODE_AUTO;
+            return MODE_GLASS;
         }
         String value = raw.trim().toLowerCase(Locale.ROOT);
-        if (LEGACY_AUTO.contains(value)) {
-            return MODE_AUTO;
+        if (LEGACY_GLASS.contains(value)) {
+            return MODE_GLASS;
         }
-        return MODES.contains(value) ? value : MODE_AUTO;
+        return MODES.contains(value) ? value : MODE_GLASS;
     }
 
     public static String sanitizeSize(String raw) {
@@ -66,5 +67,12 @@ public final class BookslotHeroTextStyle {
             return "#" + value.substring(0, 6);
         }
         return defaultColor(mode);
+    }
+
+    public static double sanitizeCopyPercent(Double raw, double fallback) {
+        if (raw == null || raw.isNaN() || raw.isInfinite()) {
+            return fallback;
+        }
+        return Math.min(100.0, Math.max(0.0, raw));
     }
 }
