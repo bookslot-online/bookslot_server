@@ -7,4 +7,8 @@ import java.util.Optional;
 
 public interface BookslotSubscriptionRepository extends MongoRepository<BookslotSubscription, String> {
     Optional<BookslotSubscription> findByWorkspaceId(String workspaceId);
+
+    Optional<BookslotSubscription> findByStripeSubscriptionId(String stripeSubscriptionId);
+
+    Optional<BookslotSubscription> findByStripeCustomerId(String stripeCustomerId);
 }

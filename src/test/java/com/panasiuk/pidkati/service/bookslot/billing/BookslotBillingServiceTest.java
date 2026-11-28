@@ -4,6 +4,7 @@ import com.panasiuk.pidkati.config.bookslot.BookslotBillingProperties;
 import com.panasiuk.pidkati.dto.bookslot.BookslotBillingDto;
 import com.panasiuk.pidkati.model.bookslot.BookslotSubscription;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotSubscriptionRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -23,6 +26,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
@@ -39,6 +43,8 @@ class BookslotBillingServiceTest {
     private BookslotSubscriptionRepository subscriptionRepository;
     @Mock
     private BookslotWorkspaceRepository workspaceRepository;
+    @Mock
+    private BookslotBillingCheckoutPort checkoutPort;
 
     private final Map<String, BookslotSubscription> store = new HashMap<>();
     private BookslotBillingService service;
@@ -49,7 +55,8 @@ class BookslotBillingServiceTest {
         properties.setTrialDays(14);
         properties.setPastDueGraceDays(7);
         Clock clock = Clock.fixed(T0, ZoneOffset.UTC);
-        service = new BookslotBillingService(subscriptionRepository, workspaceRepository, properties, clock);
+        service = new BookslotBillingService(
+                subscriptionRepository, workspaceRepository, properties, clock, checkoutPort);
         lenient().when(subscriptionRepository.findByWorkspaceId(any())).thenAnswer(invocation ->
                 Optional.ofNullable(store.get(invocation.getArgument(0))));
         lenient().when(subscriptionRepository.save(any(BookslotSubscription.class))).thenAnswer(invocation -> {
@@ -151,5 +158,163 @@ class BookslotBillingServiceTest {
         assertFalse(dto.isBookingsEnabled());
         assertEquals(BookslotBillingStatus.TRIAL, store.get("ws_marianails").getStatus());
         verify(subscriptionRepository, never()).save(any());
+    }
+
+    @Test
+    void applyFromStripe_trialToActive_storesActiveAndEnablesBookings() {
+        stubPublishedWorkspace("ws_marianails", "marianails");
+        store.put("ws_marianails", new BookslotSubscription()
+                .setWorkspaceId("ws_marianails")
+                .setStatus(BookslotBillingStatus.TRIAL)
+                .setTrialEndsAt(T0.plus(Duration.ofDays(14))));
+
+        BookslotBillingDto dto = service.applyFromStripe(
+                "ws_marianails",
+                BookslotBillingStatus.ACTIVE,
+                T0.plus(Duration.ofDays(30)),
+                false,
+                "cus_1",
+                "sub_1");
+
+        assertEquals(BookslotBillingStatus.ACTIVE, dto.getStatus());
+        assertEquals(BookslotBillingStatus.ACTIVE, dto.getStoredStatus());
+        assertTrue(dto.isBookingsEnabled());
+        BookslotSubscription saved = store.get("ws_marianails");
+        assertEquals(BookslotBillingStatus.ACTIVE, saved.getStatus());
+        assertEquals("cus_1", saved.getStripeCustomerId());
+        assertEquals("sub_1", saved.getStripeSubscriptionId());
+    }
+
+    @Test
+    void applyFromStripe_activePaymentFailed_setsPastDueWithBookingsAtT0() {
+        stubPublishedWorkspace("ws_marianails", "marianails");
+        store.put("ws_marianails", new BookslotSubscription()
+                .setWorkspaceId("ws_marianails")
+                .setStatus(BookslotBillingStatus.ACTIVE)
+                .setStripeCustomerId("cus_1")
+                .setStripeSubscriptionId("sub_1"));
+
+        BookslotBillingDto dto = service.applyFromStripe(
+                "ws_marianails",
+                BookslotBillingStatus.PAST_DUE,
+                null,
+                false,
+                "cus_1",
+                "sub_1");
+
+        assertEquals(BookslotBillingStatus.PAST_DUE, dto.getStatus());
+        assertTrue(dto.isBookingsEnabled());
+        assertEquals(T0, store.get("ws_marianails").getPastDueSince());
+        assertEquals(BookslotBillingStatus.PAST_DUE, store.get("ws_marianails").getStatus());
+    }
+
+    @Test
+    void applyFromStripe_pastDueDeleted_cancelsAndDisablesBookings() {
+        stubPublishedWorkspace("ws_marianails", "marianails");
+        store.put("ws_marianails", new BookslotSubscription()
+                .setWorkspaceId("ws_marianails")
+                .setStatus(BookslotBillingStatus.PAST_DUE)
+                .setPastDueSince(T0)
+                .setStripeCustomerId("cus_1")
+                .setStripeSubscriptionId("sub_1"));
+
+        BookslotBillingDto dto = service.applyFromStripe(
+                "ws_marianails",
+                BookslotBillingStatus.CANCELED,
+                null,
+                true,
+                "cus_1",
+                "sub_1");
+
+        assertEquals(BookslotBillingStatus.CANCELED, dto.getStatus());
+        assertFalse(dto.isBookingsEnabled());
+        assertEquals(BookslotBillingStatus.CANCELED, store.get("ws_marianails").getStatus());
+        assertTrue(store.get("ws_marianails").isCancelAtPeriodEnd());
+    }
+
+    @Test
+    void createCheckout_blankPriceId_returns503WithoutCallingPort() {
+        stubPublishedWorkspace("ws_marianails", "marianails");
+        store.put("ws_marianails", new BookslotSubscription()
+                .setWorkspaceId("ws_marianails")
+                .setStatus(BookslotBillingStatus.TRIAL)
+                .setTrialEndsAt(T0.plus(Duration.ofDays(14))));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.createCheckout(
+                        owner("ws_marianails"),
+                        "http://localhost:3000/admin/billing?checkout=success",
+                        "http://localhost:3000/admin/billing?checkout=cancel"));
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex.getStatusCode());
+        assertEquals("checkout_not_configured", ex.getReason());
+        verify(checkoutPort, never()).createSubscriptionCheckout(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void createCheckout_compedWorkspace_returns409WithoutCallingPort() {
+        stubPublishedWorkspace("ws_velvetnails", "velvetnails");
+        store.put("ws_velvetnails", new BookslotSubscription()
+                .setWorkspaceId("ws_velvetnails")
+                .setStatus(BookslotBillingStatus.COMPED));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.createCheckout(
+                        owner("ws_velvetnails"),
+                        "http://localhost:3000/admin/billing?checkout=success",
+                        "http://localhost:3000/admin/billing?checkout=cancel"));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("comped_workspace", ex.getReason());
+        verify(checkoutPort, never()).createSubscriptionCheckout(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void createPortal_missingCustomer_returns409WithoutCallingPort() {
+        stubPublishedWorkspace("ws_marianails", "marianails");
+        store.put("ws_marianails", new BookslotSubscription()
+                .setWorkspaceId("ws_marianails")
+                .setStatus(BookslotBillingStatus.TRIAL));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.createPortal(owner("ws_marianails"), "http://localhost:3000/admin/billing"));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("customer_missing", ex.getReason());
+        verify(checkoutPort, never()).createPortal(any(), any());
+    }
+
+    @Test
+    void createCheckout_rejectsDisallowedReturnUrl() {
+        stubPublishedWorkspace("ws_marianails", "marianails");
+        store.put("ws_marianails", new BookslotSubscription()
+                .setWorkspaceId("ws_marianails")
+                .setStatus(BookslotBillingStatus.TRIAL));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.createCheckout(
+                        owner("ws_marianails"),
+                        "https://evil.example/ok",
+                        "http://localhost:3000/admin/billing?checkout=cancel"));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("return_url_invalid", ex.getReason());
+        verify(checkoutPort, never()).createSubscriptionCheckout(any(), any(), any(), any(), any(), any());
+    }
+
+    private void stubPublishedWorkspace(String id, String hostLabel) {
+        when(workspaceRepository.findById(id)).thenReturn(Optional.of(
+                new BookslotWorkspace()
+                        .setId(id)
+                        .setHostLabel(hostLabel)
+                        .setPublished(true)
+                        .setDefaultCurrency("CZK")));
+    }
+
+    private static User owner(String workspaceId) {
+        return new User()
+                .setLogin("owner")
+                .setEmail("owner@example.com")
+                .setParameters(Map.of("workspaceId", workspaceId));
     }
 }

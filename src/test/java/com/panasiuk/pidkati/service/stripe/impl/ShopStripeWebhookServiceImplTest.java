@@ -1,6 +1,7 @@
 package com.panasiuk.pidkati.service.stripe.impl;
 
 import com.panasiuk.pidkati.config.StripeConfig;
+import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingWebhookHandler;
 import com.panasiuk.pidkati.service.shop.BookingService;
 import com.panasiuk.pidkati.service.shop.ShopOrderService;
 import com.panasiuk.pidkati.service.stripe.StripeEventIdempotencyService;
@@ -18,7 +19,7 @@ import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -30,6 +31,7 @@ class ShopStripeWebhookServiceImplTest {
     @Mock private ShopOrderService shopOrderService;
     @Mock private BookingService bookingService;
     @Mock private StripeEventIdempotencyService eventIdempotencyService;
+    @Mock private BookslotBillingWebhookHandler billingWebhookHandler;
     @Mock private Event event;
     @Mock private EventDataObjectDeserializer deserializer;
     @Mock private Session session;
@@ -39,7 +41,9 @@ class ShopStripeWebhookServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        webhookService = new ShopStripeWebhookServiceImpl(stripeConfig, shopOrderService, bookingService, eventIdempotencyService);
+        webhookService = new ShopStripeWebhookServiceImpl(
+                stripeConfig, shopOrderService, bookingService, eventIdempotencyService, billingWebhookHandler);
+        lenient().when(billingWebhookHandler.handles(any())).thenReturn(false);
     }
 
     @Test
@@ -104,6 +108,19 @@ class ShopStripeWebhookServiceImplTest {
         webhookService.handleEvent(event);
 
         verify(bookingService).markExpired("b-2");
+    }
+
+    @Test
+    void billingHandlerClaim_doesNotRunShopSwitch() {
+        when(event.getId()).thenReturn("evt_1");
+        when(event.getType()).thenReturn("checkout.session.completed");
+        when(eventIdempotencyService.tryAcquire("evt_1", "checkout.session.completed")).thenReturn(true);
+        when(billingWebhookHandler.handles(event)).thenReturn(true);
+
+        webhookService.handleEvent(event);
+
+        verify(billingWebhookHandler).handle(event);
+        verify(bookingService, never()).markPaid(any(), any(), any());
     }
 
     @Test

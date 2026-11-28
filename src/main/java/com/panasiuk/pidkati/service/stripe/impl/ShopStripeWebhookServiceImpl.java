@@ -1,6 +1,7 @@
 package com.panasiuk.pidkati.service.stripe.impl;
 
 import com.panasiuk.pidkati.config.StripeConfig;
+import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingWebhookHandler;
 import com.panasiuk.pidkati.service.shop.BookingService;
 import com.panasiuk.pidkati.service.shop.ShopOrderService;
 import com.panasiuk.pidkati.service.stripe.StripeEventIdempotencyService;
@@ -29,11 +30,16 @@ public class ShopStripeWebhookServiceImpl implements StripeWebhookService {
     private final ShopOrderService shopOrderService;
     private final BookingService bookingService;
     private final StripeEventIdempotencyService eventIdempotencyService;
+    private final BookslotBillingWebhookHandler bookslotBillingWebhookHandler;
 
     @Override
     public void handleEvent(Event event) {
         log.info("Handling Stripe webhook event: {} (id: {})", event.getType(), event.getId());
         if (!eventIdempotencyService.tryAcquire(event.getId(), event.getType())) {
+            return;
+        }
+        if (bookslotBillingWebhookHandler.handles(event)) {
+            bookslotBillingWebhookHandler.handle(event);
             return;
         }
         switch (event.getType()) {

@@ -4,17 +4,21 @@ import com.panasiuk.pidkati.config.bookslot.BookslotBillingProperties;
 import com.panasiuk.pidkati.dto.bookslot.BookslotBillingDto;
 import com.panasiuk.pidkati.model.bookslot.BookslotSubscription;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotSubscriptionRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.BookslotCurrency;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -28,13 +32,23 @@ public class BookslotBillingService {
     private final BookslotWorkspaceRepository workspaceRepository;
     private final BookslotBillingProperties properties;
     private final Clock clock;
+    private final BookslotBillingCheckoutPort checkoutPort;
 
     @Autowired
     public BookslotBillingService(
             BookslotSubscriptionRepository subscriptionRepository,
             BookslotWorkspaceRepository workspaceRepository,
+            BookslotBillingProperties properties,
+            ObjectProvider<BookslotBillingCheckoutPort> checkoutPort) {
+        this(subscriptionRepository, workspaceRepository, properties, Clock.systemUTC(),
+                checkoutPort == null ? null : checkoutPort.getIfAvailable());
+    }
+
+    public BookslotBillingService(
+            BookslotSubscriptionRepository subscriptionRepository,
+            BookslotWorkspaceRepository workspaceRepository,
             BookslotBillingProperties properties) {
-        this(subscriptionRepository, workspaceRepository, properties, Clock.systemUTC());
+        this(subscriptionRepository, workspaceRepository, properties, Clock.systemUTC(), null);
     }
 
     public BookslotBillingService(
@@ -42,15 +56,24 @@ public class BookslotBillingService {
             BookslotWorkspaceRepository workspaceRepository,
             BookslotBillingProperties properties,
             Clock clock) {
+        this(subscriptionRepository, workspaceRepository, properties, clock, null);
+    }
+
+    public BookslotBillingService(
+            BookslotSubscriptionRepository subscriptionRepository,
+            BookslotWorkspaceRepository workspaceRepository,
+            BookslotBillingProperties properties,
+            Clock clock,
+            BookslotBillingCheckoutPort checkoutPort) {
         this.subscriptionRepository = subscriptionRepository;
         this.workspaceRepository = workspaceRepository;
         this.properties = properties;
         this.clock = clock;
+        this.checkoutPort = checkoutPort;
     }
 
     public BookslotBillingDto getOrCreateForWorkspace(String workspaceId) {
-        BookslotWorkspace workspace = workspaceRepository.findById(workspaceId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+        BookslotWorkspace workspace = requireWorkspace(workspaceId);
         BookslotSubscription subscription = subscriptionRepository.findByWorkspaceId(workspaceId).orElse(null);
         if (subscription == null) {
             if (!workspace.isPublished()) {
@@ -83,6 +106,172 @@ public class BookslotBillingService {
             return true;
         }
         return COMPED_HOST_VELVET.equals(hostLabel) || COMPED_HOST_OKSANA.equals(hostLabel);
+    }
+
+    public String getPriceIdForWorkspace(BookslotWorkspace workspace) {
+        String currency = BookslotCurrency.sanitizeOrDefault(workspace == null ? null : workspace.getDefaultCurrency());
+        return priceIdFor(currency);
+    }
+
+    public String createCheckout(User user, String successUrl, String cancelUrl) {
+        BookslotWorkspace workspace = requireWorkspace(workspaceIdFromUser(user));
+        if (isCompedWorkspace(workspace.getId(), workspace.getHostLabel())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "comped_workspace");
+        }
+        BookslotSubscription subscription = subscriptionRepository.findByWorkspaceId(workspace.getId()).orElse(null);
+        if (subscription != null && subscription.getStatus() == BookslotBillingStatus.COMPED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "comped_workspace");
+        }
+        requireAllowedReturnUrl(successUrl);
+        requireAllowedReturnUrl(cancelUrl);
+        String priceId = getPriceIdForWorkspace(workspace);
+        if (priceId == null || priceId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "checkout_not_configured");
+        }
+        BookslotBillingCheckoutPort.CheckoutSession session = checkoutPort.createSubscriptionCheckout(
+                workspace.getId(),
+                customerEmail(user),
+                priceId,
+                successUrl,
+                cancelUrl,
+                subscription == null ? null : subscription.getStripeCustomerId());
+        return session == null ? null : session.sessionUrl();
+    }
+
+    public String createPortal(User user, String returnUrl) {
+        BookslotWorkspace workspace = requireWorkspace(workspaceIdFromUser(user));
+        requireAllowedReturnUrl(returnUrl);
+        BookslotSubscription subscription = subscriptionRepository.findByWorkspaceId(workspace.getId()).orElse(null);
+        String customerId = subscription == null ? null : subscription.getStripeCustomerId();
+        if (customerId == null || customerId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "customer_missing");
+        }
+        return checkoutPort.createPortal(customerId, returnUrl);
+    }
+
+    public BookslotBillingDto applyFromStripe(
+            String workspaceId,
+            BookslotBillingStatus status,
+            Instant currentPeriodEnd,
+            boolean cancelAtPeriodEnd,
+            String stripeCustomerId,
+            String stripeSubscriptionId) {
+        String resolvedWorkspaceId = resolveWorkspaceId(workspaceId, stripeSubscriptionId, stripeCustomerId);
+        if (resolvedWorkspaceId == null) {
+            return null;
+        }
+        BookslotWorkspace workspace = workspaceRepository.findById(resolvedWorkspaceId).orElse(null);
+        if (workspace == null) {
+            return null;
+        }
+        BookslotSubscription subscription = subscriptionRepository.findByWorkspaceId(resolvedWorkspaceId)
+                .orElseGet(() -> new BookslotSubscription().setWorkspaceId(resolvedWorkspaceId));
+        if (subscription.getStatus() == BookslotBillingStatus.COMPED
+                || isCompedWorkspace(workspace.getId(), workspace.getHostLabel())) {
+            return toDto(workspace, subscription);
+        }
+        if (status != null) {
+            subscription.setStatus(status);
+            Instant now = Instant.now(clock);
+            if (status == BookslotBillingStatus.PAST_DUE && subscription.getPastDueSince() == null) {
+                subscription.setPastDueSince(now);
+            }
+            if (status == BookslotBillingStatus.ACTIVE) {
+                subscription.setPastDueSince(null);
+            }
+        }
+        if (currentPeriodEnd != null) {
+            subscription.setCurrentPeriodEnd(currentPeriodEnd);
+        }
+        subscription.setCancelAtPeriodEnd(cancelAtPeriodEnd);
+        if (stripeCustomerId != null && !stripeCustomerId.isBlank()) {
+            subscription.setStripeCustomerId(stripeCustomerId);
+        }
+        if (stripeSubscriptionId != null && !stripeSubscriptionId.isBlank()) {
+            subscription.setStripeSubscriptionId(stripeSubscriptionId);
+        }
+        return toDto(workspace, subscriptionRepository.save(subscription));
+    }
+
+    public String resolveWorkspaceId(String workspaceId, String stripeSubscriptionId, String stripeCustomerId) {
+        if (workspaceId != null && !workspaceId.isBlank()) {
+            return workspaceId;
+        }
+        if (stripeSubscriptionId != null && !stripeSubscriptionId.isBlank()) {
+            String found = subscriptionRepository.findByStripeSubscriptionId(stripeSubscriptionId)
+                    .map(BookslotSubscription::getWorkspaceId)
+                    .orElse(null);
+            if (found != null) {
+                return found;
+            }
+        }
+        if (stripeCustomerId != null && !stripeCustomerId.isBlank()) {
+            return subscriptionRepository.findByStripeCustomerId(stripeCustomerId)
+                    .map(BookslotSubscription::getWorkspaceId)
+                    .orElse(null);
+        }
+        return null;
+    }
+
+    private BookslotWorkspace requireWorkspace(String workspaceId) {
+        if (workspaceId == null || workspaceId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found");
+        }
+        return workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+    }
+
+    private String workspaceIdFromUser(User user) {
+        if (user == null || user.getParameters() == null) {
+            return null;
+        }
+        Object v = user.getParameters().get("workspaceId");
+        if (v == null) {
+            v = user.getParameters().get("bookslotWorkspaceId");
+        }
+        return v == null ? null : String.valueOf(v).trim();
+    }
+
+    private static String customerEmail(User user) {
+        if (user == null) {
+            return null;
+        }
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            return user.getEmail().trim();
+        }
+        return user.getLogin();
+    }
+
+    private static void requireAllowedReturnUrl(String raw) {
+        if (!isAllowedReturnUrl(raw)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "return_url_invalid");
+        }
+    }
+
+    static boolean isAllowedReturnUrl(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return false;
+        }
+        URI uri;
+        try {
+            uri = URI.create(raw.trim());
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (scheme == null || host == null) {
+            return false;
+        }
+        host = host.toLowerCase(Locale.ROOT);
+        if ("http".equalsIgnoreCase(scheme)) {
+            return "localhost".equals(host) || "127.0.0.1".equals(host) || host.endsWith(".localhost");
+        }
+        if ("https".equalsIgnoreCase(scheme)) {
+            return "bookslot.online".equals(host)
+                    || (host.endsWith(".bookslot.online") && host.length() > ".bookslot.online".length());
+        }
+        return false;
     }
 
     private BookslotSubscription insertForPublished(BookslotWorkspace workspace) {
