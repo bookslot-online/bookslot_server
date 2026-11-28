@@ -13,6 +13,7 @@ import com.panasiuk.pidkati.model.bookslot.ReservationTreatmentSnapshot;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
 import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -38,6 +39,7 @@ public class BookslotReservationService {
     private final BookslotPatronService patronService;
     private final BookslotReservationPolicy reservationPolicy;
     private final PhoneNumberNormalizer phoneNumberNormalizer;
+    private final BookslotBillingService billingService;
 
     public ReservationPublicDto requestReservation(CreateReservationRequestDto request) {
         if (request.getWorkspaceId() == null || request.getWorkspaceId().isBlank()) {
@@ -60,6 +62,9 @@ public class BookslotReservationService {
         BookslotWorkspace workspace = workspaceRepository.findById(request.getWorkspaceId())
                 .filter(w -> w.isPublished())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+        if (!billingService.bookingsEnabled(workspace.getId())) {
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "subscription_required");
+        }
 
         BookslotTreatment treatment = treatmentRepository.findById(request.getTreatmentId())
                 .filter(t -> t.isPublished() && request.getWorkspaceId().equals(t.getWorkspaceId()))

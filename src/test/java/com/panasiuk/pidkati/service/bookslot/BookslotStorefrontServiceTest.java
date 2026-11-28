@@ -6,9 +6,10 @@ import com.panasiuk.pidkati.repository.bookslot.BookslotPortfolioAssetRepository
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceSettingsRepository;
+import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -19,7 +20,10 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,9 +37,21 @@ class BookslotStorefrontServiceTest {
     private BookslotPortfolioAssetRepository portfolioRepository;
     @Mock
     private BookslotWorkspaceSettingsRepository settingsRepository;
+    @Mock
+    private BookslotBillingService billingService;
 
-    @InjectMocks
     private BookslotStorefrontService service;
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(billingService.bookingsEnabled(any())).thenReturn(true);
+        service = new BookslotStorefrontService(
+                workspaceRepository,
+                treatmentRepository,
+                portfolioRepository,
+                settingsRepository,
+                billingService);
+    }
 
     @Test
     void workspaceByHost_returnsDtoWhenPublished() {
@@ -55,6 +71,20 @@ class BookslotStorefrontServiceTest {
         assertEquals("Fiktivní 1", dto.getAddressLine());
         assertEquals(Boolean.TRUE, dto.getHeroKickerEnabled());
         assertEquals(Boolean.TRUE, dto.getHeroHintEnabled());
+        assertEquals(Boolean.TRUE, dto.getBookingsEnabled());
+    }
+
+    @Test
+    void workspaceByHost_setsBookingsEnabledFalseWhenBillingDisabled() {
+        BookslotWorkspace w = new BookslotWorkspace()
+                .setId("ws1")
+                .setHostLabel("velvetnails")
+                .setPublished(true);
+        when(workspaceRepository.findByHostLabelAndPublishedTrue("velvetnails")).thenReturn(Optional.of(w));
+        when(billingService.bookingsEnabled("ws1")).thenReturn(false);
+
+        var dto = service.workspaceByHost("velvetnails");
+        assertFalse(dto.getBookingsEnabled());
     }
 
     @Test

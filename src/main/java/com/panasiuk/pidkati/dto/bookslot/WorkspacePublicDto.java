@@ -55,6 +55,7 @@ public class WorkspacePublicDto {
     private String ianaTimeZone;
     private List<WeeklyHourBlock> weeklyHours;
     private String defaultCurrency;
+    private Boolean bookingsEnabled;
 
     public static WorkspacePublicDto fromEntity(BookslotWorkspace w) {
         return new WorkspacePublicDto()

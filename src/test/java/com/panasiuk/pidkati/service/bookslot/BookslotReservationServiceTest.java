@@ -11,13 +11,15 @@ import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
 import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
@@ -26,6 +28,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -46,9 +49,24 @@ class BookslotReservationServiceTest {
     private BookslotReservationPolicy reservationPolicy;
     @Mock
     private PhoneNumberNormalizer phoneNumberNormalizer;
+    @Mock
+    private BookslotBillingService billingService;
 
-    @InjectMocks
     private BookslotReservationService service;
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(billingService.bookingsEnabled(any())).thenReturn(true);
+        service = new BookslotReservationService(
+                reservationRepository,
+                treatmentRepository,
+                workspaceRepository,
+                workspaceGuard,
+                patronService,
+                reservationPolicy,
+                phoneNumberNormalizer,
+                billingService);
+    }
 
     @Test
     void requestReservation_persistsPendingReservation() {
@@ -112,6 +130,27 @@ class BookslotReservationServiceTest {
                 .setStartsAt("2026-12-01T10:00:00Z");
 
         assertThrows(ResponseStatusException.class, () -> service.requestReservation(req));
+    }
+
+    @Test
+    void requestReservation_rejectsWhenBookingsDisabled() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
+        when(billingService.bookingsEnabled("ws_oksananails")).thenReturn(false);
+        when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
+
+        var req = new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setGuestGivenName("Anna")
+                .setGuestFamilyName("Nová")
+                .setGuestPhone("+420111222333")
+                .setVisitorLocale("cs");
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(req));
+        assertEquals(HttpStatus.PAYMENT_REQUIRED, ex.getStatusCode());
+        assertEquals("subscription_required", ex.getReason());
     }
 
     @Test

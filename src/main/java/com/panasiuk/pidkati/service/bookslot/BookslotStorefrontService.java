@@ -9,6 +9,7 @@ import com.panasiuk.pidkati.repository.bookslot.BookslotPortfolioAssetRepository
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceSettingsRepository;
+import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,10 +25,11 @@ public class BookslotStorefrontService {
     private final BookslotTreatmentRepository treatmentRepository;
     private final BookslotPortfolioAssetRepository portfolioRepository;
     private final BookslotWorkspaceSettingsRepository settingsRepository;
+    private final BookslotBillingService billingService;
 
     public WorkspacePublicDto workspaceByHost(String hostLabel) {
         return workspaceRepository.findByHostLabelAndPublishedTrue(hostLabel)
-                .map(WorkspacePublicDto::fromEntity)
+                .map(this::toPublicDto)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
     }
 
@@ -49,7 +51,7 @@ public class BookslotStorefrontService {
                 .orElse(14);
 
         return new StorefrontPublicDto()
-                .setWorkspace(WorkspacePublicDto.fromEntity(workspace))
+                .setWorkspace(toPublicDto(workspace))
                 .setTreatments(treatments)
                 .setPortfolio(portfolio)
                 .setBookingLeadDays(bookingLeadDays);
@@ -60,6 +62,11 @@ public class BookslotStorefrontService {
                 .filter(BookslotWorkspace::isPublished)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
         return mapTreatments(workspace);
+    }
+
+    private WorkspacePublicDto toPublicDto(BookslotWorkspace workspace) {
+        return WorkspacePublicDto.fromEntity(workspace)
+                .setBookingsEnabled(billingService.bookingsEnabled(workspace.getId()));
     }
 
     private List<TreatmentPublicDto> mapTreatments(BookslotWorkspace workspace) {
