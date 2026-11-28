@@ -3,5 +3,28 @@ target/
 .tools/
 .DS_Store
 *.class
-src/main/resources/application-dev.yml
 data/
+
+# --- Local development & secrets (never commit) ---
+# Spring dev/local overrides (see application.yml: optional:application-dev.yml)
+**/application-dev.yml
+**/application-dev.yaml
+**/application-dev.properties
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+**/application-*.local.yml
+**/application-*.local.yaml
+**/application-*.local.properties
+
+# Environment variable files
+.env
+.env.*
+!.env.example
+
+# Ad-hoc local secret/config dirs
+secrets/
+config/local/
+
+# Stripe CLI / other tooling that may store session data
+.stripe/
