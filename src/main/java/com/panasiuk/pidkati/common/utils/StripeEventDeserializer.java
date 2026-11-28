@@ -196,25 +196,7 @@ public class StripeEventDeserializer {
      * @return the session ID if found, null otherwise
      */
     private String extractSessionId(Event event) {
-        if (event.getData() == null) {
-            return null;
-        }
-
-        try {
-            Object dataObj = event.getDataObjectDeserializer().getObject().orElse(null);
-            if (dataObj == null) {
-                return null;
-            }
-            String dataStr = dataObj.toString();
-            Matcher matcher = SESSION_ID_PATTERN.matcher(dataStr);
-            if (matcher.find()) {
-                return matcher.group(1);
-            }
-        } catch (Exception e) {
-            log.debug("Could not extract session ID from event data", e);
-        }
-
-        return null;
+        return extractId(event, SESSION_ID_PATTERN);
     }
 
     /**
@@ -224,25 +206,7 @@ public class StripeEventDeserializer {
      * @return the subscription ID if found, null otherwise
      */
     private String extractSubscriptionId(Event event) {
-        if (event.getData() == null) {
-            return null;
-        }
-
-        try {
-            Object dataObj = event.getDataObjectDeserializer().getObject().orElse(null);
-            if (dataObj == null) {
-                return null;
-            }
-            String dataStr = dataObj.toString();
-            Matcher matcher = SUBSCRIPTION_ID_PATTERN.matcher(dataStr);
-            if (matcher.find()) {
-                return matcher.group(1);
-            }
-        } catch (Exception e) {
-            log.debug("Could not extract subscription ID from event data", e);
-        }
-
-        return null;
+        return extractId(event, SUBSCRIPTION_ID_PATTERN);
     }
 
     /**
@@ -252,25 +216,15 @@ public class StripeEventDeserializer {
      * @return the invoice ID if found, null otherwise
      */
     private String extractInvoiceId(Event event) {
-        if (event.getData() == null) {
+        return extractId(event, INVOICE_ID_PATTERN);
+    }
+
+    private String extractId(Event event, Pattern pattern) {
+        if (event.getData() == null || event.getData().getObject() == null) {
             return null;
         }
-
-        try {
-            Object dataObj = event.getDataObjectDeserializer().getObject().orElse(null);
-            if (dataObj == null) {
-                return null;
-            }
-            String dataStr = dataObj.toString();
-            Matcher matcher = INVOICE_ID_PATTERN.matcher(dataStr);
-            if (matcher.find()) {
-                return matcher.group(1);
-            }
-        } catch (Exception e) {
-            log.debug("Could not extract invoice ID from event data", e);
-        }
-
-        return null;
+        Matcher matcher = pattern.matcher(event.getData().getObject().toString());
+        return matcher.find() ? matcher.group(1) : null;
     }
 }
 

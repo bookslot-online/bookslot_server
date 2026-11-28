@@ -1,5 +1,6 @@
 package com.panasiuk.pidkati.service.bookslot.billing;
 
+import com.panasiuk.pidkati.common.utils.StripeEventDeserializer;
 import com.stripe.model.Event;
 import com.stripe.model.Invoice;
 import com.stripe.model.Subscription;
@@ -19,6 +20,7 @@ import java.util.Map;
 public class BookslotBillingWebhookHandler {
 
     private final BookslotBillingService billingService;
+    private final StripeEventDeserializer eventDeserializer;
 
     public boolean handles(Event event) {
         if (event == null) {
@@ -46,22 +48,18 @@ public class BookslotBillingWebhookHandler {
         if (type == null) {
             return;
         }
-        try {
-            switch (type) {
-                case "checkout.session.completed" -> handleCheckoutCompleted(event);
-                case "customer.subscription.updated" -> handleSubscription(event, false);
-                case "customer.subscription.deleted" -> handleSubscription(event, true);
-                case "invoice.paid" -> handleInvoice(event, BookslotBillingStatus.ACTIVE);
-                case "invoice.payment_failed" -> handleInvoice(event, BookslotBillingStatus.PAST_DUE);
-                default -> log.debug("Ignoring non-billing Stripe event {}", event.getType());
-            }
-        } catch (Exception e) {
-            log.error("Failed to apply Bookslot billing from Stripe event {}", event.getId(), e);
+        switch (type) {
+            case "checkout.session.completed" -> handleCheckoutCompleted(event);
+            case "customer.subscription.updated" -> handleSubscription(event, false);
+            case "customer.subscription.deleted" -> handleSubscription(event, true);
+            case "invoice.paid" -> handleInvoice(event, BookslotBillingStatus.ACTIVE);
+            case "invoice.payment_failed" -> handleInvoice(event, BookslotBillingStatus.PAST_DUE);
+            default -> log.debug("Ignoring non-billing Stripe event {}", event.getType());
         }
     }
 
     private boolean handlesCheckout(Event event) {
-        Session session = deserialize(event, Session.class);
+        Session session = eventDeserializer.deserializeSession(event);
         if (session == null) {
             return false;
         }
@@ -73,25 +71,20 @@ public class BookslotBillingWebhookHandler {
     }
 
     private void handleCheckoutCompleted(Event event) {
-        Session session = deserialize(event, Session.class);
-        if (session == null) {
-            return;
-        }
+        Session session = requireDeserialized(eventDeserializer.deserializeSession(event), "Session", event);
         Map<String, String> metadata = metadata(session.getMetadata());
         billingService.applyFromStripe(
                 metadata.get("workspaceId"),
                 BookslotBillingStatus.ACTIVE,
                 null,
-                false,
+                null,
                 session.getCustomer(),
                 session.getSubscription());
     }
 
     private void handleSubscription(Event event, boolean deleted) {
-        Subscription subscription = deserialize(event, Subscription.class);
-        if (subscription == null) {
-            return;
-        }
+        Subscription subscription = requireDeserialized(
+                eventDeserializer.deserializeSubscription(event), "Subscription", event);
         Map<String, String> metadata = metadata(subscription.getMetadata());
         BookslotBillingStatus status = deleted
                 ? BookslotBillingStatus.CANCELED
@@ -109,22 +102,23 @@ public class BookslotBillingWebhookHandler {
     }
 
     private void handleInvoice(Event event, BookslotBillingStatus status) {
-        Invoice invoice = deserialize(event, Invoice.class);
-        if (invoice == null) {
-            return;
-        }
+        Invoice invoice = requireDeserialized(eventDeserializer.deserializeInvoice(event), "Invoice", event);
         Map<String, String> metadata = metadata(invoice.getMetadata());
         if (metadata.get("workspaceId") == null && invoice.getParent() != null
                 && invoice.getParent().getSubscriptionDetails() != null) {
             metadata = metadata(invoice.getParent().getSubscriptionDetails().getMetadata());
         }
+        String subscriptionId = invoiceSubscriptionId(invoice);
+        if (!isBookslotInvoice(metadata, subscriptionId)) {
+            return;
+        }
         billingService.applyFromStripe(
                 metadata.get("workspaceId"),
                 status,
                 null,
-                false,
+                null,
                 invoice.getCustomer(),
-                invoiceSubscriptionId(invoice));
+                subscriptionId);
     }
 
     static BookslotBillingStatus mapStripeSubscriptionStatus(String stripeStatus) {
@@ -158,19 +152,25 @@ public class BookslotBillingWebhookHandler {
         return invoice.getParent().getSubscriptionDetails().getSubscription();
     }
 
+    private static boolean isBookslotInvoice(Map<String, String> metadata, String subscriptionId) {
+        if (subscriptionId != null && !subscriptionId.isBlank()) {
+            return true;
+        }
+        if (metadata.get("workspaceId") != null && !metadata.get("workspaceId").isBlank()) {
+            return true;
+        }
+        return "bookslot_billing".equals(metadata.get("purpose"));
+    }
+
     private static Map<String, String> metadata(Map<String, String> metadata) {
         return metadata != null ? metadata : Map.of();
     }
 
-    private static <T> T deserialize(Event event, Class<T> type) {
-        try {
-            Object dataObj = event.getDataObjectDeserializer().getObject().orElse(null);
-            if (type.isInstance(dataObj)) {
-                return type.cast(dataObj);
-            }
-        } catch (Exception e) {
-            log.warn("Failed to deserialize {} from Stripe event {}", type.getSimpleName(), event.getId(), e);
+    private static <T> T requireDeserialized(T object, String typeName, Event event) {
+        if (object == null) {
+            throw new IllegalStateException(
+                    "Failed to deserialize " + typeName + " from Stripe event " + event.getId());
         }
-        return null;
+        return object;
     }
 }

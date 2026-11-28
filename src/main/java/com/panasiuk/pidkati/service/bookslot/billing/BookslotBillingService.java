@@ -153,7 +153,7 @@ public class BookslotBillingService {
             String workspaceId,
             BookslotBillingStatus status,
             Instant currentPeriodEnd,
-            boolean cancelAtPeriodEnd,
+            Boolean cancelAtPeriodEnd,
             String stripeCustomerId,
             String stripeSubscriptionId) {
         String resolvedWorkspaceId = resolveWorkspaceId(workspaceId, stripeSubscriptionId, stripeCustomerId);
@@ -183,7 +183,9 @@ public class BookslotBillingService {
         if (currentPeriodEnd != null) {
             subscription.setCurrentPeriodEnd(currentPeriodEnd);
         }
-        subscription.setCancelAtPeriodEnd(cancelAtPeriodEnd);
+        if (cancelAtPeriodEnd != null) {
+            subscription.setCancelAtPeriodEnd(cancelAtPeriodEnd);
+        }
         if (stripeCustomerId != null && !stripeCustomerId.isBlank()) {
             subscription.setStripeCustomerId(stripeCustomerId);
         }

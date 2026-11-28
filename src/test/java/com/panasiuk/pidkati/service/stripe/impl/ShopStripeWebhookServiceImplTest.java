@@ -17,8 +17,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Map;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -114,13 +117,40 @@ class ShopStripeWebhookServiceImplTest {
     void billingHandlerClaim_doesNotRunShopSwitch() {
         when(event.getId()).thenReturn("evt_1");
         when(event.getType()).thenReturn("checkout.session.completed");
-        when(eventIdempotencyService.tryAcquire("evt_1", "checkout.session.completed")).thenReturn(true);
         when(billingWebhookHandler.handles(event)).thenReturn(true);
 
         webhookService.handleEvent(event);
 
-        verify(billingWebhookHandler).handle(event);
+        var order = inOrder(billingWebhookHandler, eventIdempotencyService);
+        order.verify(billingWebhookHandler).handle(event);
+        order.verify(eventIdempotencyService).tryAcquire("evt_1", "checkout.session.completed");
         verify(bookingService, never()).markPaid(any(), any(), any());
+    }
+
+    @Test
+    void billingHandleFailure_doesNotAcquire() {
+        when(event.getId()).thenReturn("evt_1");
+        when(event.getType()).thenReturn("invoice.paid");
+        when(billingWebhookHandler.handles(event)).thenReturn(true);
+        doThrow(new IllegalStateException("deserialize failed")).when(billingWebhookHandler).handle(event);
+
+        assertThrows(IllegalStateException.class, () -> webhookService.handleEvent(event));
+
+        verify(eventIdempotencyService, never()).tryAcquire(any(), any());
+        verify(bookingService, never()).markPaid(any(), any(), any());
+    }
+
+    @Test
+    void billingHandleSuccess_acquiresAfterHandle() {
+        when(event.getId()).thenReturn("evt_1");
+        when(event.getType()).thenReturn("invoice.paid");
+        when(billingWebhookHandler.handles(event)).thenReturn(true);
+
+        webhookService.handleEvent(event);
+
+        var order = inOrder(billingWebhookHandler, eventIdempotencyService);
+        order.verify(billingWebhookHandler).handle(event);
+        order.verify(eventIdempotencyService).tryAcquire("evt_1", "invoice.paid");
     }
 
     @Test

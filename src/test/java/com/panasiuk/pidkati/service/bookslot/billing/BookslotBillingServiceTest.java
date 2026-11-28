@@ -209,6 +209,34 @@ class BookslotBillingServiceTest {
     }
 
     @Test
+    void applyFromStripe_invoicePaid_preservesCancelAtPeriodEnd() {
+        Instant periodEnd = T0.plus(Duration.ofDays(20));
+        stubPublishedWorkspace("ws_marianails", "marianails");
+        store.put("ws_marianails", new BookslotSubscription()
+                .setWorkspaceId("ws_marianails")
+                .setStatus(BookslotBillingStatus.ACTIVE)
+                .setCancelAtPeriodEnd(true)
+                .setCurrentPeriodEnd(periodEnd)
+                .setStripeCustomerId("cus_1")
+                .setStripeSubscriptionId("sub_1"));
+
+        BookslotBillingDto dto = service.applyFromStripe(
+                "ws_marianails",
+                BookslotBillingStatus.ACTIVE,
+                null,
+                null,
+                "cus_1",
+                "sub_1");
+
+        assertEquals(BookslotBillingStatus.ACTIVE, dto.getStatus());
+        assertTrue(dto.isCancelAtPeriodEnd());
+        BookslotSubscription saved = store.get("ws_marianails");
+        assertTrue(saved.isCancelAtPeriodEnd());
+        assertEquals(periodEnd, saved.getCurrentPeriodEnd());
+        assertNull(saved.getPastDueSince());
+    }
+
+    @Test
     void applyFromStripe_pastDueDeleted_cancelsAndDisablesBookings() {
         stubPublishedWorkspace("ws_marianails", "marianails");
         store.put("ws_marianails", new BookslotSubscription()
