@@ -15,6 +15,14 @@ spring:
 bookslot:
   register:
     verification-required: ${BOOKSLOT_REGISTER_VERIFICATION_REQUIRED:false}
+  billing:
+    trial-days: 14
+    past-due-grace-days: 7
+    price-ids:
+      USD: ${BOOKSLOT_STRIPE_PRICE_USD:}
+      EUR: ${BOOKSLOT_STRIPE_PRICE_EUR:}
+      CZK: ${BOOKSLOT_STRIPE_PRICE_CZK:}
+      UAH: ${BOOKSLOT_STRIPE_PRICE_UAH:}
 
 gemini:
   api-key: ${GEMINI_API_KEY:}

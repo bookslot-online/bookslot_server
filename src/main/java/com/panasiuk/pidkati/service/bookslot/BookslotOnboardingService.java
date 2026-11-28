@@ -14,6 +14,7 @@ import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
 import com.panasiuk.pidkati.service.bookslot.i18n.RetranslatePolicy;
 import com.panasiuk.pidkati.service.bookslot.i18n.WorkspaceTranslateAllService;
@@ -49,6 +50,7 @@ public class BookslotOnboardingService {
     private final AuthSessionService authSessionService;
     private final OwnerCopyTranslationService ownerCopyTranslationService;
     private final WorkspaceTranslateAllService workspaceTranslateAllService;
+    private final BookslotBillingService billingService;
 
     public OnboardingWorkspaceResponse create(CreateOnboardingWorkspaceRequest request, HttpServletRequest httpRequest) {
         User user = workspaceGuard.requireCurrentUser();
@@ -161,6 +163,7 @@ public class BookslotOnboardingService {
         }
         workspace.setPublished(true);
         workspaceRepository.save(workspace);
+        billingService.startTrialIfAbsent(workspace);
         for (BookslotTreatment treatment : treatments) {
             treatment.setPublished(true);
             treatmentRepository.save(treatment);

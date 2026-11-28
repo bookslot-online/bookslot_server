@@ -11,6 +11,7 @@ import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslationService;
 import com.panasiuk.pidkati.service.bookslot.i18n.OwnerCopyTranslator;
 import com.panasiuk.pidkati.service.bookslot.i18n.WorkspaceTranslateAllService;
@@ -65,6 +66,8 @@ class BookslotOnboardingServiceTest {
     private OwnerCopyTranslator translator;
     @Mock
     private WorkspaceTranslateAllService workspaceTranslateAllService;
+    @Mock
+    private BookslotBillingService billingService;
 
     private BookslotOnboardingService service;
     private User owner;
@@ -82,7 +85,8 @@ class BookslotOnboardingServiceTest {
                 userRepository,
                 authSessionService,
                 new OwnerCopyTranslationService(translator),
-                workspaceTranslateAllService);
+                workspaceTranslateAllService,
+                billingService);
         owner = new User()
                 .setLogin("owner1")
                 .setRoles(new ArrayList<>(List.of("USER")))
@@ -298,6 +302,7 @@ class BookslotOnboardingServiceTest {
         ArgumentCaptor<BookslotTreatment> captor = ArgumentCaptor.forClass(BookslotTreatment.class);
         verify(treatmentRepository).save(captor.capture());
         assertTrue(captor.getValue().isPublished());
+        verify(billingService).startTrialIfAbsent(workspace);
     }
 
     @Test
@@ -337,6 +342,7 @@ class BookslotOnboardingServiceTest {
         assertEquals("already_published", ex.getReason());
         verify(workspaceRepository, never()).save(any(BookslotWorkspace.class));
         verify(treatmentRepository, never()).save(any(BookslotTreatment.class));
+        verify(billingService, never()).startTrialIfAbsent(any());
     }
 
     @Test
@@ -351,5 +357,6 @@ class BookslotOnboardingServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         assertEquals("treatments_required", ex.getReason());
         verify(workspaceGuard).assertCanAccessWorkspace("ws_marianails");
+        verify(billingService, never()).startTrialIfAbsent(any());
     }
 }
