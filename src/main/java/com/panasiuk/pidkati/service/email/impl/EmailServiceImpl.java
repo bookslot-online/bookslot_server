@@ -1,8 +1,10 @@
 package com.panasiuk.pidkati.service.email.impl;
 
 import com.panasiuk.pidkati.common.utils.ExceptionDiagnostics;
+import com.panasiuk.pidkati.config.email.AppEmailProperties;
 import com.panasiuk.pidkati.service.email.EmailService;
 import com.panasiuk.pidkati.service.email.dto.EmailRequest;
+import com.panasiuk.pidkati.service.email.resend.ResendEmailClient;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -24,12 +26,8 @@ import org.springframework.stereotype.Service;
 public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
-
-    @Value("${app.email.from:noreply@bookslot.online}")
-    private String fromEmail;
-
-    @Value("${app.email.fromName:Bookslot}")
-    private String fromName;
+    private final AppEmailProperties appEmailProperties;
+    private final ResendEmailClient resendEmailClient;
 
     @Value("${spring.mail.host:}")
     private String smtpHost;
@@ -42,10 +40,18 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendEmail(EmailRequest request) throws Exception {
+        if (appEmailProperties.useResend()) {
+            resendEmailClient.send(request);
+            return;
+        }
+        sendViaSmtp(request);
+    }
+
+    private void sendViaSmtp(EmailRequest request) throws Exception {
         MimeMessage mimeMessage = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
 
-        helper.setFrom(new InternetAddress(fromEmail, fromName, "UTF-8"));
+        helper.setFrom(new InternetAddress(appEmailProperties.getFrom(), appEmailProperties.getFromName(), "UTF-8"));
         helper.setTo(request.to());
         mimeMessage.setSubject(request.subject(), "UTF-8");
 
@@ -61,7 +67,7 @@ public class EmailServiceImpl implements EmailService {
             log.info(
                 "Email sent to {} from {} via {}:{} subject \"{}\"",
                 ExceptionDiagnostics.maskEmailForLog(request.to()),
-                fromEmail,
+                appEmailProperties.getFrom(),
                 smtpHost,
                 smtpPort,
                 request.subject()
@@ -76,13 +82,13 @@ public class EmailServiceImpl implements EmailService {
         if (StringUtils.isBlank(smtpUsername)) {
             log.error("SMTP is not configured: spring.mail.username / SMTP_USERNAME is empty");
         }
-        if (StringUtils.isBlank(fromEmail)) {
+        if (StringUtils.isBlank(appEmailProperties.getFrom())) {
             log.error("Sender address is not configured: app.email.from / EMAIL_FROM is empty");
         }
         log.error(
             "SMTP send failed to {} from {} via {}:{} subject \"{}\" — {}",
             ExceptionDiagnostics.maskEmailForLog(request.to()),
-            fromEmail,
+            appEmailProperties.getFrom(),
             smtpHost,
             smtpPort,
             request.subject(),

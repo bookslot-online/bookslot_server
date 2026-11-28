@@ -39,7 +39,10 @@ app:
     access-ttl-seconds: ${JWT_TTL_SECONDS:36000}
   email:
     from: ${EMAIL_FROM}
-    fromName: ${EMAIL_FROM_NAME}
+    fromName: ${EMAIL_FROM_NAME:Bookslot}
+  # auto = Resend when RESEND_API_KEY is set (Railway Hobby); smtp = JavaMail only
+    delivery: ${EMAIL_DELIVERY:auto}
+    resend-api-key: ${RESEND_API_KEY:}
   mfa:
     issuer: ${MFA_ISSUER:BOOKSLOT}
     email-subject: ${MFA_EMAIL_SUBJECT:}
