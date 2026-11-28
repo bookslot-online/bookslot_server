@@ -63,6 +63,12 @@ cd C:\Users\Denys\Downloads\stripe_1.34.0_windows_x86_64
 ```bash
 STRIPE_SECRET_KEY=sk_live_your_live_key_here
 STRIPE_WEBHOOK_SECRET=whsec_your_live_webhook_secret_here
+
+# Bookslot SaaS monthly prices (Stripe Price IDs from Dashboard; leave blank if unused)
+BOOKSLOT_STRIPE_PRICE_USD=
+BOOKSLOT_STRIPE_PRICE_EUR=
+BOOKSLOT_STRIPE_PRICE_CZK=
+BOOKSLOT_STRIPE_PRICE_UAH=
 ```
 
 ## Тестування

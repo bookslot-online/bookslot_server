@@ -135,6 +135,7 @@ public class BookslotBillingService {
                 successUrl,
                 cancelUrl,
                 subscription == null ? null : subscription.getStripeCustomerId());
+        persistCheckoutIdentifiers(workspace.getId(), subscription, session);
         return session == null ? null : session.sessionUrl();
     }
 
@@ -213,6 +214,34 @@ public class BookslotBillingService {
                     .orElse(null);
         }
         return null;
+    }
+
+    private void persistCheckoutIdentifiers(
+            String workspaceId,
+            BookslotSubscription subscription,
+            BookslotBillingCheckoutPort.CheckoutSession session) {
+        if (session == null) {
+            return;
+        }
+        BookslotSubscription row = subscription != null
+                ? subscription
+                : new BookslotSubscription().setWorkspaceId(workspaceId);
+        boolean dirty = false;
+        if (session.customerId() != null && !session.customerId().isBlank()) {
+            row.setStripeCustomerId(session.customerId());
+            dirty = true;
+        }
+        if (session.sessionId() != null && !session.sessionId().isBlank()) {
+            row.setStripeCheckoutSessionId(session.sessionId());
+            dirty = true;
+        }
+        if (session.subscriptionId() != null && !session.subscriptionId().isBlank()) {
+            row.setStripeSubscriptionId(session.subscriptionId());
+            dirty = true;
+        }
+        if (dirty) {
+            subscriptionRepository.save(row);
+        }
     }
 
     private BookslotWorkspace requireWorkspace(String workspaceId) {
@@ -294,15 +323,19 @@ public class BookslotBillingService {
                 : subscription.getStatus();
         Instant trialEndsAt = subscription == null ? null : subscription.getTrialEndsAt();
         Instant pastDueSince = subscription == null ? null : subscription.getPastDueSince();
+        boolean cancelAtPeriodEnd = subscription != null && subscription.isCancelAtPeriodEnd();
+        Instant currentPeriodEnd = subscription == null ? null : subscription.getCurrentPeriodEnd();
         Instant now = Instant.now(clock);
         String currency = BookslotCurrency.sanitizeOrDefault(workspace.getDefaultCurrency());
         String priceId = priceIdFor(currency);
         boolean checkoutConfigured = priceId != null && !priceId.isBlank();
+        BookslotBillingAccess.Policy policy = new BookslotBillingAccess.Policy(
+                stored, trialEndsAt, pastDueSince, cancelAtPeriodEnd, currentPeriodEnd);
         return new BookslotBillingDto()
                 .setWorkspaceId(workspace.getId())
-                .setStatus(BookslotBillingAccess.effectiveStatus(stored, trialEndsAt, pastDueSince, now))
+                .setStatus(BookslotBillingAccess.effectiveStatus(policy, now))
                 .setStoredStatus(stored)
-                .setBookingsEnabled(BookslotBillingAccess.bookingsEnabled(stored, trialEndsAt, pastDueSince, now))
+                .setBookingsEnabled(BookslotBillingAccess.bookingsEnabled(policy, now))
                 .setTrialEndsAt(trialEndsAt)
                 .setCurrentPeriodEnd(subscription == null ? null : subscription.getCurrentPeriodEnd())
                 .setCancelAtPeriodEnd(subscription != null && subscription.isCancelAtPeriodEnd())

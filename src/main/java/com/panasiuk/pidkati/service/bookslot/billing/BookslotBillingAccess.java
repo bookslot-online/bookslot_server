@@ -9,16 +9,41 @@ public final class BookslotBillingAccess {
 
     private BookslotBillingAccess() {}
 
+    public record Policy(
+            BookslotBillingStatus status,
+            Instant trialEndsAt,
+            Instant pastDueSince,
+            boolean cancelAtPeriodEnd,
+            Instant currentPeriodEnd) {}
+
     public static BookslotBillingStatus effectiveStatus(
             BookslotBillingStatus status,
             Instant trialEndsAt,
             Instant pastDueSince,
+            boolean cancelAtPeriodEnd,
+            Instant currentPeriodEnd,
             Instant now) {
+        return effectiveStatus(new Policy(status, trialEndsAt, pastDueSince, cancelAtPeriodEnd, currentPeriodEnd), now);
+    }
+
+    public static BookslotBillingStatus effectiveStatus(Policy policy, Instant now) {
+        BookslotBillingStatus status = policy == null ? null : policy.status();
+        Instant trialEndsAt = policy == null ? null : policy.trialEndsAt();
+        Instant pastDueSince = policy == null ? null : policy.pastDueSince();
         if (status == null || status == BookslotBillingStatus.NONE) {
             return BookslotBillingStatus.NONE;
         }
-        if (status == BookslotBillingStatus.COMPED || status == BookslotBillingStatus.ACTIVE) {
+        if (status == BookslotBillingStatus.COMPED) {
             return status;
+        }
+        if (status == BookslotBillingStatus.ACTIVE) {
+            if (policy.cancelAtPeriodEnd()
+                    && policy.currentPeriodEnd() != null
+                    && now != null
+                    && !now.isBefore(policy.currentPeriodEnd())) {
+                return BookslotBillingStatus.CANCELED;
+            }
+            return BookslotBillingStatus.ACTIVE;
         }
         if (status == BookslotBillingStatus.TRIAL) {
             if (trialEndsAt != null && now.isBefore(trialEndsAt)) {
@@ -43,8 +68,14 @@ public final class BookslotBillingAccess {
             BookslotBillingStatus status,
             Instant trialEndsAt,
             Instant pastDueSince,
+            boolean cancelAtPeriodEnd,
+            Instant currentPeriodEnd,
             Instant now) {
-        BookslotBillingStatus effective = effectiveStatus(status, trialEndsAt, pastDueSince, now);
+        return bookingsEnabled(new Policy(status, trialEndsAt, pastDueSince, cancelAtPeriodEnd, currentPeriodEnd), now);
+    }
+
+    public static boolean bookingsEnabled(Policy policy, Instant now) {
+        BookslotBillingStatus effective = effectiveStatus(policy, now);
         return effective == BookslotBillingStatus.COMPED
                 || effective == BookslotBillingStatus.ACTIVE
                 || effective == BookslotBillingStatus.TRIAL

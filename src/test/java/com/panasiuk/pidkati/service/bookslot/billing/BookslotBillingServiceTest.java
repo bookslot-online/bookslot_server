@@ -10,6 +10,7 @@ import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -29,6 +30,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -47,11 +51,12 @@ class BookslotBillingServiceTest {
     private BookslotBillingCheckoutPort checkoutPort;
 
     private final Map<String, BookslotSubscription> store = new HashMap<>();
+    private BookslotBillingProperties properties;
     private BookslotBillingService service;
 
     @BeforeEach
     void setUp() {
-        BookslotBillingProperties properties = new BookslotBillingProperties();
+        properties = new BookslotBillingProperties();
         properties.setTrialDays(14);
         properties.setPastDueGraceDays(7);
         Clock clock = Clock.fixed(T0, ZoneOffset.UTC);
@@ -328,6 +333,48 @@ class BookslotBillingServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         assertEquals("return_url_invalid", ex.getReason());
         verify(checkoutPort, never()).createSubscriptionCheckout(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void createCheckout_persistsStripeCustomerId_andPassesItOnRetry() {
+        properties.getPriceIds().put("CZK", "price_czk_test");
+        stubPublishedWorkspace("ws_marianails", "marianails");
+        store.put("ws_marianails", new BookslotSubscription()
+                .setWorkspaceId("ws_marianails")
+                .setStatus(BookslotBillingStatus.TRIAL)
+                .setTrialEndsAt(T0.plus(Duration.ofDays(14))));
+        when(checkoutPort.createSubscriptionCheckout(any(), any(), any(), any(), any(), any()))
+                .thenReturn(new BookslotBillingCheckoutPort.CheckoutSession(
+                        "https://checkout.stripe.com/c/cs_test", "cs_test", "cus_from_session"));
+
+        String url = service.createCheckout(
+                owner("ws_marianails"),
+                "http://localhost:3000/admin/billing?checkout=success",
+                "http://localhost:3000/admin/billing?checkout=cancel");
+
+        assertEquals("https://checkout.stripe.com/c/cs_test", url);
+        assertEquals("cus_from_session", store.get("ws_marianails").getStripeCustomerId());
+
+        service.createCheckout(
+                owner("ws_marianails"),
+                "http://localhost:3000/admin/billing?checkout=success",
+                "http://localhost:3000/admin/billing?checkout=cancel");
+
+        InOrder order = inOrder(checkoutPort);
+        order.verify(checkoutPort).createSubscriptionCheckout(
+                eq("ws_marianails"),
+                eq("owner@example.com"),
+                eq("price_czk_test"),
+                eq("http://localhost:3000/admin/billing?checkout=success"),
+                eq("http://localhost:3000/admin/billing?checkout=cancel"),
+                isNull());
+        order.verify(checkoutPort).createSubscriptionCheckout(
+                eq("ws_marianails"),
+                eq("owner@example.com"),
+                eq("price_czk_test"),
+                eq("http://localhost:3000/admin/billing?checkout=success"),
+                eq("http://localhost:3000/admin/billing?checkout=cancel"),
+                eq("cus_from_session"));
     }
 
     private void stubPublishedWorkspace(String id, String hostLabel) {

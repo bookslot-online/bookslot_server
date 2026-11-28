@@ -51,7 +51,8 @@ public class StripeBookslotBillingCheckout implements BookslotBillingCheckoutPor
         }
         try {
             Session session = stripeClient().checkout().sessions().create(params.build());
-            return new CheckoutSession(session.getUrl(), session.getId(), session.getCustomer());
+            return new CheckoutSession(
+                    session.getUrl(), session.getId(), session.getCustomer(), session.getSubscription());
         } catch (StripeException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "stripe_error", e);
         }

@@ -30,6 +30,7 @@ public class BookslotSubscription {
     private Instant trialEndsAt;
     private Instant pastDueSince;
     private String stripeCustomerId;
+    private String stripeCheckoutSessionId;
     private String stripeSubscriptionId;
     private Instant currentPeriodEnd;
     private boolean cancelAtPeriodEnd;
