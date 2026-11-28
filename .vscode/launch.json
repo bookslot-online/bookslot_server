@@ -9,7 +9,7 @@
       "projectName": "pidkati_server",
       "env": {
         "SPRING_PROFILES_ACTIVE": "dev",
-        "MONGODB_DATABASE": "beauty"
+        "MONGODB_DATABASE": "bookslot"
       }
     },
     {
@@ -19,7 +19,7 @@
       "command": "mvn spring-boot:run -DskipTests",
       "env": {
         "SPRING_PROFILES_ACTIVE": "dev",
-        "MONGODB_DATABASE": "beauty"
+        "MONGODB_DATABASE": "bookslot"
       }
     }
   ]

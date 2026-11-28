@@ -8,7 +8,7 @@
       "options": {
         "env": {
           "SPRING_PROFILES_ACTIVE": "dev",
-          "MONGODB_DATABASE": "beauty"
+          "MONGODB_DATABASE": "bookslot"
         }
       },
       "problemMatcher": [],

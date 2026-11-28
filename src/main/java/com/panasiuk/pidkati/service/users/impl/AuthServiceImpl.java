@@ -25,6 +25,7 @@ import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
 import com.panasiuk.pidkati.service.users.LoginAttemptThrottleService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
+import com.panasiuk.pidkati.service.users.PasswordPolicyValidator;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -72,7 +73,7 @@ public class AuthServiceImpl implements AuthService {
     private final AccountDeletionService accountDeletionService;
     private final AvailabilityCheckCache availabilityCheckCache;
 
-    @Value("${bookslot.register.verification-required:false}")
+    @Value("${bookslot.register.verification-required:true}")
     private boolean registerVerificationRequired;
     
     /**
@@ -178,6 +179,13 @@ public class AuthServiceImpl implements AuthService {
         if (req.getPassword() == null || req.getPassword().isBlank()) {
             throw new IllegalArgumentException("Password is required");
         }
+        String passwordPolicyError = PasswordPolicyValidator.policyErrorCode(req.getPassword());
+        if (passwordPolicyError != null) {
+            return new AuthResponseDTO()
+                    .setAccessToken(null)
+                    .setUser(null)
+                    .setError(passwordPolicyError);
+        }
 
         if (req.getEmail() == null || req.getEmail().isBlank()) {
             throw new IllegalArgumentException("Email cannot be blank");
@@ -202,12 +210,6 @@ public class AuthServiceImpl implements AuthService {
         }
 
         boolean phoneBlank = req.getPhone() == null || req.getPhone().isBlank();
-        if (phoneBlank && registerVerificationRequired) {
-            return new AuthResponseDTO()
-                    .setAccessToken(null)
-                    .setUser(null)
-                    .setError("PHONE_REQUIRED");
-        }
         String phone = phoneBlank ? null : phoneNumberNormalizer.normalize(req.getPhone());
         if (registerVerificationRequired) {
             if (StringUtils.isBlank(req.getEmailVerificationToken())) {

@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -56,6 +57,9 @@ public class WorkspacePublicDto {
     private List<WeeklyHourBlock> weeklyHours;
     private String defaultCurrency;
     private Boolean bookingsEnabled;
+    private String claimStatus;
+    private String claimToken;
+    private Instant claimExpiresAt;
 
     public static WorkspacePublicDto fromEntity(BookslotWorkspace w) {
         return new WorkspacePublicDto()

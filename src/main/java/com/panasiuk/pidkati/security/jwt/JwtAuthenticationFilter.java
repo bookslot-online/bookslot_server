@@ -133,6 +133,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if ("POST".equalsIgnoreCase(method) && path.startsWith("/api/auth/email-verification")) {
             return true;
         }
-        return "POST".equalsIgnoreCase(method) && path.startsWith("/api/auth/phone-verification");
+        if ("POST".equalsIgnoreCase(method) && path.startsWith("/api/auth/phone-verification")) {
+            return true;
+        }
+        // Registration no longer requires a phone. Salon admin and onboarding must still authenticate.
+        return path != null && path.startsWith("/api/v1/bookslot/");
     }
 }

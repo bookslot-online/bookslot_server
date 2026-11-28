@@ -11,6 +11,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -77,6 +78,11 @@ public class BookslotWorkspace {
     private List<WeeklyHourBlock> weeklyHours = new ArrayList<>();
     /** Unpublished until onboarding :publish (or seed) sets this true. */
     private boolean published = false;
+    /** Null = self-serve / legacy. UNCLAIMED = sales-provisioned, CLAIMED = bound to owner. */
+    private String claimStatus;
+    private String provisionedByUserId;
+    private String ownerUserId;
+    private Instant claimedAt;
     /** REPLACE_AUTO | KEEP_MANUAL | null until the owner remembers a choice. */
     private String contentRetranslatePolicy;
     /** Locale last used as Gemini source for owner copy. */

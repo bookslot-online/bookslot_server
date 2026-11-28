@@ -59,6 +59,7 @@ class BookslotBillingServiceTest {
         properties = new BookslotBillingProperties();
         properties.setTrialDays(14);
         properties.setPastDueGraceDays(7);
+        properties.setPaymentsEnabled(true);
         Clock clock = Clock.fixed(T0, ZoneOffset.UTC);
         service = new BookslotBillingService(
                 subscriptionRepository, workspaceRepository, properties, clock, checkoutPort);
@@ -106,6 +107,24 @@ class BookslotBillingServiceTest {
         assertEquals(first.getTrialEndsAt(), second.getTrialEndsAt());
         assertEquals(T0.plus(Duration.ofDays(14)), second.getTrialEndsAt());
         verify(subscriptionRepository).save(any(BookslotSubscription.class));
+    }
+
+    @Test
+    void unclaimedPublished_doesNotInsertTrialAndBookingsDisabled() {
+        when(workspaceRepository.findById("ws_prospect")).thenReturn(Optional.of(
+                new BookslotWorkspace()
+                        .setId("ws_prospect")
+                        .setHostLabel("marianails")
+                        .setPublished(true)
+                        .setClaimStatus("UNCLAIMED")));
+
+        BookslotBillingDto dto = service.getOrCreateForWorkspace("ws_prospect");
+
+        assertEquals(BookslotBillingStatus.NONE, dto.getStatus());
+        assertFalse(dto.isBookingsEnabled());
+        verify(subscriptionRepository, never()).save(any());
+        service.startTrialIfAbsent(workspaceRepository.findById("ws_prospect").orElseThrow());
+        verify(subscriptionRepository, never()).save(any());
     }
 
     @Test
@@ -375,6 +394,66 @@ class BookslotBillingServiceTest {
                 eq("http://localhost:3000/admin/billing?checkout=success"),
                 eq("http://localhost:3000/admin/billing?checkout=cancel"),
                 eq("cus_from_session"));
+    }
+
+    @Test
+    void paymentsDisabledPublishedWorkspace_createsCompedWithoutTrial() {
+        properties.setPaymentsEnabled(false);
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(
+                new BookslotWorkspace()
+                        .setId("ws_marianails")
+                        .setHostLabel("marianails")
+                        .setPublished(true)));
+
+        BookslotBillingDto dto = service.getOrCreateForWorkspace("ws_marianails");
+
+        assertEquals(BookslotBillingStatus.COMPED, dto.getStatus());
+        assertEquals(BookslotBillingStatus.COMPED, dto.getStoredStatus());
+        assertTrue(dto.isBookingsEnabled());
+        assertFalse(dto.isPaymentsEnabled());
+        assertFalse(dto.isCheckoutConfigured());
+        assertNull(dto.getTrialEndsAt());
+        assertEquals(BookslotBillingStatus.COMPED, store.get("ws_marianails").getStatus());
+    }
+
+    @Test
+    void paymentsDisabled_expiredStoredTrial_surfacesCompedWithBookings() {
+        properties.setPaymentsEnabled(false);
+        store.put("ws_marianails", new BookslotSubscription()
+                .setWorkspaceId("ws_marianails")
+                .setStatus(BookslotBillingStatus.TRIAL)
+                .setTrialEndsAt(T0.minusSeconds(1)));
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(
+                new BookslotWorkspace()
+                        .setId("ws_marianails")
+                        .setHostLabel("marianails")
+                        .setPublished(true)));
+
+        BookslotBillingDto dto = service.getOrCreateForWorkspace("ws_marianails");
+
+        assertEquals(BookslotBillingStatus.COMPED, dto.getStatus());
+        assertEquals(BookslotBillingStatus.TRIAL, dto.getStoredStatus());
+        assertTrue(dto.isBookingsEnabled());
+        verify(subscriptionRepository, never()).save(any());
+    }
+
+    @Test
+    void createCheckout_paymentsDisabled_returns503WithoutCallingPort() {
+        properties.setPaymentsEnabled(false);
+        stubPublishedWorkspace("ws_marianails", "marianails");
+        store.put("ws_marianails", new BookslotSubscription()
+                .setWorkspaceId("ws_marianails")
+                .setStatus(BookslotBillingStatus.COMPED));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.createCheckout(
+                        owner("ws_marianails"),
+                        "http://localhost:3000/admin/billing?checkout=success",
+                        "http://localhost:3000/admin/billing?checkout=cancel"));
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex.getStatusCode());
+        assertEquals("payments_not_enabled", ex.getReason());
+        verify(checkoutPort, never()).createSubscriptionCheckout(any(), any(), any(), any(), any(), any());
     }
 
     private void stubPublishedWorkspace(String id, String hostLabel) {

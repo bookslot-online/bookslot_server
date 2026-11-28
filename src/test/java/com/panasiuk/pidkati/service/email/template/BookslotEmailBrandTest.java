@@ -78,8 +78,8 @@ class BookslotEmailBrandTest {
         Path iconPng = Path.of("src/main/resources/icon.png");
         if (Files.exists(iconPng)) {
             BufferedImage icon = ImageIO.read(iconPng.toFile());
-            assertFalse(icon.getWidth() == 280 && icon.getHeight() == 74,
-                    "icon.png is still the SushiBoss email logo");
+            assertEquals(512, icon.getWidth(), "icon.png must be the Bookslot mark, not the SushiBoss sushi icon");
+            assertEquals(512, icon.getHeight(), "icon.png must be the Bookslot mark, not the SushiBoss sushi icon");
         }
 
         Path iconSvg = Path.of("src/main/resources/icon.svg");

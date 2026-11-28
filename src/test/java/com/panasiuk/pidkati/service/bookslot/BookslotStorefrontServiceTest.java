@@ -39,6 +39,8 @@ class BookslotStorefrontServiceTest {
     private BookslotWorkspaceSettingsRepository settingsRepository;
     @Mock
     private BookslotBillingService billingService;
+    @Mock
+    private BookslotClaimService claimService;
 
     private BookslotStorefrontService service;
 
@@ -50,7 +52,8 @@ class BookslotStorefrontServiceTest {
                 treatmentRepository,
                 portfolioRepository,
                 settingsRepository,
-                billingService);
+                billingService,
+                claimService);
     }
 
     @Test

@@ -20,4 +20,5 @@ public class BookslotBillingDto {
     private boolean cancelAtPeriodEnd;
     private boolean checkoutConfigured;
     private String priceLabel;
+    private boolean paymentsEnabled;
 }

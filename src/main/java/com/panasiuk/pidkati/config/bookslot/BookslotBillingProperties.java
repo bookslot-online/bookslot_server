@@ -16,5 +16,7 @@ public class BookslotBillingProperties {
 
     private int trialDays = 14;
     private int pastDueGraceDays = 7;
+    /** When false, published workspaces stay on complimentary access (no trial / paywall). */
+    private boolean paymentsEnabled = false;
     private Map<String, String> priceIds = new LinkedHashMap<>();
 }

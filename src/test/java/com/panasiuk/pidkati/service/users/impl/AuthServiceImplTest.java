@@ -87,6 +87,7 @@ class AuthServiceImplTest {
     private static final String VERIFIED_PHONE = "+420720510590";
     private static final String PHONE_TOKEN = "phone-token-123";
     private static final String EMAIL_TOKEN = "email-token-123";
+    private static final String VALID_PASSWORD = "Password1!";
 
     private void stubVerifiedPhone() {
         when(phoneNumberNormalizer.normalize(VERIFIED_PHONE)).thenReturn(VERIFIED_PHONE);
@@ -108,7 +109,7 @@ class AuthServiceImplTest {
         return new RegisterRequestDTO()
             .setLogin("newuser")
             .setEmail("new@example.com")
-            .setPassword("password123")
+            .setPassword(VALID_PASSWORD)
             .setFirstName("John")
             .setLastName("Doe")
             .setPhone(VERIFIED_PHONE)
@@ -239,7 +240,7 @@ class AuthServiceImplTest {
                 
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
                 when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
-                when(passwordEncoder.encode("password123")).thenReturn("encodedPassword");
+                when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
@@ -269,7 +270,7 @@ class AuthServiceImplTest {
                 RegisterRequestDTO req = new RegisterRequestDTO()
                         .setLogin("existinguser")
                         .setEmail("new@example.com")
-                        .setPassword("password123")
+                        .setPassword(VALID_PASSWORD)
                         .setFirstName("John")
                         .setLastName("Doe");
                 
@@ -287,7 +288,7 @@ class AuthServiceImplTest {
                 RegisterRequestDTO req = new RegisterRequestDTO()
                         .setLogin("newuser")
                         .setEmail("existing@example.com")
-                        .setPassword("password123")
+                        .setPassword(VALID_PASSWORD)
                         .setFirstName("John")
                         .setLastName("Doe");
                 
@@ -312,7 +313,7 @@ class AuthServiceImplTest {
                 
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
                 when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
-                when(passwordEncoder.encode("password123")).thenReturn("encodedPassword");
+                when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
@@ -331,7 +332,7 @@ class AuthServiceImplTest {
                 RegisterRequestDTO req = new RegisterRequestDTO()
                         .setLogin("newuser")
                         .setEmail("new@example.com")
-                        .setPassword("password123")
+                        .setPassword(VALID_PASSWORD)
                         .setFirstName("John")
                         .setLastName("Doe");
 
@@ -350,7 +351,7 @@ class AuthServiceImplTest {
                 RegisterRequestDTO req = new RegisterRequestDTO()
                         .setLogin("newuser")
                         .setEmail("new@example.com")
-                        .setPassword("password123")
+                        .setPassword(VALID_PASSWORD)
                         .setFirstName("John")
                         .setLastName("Doe")
                         .setPhone(VERIFIED_PHONE);
@@ -359,7 +360,7 @@ class AuthServiceImplTest {
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
                 when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
-                when(passwordEncoder.encode("password123")).thenReturn("encodedPassword");
+                when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
@@ -378,7 +379,7 @@ class AuthServiceImplTest {
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
                 when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
-                when(passwordEncoder.encode("password123")).thenReturn("encodedPassword");
+                when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
@@ -397,25 +398,73 @@ class AuthServiceImplTest {
                 verify(phoneVerificationService, never()).consumeToken(any(), any(), any(), any());
                 verify(emailVerificationService, never()).consumeToken(any(), any(), any(), any());
             }),
-            dynamicTest("return PHONE_REQUIRED when phone blank and verification is required", () -> {
+            dynamicTest("register with email verification only when phone blank and verification required", () -> {
                 ReflectionTestUtils.setField(authService, "registerVerificationRequired", true);
                 try {
-                    RegisterRequestDTO req = baseRegisterRequest().setPhone("   ");
-                    clearInvocations(phoneNumberNormalizer, phoneVerificationService, userRepository);
+                    RegisterRequestDTO req = baseRegisterRequest()
+                            .setPhone(null)
+                            .setPhoneVerificationToken(null);
+                    clearInvocations(phoneNumberNormalizer, phoneVerificationService, emailVerificationService, userRepository);
+                    stubVerifiedPhone();
+                    HttpServletRequest request = mock(HttpServletRequest.class);
+                    when(request.getHeader("User-Agent")).thenReturn("Mozilla/5.0");
+                    when(userRepository.findById("newuser")).thenReturn(Optional.empty());
+                    when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
+                    when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
+                    AuthSessionContext context = buildContext();
+                    when(authSessionService.resolveContext(request)).thenReturn(context);
+                    when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
+                    when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+                        User user = invocation.getArgument(0);
+                        assertNull(user.getPhone());
+                        return user;
+                    });
+
+                    AuthResponseDTO response = authService.register(req, request);
+
+                    assertNull(response.getError());
+                    assertEquals("token123", response.getAccessToken());
+                    verify(emailVerificationService).consumeToken(
+                            EMAIL_TOKEN,
+                            "new@example.com",
+                            EmailVerificationPurpose.REGISTER,
+                            null
+                    );
+                    verify(phoneVerificationService, never()).consumeToken(any(), any(), any(), any());
+                } finally {
+                    ReflectionTestUtils.setField(authService, "registerVerificationRequired", false);
+                }
+            }),
+            dynamicTest("return EMAIL_VERIFICATION_REQUIRED when token missing and verification required", () -> {
+                ReflectionTestUtils.setField(authService, "registerVerificationRequired", true);
+                try {
+                    RegisterRequestDTO req = baseRegisterRequest()
+                            .setPhone(null)
+                            .setEmailVerificationToken("   ");
+                    clearInvocations(userRepository);
                     HttpServletRequest request = mock(HttpServletRequest.class);
                     when(userRepository.findById("newuser")).thenReturn(Optional.empty());
                     when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
 
                     AuthResponseDTO response = authService.register(req, request);
 
-                    assertEquals("PHONE_REQUIRED", response.getError());
-                    assertNull(response.getAccessToken());
+                    assertEquals("EMAIL_VERIFICATION_REQUIRED", response.getError());
                     verify(userRepository, never()).save(any());
-                    verify(phoneNumberNormalizer, never()).normalize(any());
-                    verify(phoneVerificationService, never()).consumeToken(any(), any(), any(), any());
                 } finally {
                     ReflectionTestUtils.setField(authService, "registerVerificationRequired", false);
                 }
+            }),
+            dynamicTest("return password policy error for weak password", () -> {
+                RegisterRequestDTO req = baseRegisterRequest().setPassword("password123");
+                clearInvocations(userRepository);
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                when(userRepository.findById("newuser")).thenReturn(Optional.empty());
+                when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
+
+                AuthResponseDTO response = authService.register(req, request);
+
+                assertEquals("PASSWORD_MISSING_UPPERCASE", response.getError());
+                verify(userRepository, never()).save(any());
             }),
             dynamicTest("include language in parameters when provided", () -> {
                 RegisterRequestDTO req = baseRegisterRequest()
@@ -427,7 +476,7 @@ class AuthServiceImplTest {
                 
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
                 when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
-                when(passwordEncoder.encode("password123")).thenReturn("encodedPassword");
+                when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
@@ -465,7 +514,7 @@ class AuthServiceImplTest {
             dynamicTest("login successfully with email", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
                         .setEmail("user@example.com")
-                        .setPassword("password123");
+                        .setPassword(VALID_PASSWORD);
                 
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(request.getHeader("User-Agent")).thenReturn("Mozilla/5.0");
@@ -477,7 +526,7 @@ class AuthServiceImplTest {
                 user.setActive(true);
                 
                 when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
-                when(passwordEncoder.matches("password123", "encodedPassword")).thenReturn(true);
+                when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(authSessionService.createSession(user, context)).thenReturn(buildAuthResponse());
@@ -496,7 +545,7 @@ class AuthServiceImplTest {
             dynamicTest("login successfully with phone", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
                         .setPhone(VERIFIED_PHONE)
-                        .setPassword("password123");
+                        .setPassword(VALID_PASSWORD);
 
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(request.getHeader("User-Agent")).thenReturn("Mozilla/5.0");
@@ -509,7 +558,7 @@ class AuthServiceImplTest {
 
                 when(phoneNumberNormalizer.normalize(VERIFIED_PHONE)).thenReturn(VERIFIED_PHONE);
                 when(userRepository.findByPhone(VERIFIED_PHONE)).thenReturn(Optional.of(user));
-                when(passwordEncoder.matches("password123", "encodedPassword")).thenReturn(true);
+                when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(authSessionService.createSession(user, context)).thenReturn(buildAuthResponse());
@@ -524,7 +573,7 @@ class AuthServiceImplTest {
             dynamicTest("login successfully with login", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
                         .setLogin("user1")
-                        .setPassword("password123");
+                        .setPassword(VALID_PASSWORD);
                 
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(request.getHeader("User-Agent")).thenReturn("Mozilla/5.0");
@@ -535,7 +584,7 @@ class AuthServiceImplTest {
                 user.setActive(true);
                 
                 when(userRepository.findById("user1")).thenReturn(Optional.of(user));
-                when(passwordEncoder.matches("password123", "encodedPassword")).thenReturn(true);
+                when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(authSessionService.createSession(user, context)).thenReturn(buildAuthResponse());
@@ -550,7 +599,7 @@ class AuthServiceImplTest {
             dynamicTest("return null for non-existent user", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
                         .setEmail("nonexistent@example.com")
-                        .setPassword("password123");
+                        .setPassword(VALID_PASSWORD);
                 
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(userRepository.findByEmail("nonexistent@example.com")).thenReturn(Optional.empty());
@@ -581,7 +630,7 @@ class AuthServiceImplTest {
             dynamicTest("return null for inactive user", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
                         .setEmail("user@example.com")
-                        .setPassword("password123");
+                        .setPassword(VALID_PASSWORD);
                 
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 
@@ -591,7 +640,7 @@ class AuthServiceImplTest {
                 user.setActive(false);
                 
                 when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
-                when(passwordEncoder.matches("password123", "encodedPassword")).thenReturn(true);
+                when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 
                 Object result = authService.login(req, request);
                 
@@ -600,7 +649,7 @@ class AuthServiceImplTest {
             dynamicTest("return SessionLimitResponse when limit reached and new device", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
                         .setEmail("user@example.com")
-                        .setPassword("password123");
+                        .setPassword(VALID_PASSWORD);
                 
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(request.getHeader("User-Agent")).thenReturn("Mozilla/5.0");
@@ -614,7 +663,7 @@ class AuthServiceImplTest {
                 existingSession.setDeviceId("device456");
                 
                 when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
-                when(passwordEncoder.matches("password123", "encodedPassword")).thenReturn(true);
+                when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(subscriptionCodeRetriever.getUserSubscriptionCode("user1")).thenReturn("BASIC");
@@ -634,7 +683,7 @@ class AuthServiceImplTest {
                 clearInvocations(authSessionService);
                 LoginRequestDTO req = new LoginRequestDTO()
                         .setEmail("user@example.com")
-                        .setPassword("password123");
+                        .setPassword(VALID_PASSWORD);
 
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(request.getHeader("User-Agent")).thenReturn("Mozilla/5.0");
@@ -650,7 +699,7 @@ class AuthServiceImplTest {
                     .setTotpSecret("SECRET"));
 
                 when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
-                when(passwordEncoder.matches("password123", "encodedPassword")).thenReturn(true);
+                when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(subscriptionCodeRetriever.getUserSubscriptionCode("user1")).thenReturn(null);
@@ -669,7 +718,7 @@ class AuthServiceImplTest {
             dynamicTest("repair MFA state when TOTP secret exists", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
                         .setLogin("user1")
-                        .setPassword("password123");
+                        .setPassword(VALID_PASSWORD);
 
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(request.getHeader("User-Agent")).thenReturn("Mozilla/5.0");
@@ -685,7 +734,7 @@ class AuthServiceImplTest {
 
                 when(userRepository.findById("user1")).thenReturn(Optional.of(user));
                 when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-                when(passwordEncoder.matches("password123", "encodedPassword")).thenReturn(true);
+                when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(subscriptionCodeRetriever.getUserSubscriptionCode("user1")).thenReturn(null);
@@ -706,7 +755,7 @@ class AuthServiceImplTest {
             dynamicTest("allow login when limit reached but device has existing session", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
                         .setEmail("user@example.com")
-                        .setPassword("password123");
+                        .setPassword(VALID_PASSWORD);
                 
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(request.getHeader("User-Agent")).thenReturn("Mozilla/5.0");
@@ -720,7 +769,7 @@ class AuthServiceImplTest {
                 existingSession.setDeviceId("device123");
                 
                 when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
-                when(passwordEncoder.matches("password123", "encodedPassword")).thenReturn(true);
+                when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
                 when(authSessionService.createSession(user, context)).thenReturn(buildAuthResponse());
@@ -736,7 +785,7 @@ class AuthServiceImplTest {
             dynamicTest("throw exception for null request", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
                         .setEmail("user@example.com")
-                        .setPassword("password123");
+                        .setPassword(VALID_PASSWORD);
 
                 assertThrows(jakarta.validation.ConstraintViolationException.class, () -> {
                     authService.login(req, null);

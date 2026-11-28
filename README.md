@@ -9,17 +9,17 @@ This repo is **bookslot_server** (not `beauty_server`). The Next.js app is **boo
 - Java 17+, Maven via `./scripts/mvn.sh` (portable Apache Maven under `.tools/`) or IntelliJ: `/Applications/IntelliJ IDEA.app/Contents/plugins/maven/lib/maven3/bin/mvn`
 - MongoDB + Redis (same env vars as sushiboss)
 - Default HTTP port **9999**
-- Optional: `MONGODB_DATABASE=beauty`
+- Optional: `MONGODB_DATABASE=bookslot`
 
 ```bash
-SPRING_PROFILES_ACTIVE=dev MONGODB_DATABASE=beauty ./scripts/mvn.sh spring-boot:run -DskipTests
+SPRING_PROFILES_ACTIVE=dev MONGODB_DATABASE=bookslot ./scripts/mvn.sh spring-boot:run -DskipTests
 ```
 
 On startup, **BookslotSeedRunner** inserts demo workspace `velvetnails` (`ws_oksananails`) when missing, and rebrands an existing Oksana demo in place.
 
 In **dev** profile, **BookslotStaffSeedRunner** creates `bookslot_owner` / `demo123` (override `bookslot.seed.*`) with `SALON_OWNER` and `workspaceId=ws_oksananails`. **Never use in prod.**
 
-Prod: `SPRING_PROFILES_ACTIVE=prod`, `MONGODB_DATABASE=beauty`, strong `JWT_SECRET`, CORS for `https://bookslot.online` and `https://*.bookslot.online`. Apex is the platform; salon sites are `{hostLabel}.bookslot.online`.
+Prod: `SPRING_PROFILES_ACTIVE=prod`, `MONGODB_DATABASE=bookslot`, strong `JWT_SECRET`, CORS for `https://bookslot.online` and `https://*.bookslot.online`. Apex is the platform; salon sites are `{hostLabel}.bookslot.online`.
 
 ## Shop domain (dormant)
 
@@ -58,4 +58,4 @@ Brand, city, tagline, photos, hours: `PATCH /api/v1/bookslot/admin/workspaces/{i
 
 ## Relation to bookslot_ui
 
-Next.js app in `/Users/s4mdeveloper/git/bookslot_ui` — set `NEXT_PUBLIC_API_BASE_URL=http://localhost:9999`. Local platform: `http://localhost:3000`. Demo salon: `http://velvetnails.localhost:3000`. Production onboarding/DNS: `bookslot_ui/docs/PRODUCTION.md`.
+Next.js app in `/Users/s4mdeveloper/git/bookslot_ui` — set `NEXT_PUBLIC_API_BASE_URL=http://localhost:9999`. Local platform: `http://localhost:3000`. Demo salon: `http://velvetnails.localhost:3000`. Production onboarding/DNS: `bookslot_ui/docs/PRODUCTION.md`. Step-by-step deploy (UA): `bookslot_ui/docs/DEPLOY-POKROKOVO-UA.md`.

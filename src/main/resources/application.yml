@@ -14,10 +14,11 @@ spring:
 
 bookslot:
   register:
-    verification-required: ${BOOKSLOT_REGISTER_VERIFICATION_REQUIRED:false}
+    verification-required: ${BOOKSLOT_REGISTER_VERIFICATION_REQUIRED:true}
   billing:
     trial-days: 14
     past-due-grace-days: 7
+    payments-enabled: ${BOOKSLOT_BILLING_PAYMENTS_ENABLED:false}
     price-ids:
       USD: ${BOOKSLOT_STRIPE_PRICE_USD:}
       EUR: ${BOOKSLOT_STRIPE_PRICE_EUR:}
@@ -45,7 +46,7 @@ spring:
     import: optional:application-dev.yml
   data:
     mongodb:
-      database: ${MONGODB_DATABASE:beauty}
+      database: ${MONGODB_DATABASE:bookslot}
 
 ---
 # Prod profile configuration

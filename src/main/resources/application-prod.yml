@@ -9,7 +9,7 @@ spring:
   data:
     mongodb:
       uri: ${MONGODB_URI}
-      database: ${MONGODB_DATABASE:beauty}
+      database: ${MONGODB_DATABASE:bookslot}
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}

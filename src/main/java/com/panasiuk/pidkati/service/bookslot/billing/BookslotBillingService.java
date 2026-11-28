@@ -2,6 +2,7 @@ package com.panasiuk.pidkati.service.bookslot.billing;
 
 import com.panasiuk.pidkati.config.bookslot.BookslotBillingProperties;
 import com.panasiuk.pidkati.dto.bookslot.BookslotBillingDto;
+import com.panasiuk.pidkati.model.bookslot.BookslotClaimStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotSubscription;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.users.User;
@@ -76,7 +77,7 @@ public class BookslotBillingService {
         BookslotWorkspace workspace = requireWorkspace(workspaceId);
         BookslotSubscription subscription = subscriptionRepository.findByWorkspaceId(workspaceId).orElse(null);
         if (subscription == null) {
-            if (!workspace.isPublished()) {
+            if (!workspace.isPublished() || !BookslotClaimStatus.mayStartTrial(workspace.getClaimStatus())) {
                 return toDto(workspace, null);
             }
             subscription = insertForPublished(workspace);
@@ -89,6 +90,9 @@ public class BookslotBillingService {
             return;
         }
         if (!workspace.isPublished()) {
+            return;
+        }
+        if (!BookslotClaimStatus.mayStartTrial(workspace.getClaimStatus())) {
             return;
         }
         if (subscriptionRepository.findByWorkspaceId(workspace.getId()).isPresent()) {
@@ -108,14 +112,24 @@ public class BookslotBillingService {
         return COMPED_HOST_VELVET.equals(hostLabel) || COMPED_HOST_OKSANA.equals(hostLabel);
     }
 
+    private boolean isComplimentaryAccess(BookslotWorkspace workspace) {
+        if (!properties.isPaymentsEnabled()) {
+            return true;
+        }
+        return isCompedWorkspace(workspace.getId(), workspace.getHostLabel());
+    }
+
     public String getPriceIdForWorkspace(BookslotWorkspace workspace) {
         String currency = BookslotCurrency.sanitizeOrDefault(workspace == null ? null : workspace.getDefaultCurrency());
         return priceIdFor(currency);
     }
 
     public String createCheckout(User user, String successUrl, String cancelUrl) {
+        if (!properties.isPaymentsEnabled()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "payments_not_enabled");
+        }
         BookslotWorkspace workspace = requireWorkspace(workspaceIdFromUser(user));
-        if (isCompedWorkspace(workspace.getId(), workspace.getHostLabel())) {
+        if (isComplimentaryAccess(workspace)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "comped_workspace");
         }
         BookslotSubscription subscription = subscriptionRepository.findByWorkspaceId(workspace.getId()).orElse(null);
@@ -140,6 +154,9 @@ public class BookslotBillingService {
     }
 
     public String createPortal(User user, String returnUrl) {
+        if (!properties.isPaymentsEnabled()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "payments_not_enabled");
+        }
         BookslotWorkspace workspace = requireWorkspace(workspaceIdFromUser(user));
         requireAllowedReturnUrl(returnUrl);
         BookslotSubscription subscription = subscriptionRepository.findByWorkspaceId(workspace.getId()).orElse(null);
@@ -308,7 +325,7 @@ public class BookslotBillingService {
     private BookslotSubscription insertForPublished(BookslotWorkspace workspace) {
         Instant now = Instant.now(clock);
         BookslotSubscription subscription = new BookslotSubscription().setWorkspaceId(workspace.getId());
-        if (isCompedWorkspace(workspace.getId(), workspace.getHostLabel())) {
+        if (isComplimentaryAccess(workspace)) {
             subscription.setStatus(BookslotBillingStatus.COMPED);
         } else {
             subscription.setStatus(BookslotBillingStatus.TRIAL)
@@ -331,16 +348,24 @@ public class BookslotBillingService {
         boolean checkoutConfigured = priceId != null && !priceId.isBlank();
         BookslotBillingAccess.Policy policy = new BookslotBillingAccess.Policy(
                 stored, trialEndsAt, pastDueSince, cancelAtPeriodEnd, currentPeriodEnd);
+        boolean paymentsEnabled = properties.isPaymentsEnabled();
+        BookslotBillingStatus effective = BookslotBillingAccess.effectiveStatus(policy, now);
+        boolean bookingsEnabled = BookslotBillingAccess.bookingsEnabled(policy, now);
+        if (!paymentsEnabled && stored != BookslotBillingStatus.NONE && workspace.isPublished()) {
+            effective = BookslotBillingStatus.COMPED;
+            bookingsEnabled = true;
+        }
         return new BookslotBillingDto()
                 .setWorkspaceId(workspace.getId())
-                .setStatus(BookslotBillingAccess.effectiveStatus(policy, now))
+                .setStatus(effective)
                 .setStoredStatus(stored)
-                .setBookingsEnabled(BookslotBillingAccess.bookingsEnabled(policy, now))
+                .setBookingsEnabled(bookingsEnabled)
                 .setTrialEndsAt(trialEndsAt)
                 .setCurrentPeriodEnd(subscription == null ? null : subscription.getCurrentPeriodEnd())
                 .setCancelAtPeriodEnd(subscription != null && subscription.isCancelAtPeriodEnd())
-                .setCheckoutConfigured(checkoutConfigured)
-                .setPriceLabel(checkoutConfigured ? currency + " monthly" : null);
+                .setCheckoutConfigured(paymentsEnabled && checkoutConfigured)
+                .setPriceLabel(paymentsEnabled && checkoutConfigured ? currency + " monthly" : null)
+                .setPaymentsEnabled(paymentsEnabled);
     }
 
     private String priceIdFor(String currency) {

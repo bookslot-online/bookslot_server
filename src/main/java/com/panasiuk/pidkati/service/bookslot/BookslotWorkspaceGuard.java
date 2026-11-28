@@ -60,7 +60,7 @@ public class BookslotWorkspaceGuard {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "unauthorized"));
     }
 
-    private boolean isPlatformAdmin(User user) {
+    public boolean isPlatformAdmin(User user) {
         if (user.getRoles() != null) {
             for (String role : user.getRoles()) {
                 if (PLATFORM_ROLES.contains(role) || PLATFORM_ROLES.contains("ROLE_" + role)) {

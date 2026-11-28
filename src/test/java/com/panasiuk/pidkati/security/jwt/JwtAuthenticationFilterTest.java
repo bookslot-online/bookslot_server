@@ -59,6 +59,24 @@ class JwtAuthenticationFilterTest {
         return user;
     }
 
+    private User passwordUserWithoutPhone(String login) {
+        User user = new User();
+        user.setLogin(login);
+        user.setActive(true);
+        user.setParameters(Map.of("passwordCredentialsEnabled", true));
+        return user;
+    }
+
+    private void stubBearerUser(HttpServletRequest request, String login, User user) {
+        String token = "validToken";
+        when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer " + token);
+        when(jwtTokenService.isValid(token)).thenReturn(true);
+        when(jwtTokenService.getLogin(token)).thenReturn(login);
+        when(jwtTokenService.getDeviceId(token)).thenReturn(null);
+        when(jwtTokenService.getRoles(token)).thenReturn(List.of("USER"));
+        when(userRepository.findById(login)).thenReturn(Optional.of(user));
+    }
+
     @TestFactory
     Stream<DynamicTest> testDoFilterInternal() {
         return Stream.of(
@@ -227,6 +245,70 @@ class JwtAuthenticationFilterTest {
                 jwtAuthenticationFilter.doFilterInternal(request, response, chain);
 
                 assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+                verify(chain).doFilter(request, response);
+            }),
+            dynamicTest("Authenticate password user without phone for salon onboarding create", () -> {
+                resetTestState();
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                HttpServletResponse response = mock(HttpServletResponse.class);
+                FilterChain chain = mock(FilterChain.class);
+                String login = "newowner";
+
+                when(request.getMethod()).thenReturn("POST");
+                when(request.getRequestURI()).thenReturn("/api/v1/bookslot/onboarding/workspaces");
+                stubBearerUser(request, login, passwordUserWithoutPhone(login));
+
+                jwtAuthenticationFilter.doFilterInternal(request, response, chain);
+
+                assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+                verify(chain).doFilter(request, response);
+            }),
+            dynamicTest("Authenticate password user without phone for admin calendar APIs", () -> {
+                resetTestState();
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                HttpServletResponse response = mock(HttpServletResponse.class);
+                FilterChain chain = mock(FilterChain.class);
+                String login = "newowner";
+
+                when(request.getMethod()).thenReturn("GET");
+                when(request.getRequestURI()).thenReturn("/api/v1/bookslot/admin/reservations");
+                stubBearerUser(request, login, passwordUserWithoutPhone(login));
+
+                jwtAuthenticationFilter.doFilterInternal(request, response, chain);
+
+                assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+                verify(chain).doFilter(request, response);
+            }),
+            dynamicTest("Authenticate password user without phone for admin billing", () -> {
+                resetTestState();
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                HttpServletResponse response = mock(HttpServletResponse.class);
+                FilterChain chain = mock(FilterChain.class);
+                String login = "newowner";
+
+                when(request.getMethod()).thenReturn("GET");
+                when(request.getRequestURI()).thenReturn("/api/v1/bookslot/admin/billing");
+                stubBearerUser(request, login, passwordUserWithoutPhone(login));
+
+                jwtAuthenticationFilter.doFilterInternal(request, response, chain);
+
+                assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+                verify(chain).doFilter(request, response);
+            }),
+            dynamicTest("Skip authentication for password user without phone on unrelated API", () -> {
+                resetTestState();
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                HttpServletResponse response = mock(HttpServletResponse.class);
+                FilterChain chain = mock(FilterChain.class);
+                String login = "newowner";
+
+                when(request.getMethod()).thenReturn("GET");
+                when(request.getRequestURI()).thenReturn("/api/v1/shop/orders");
+                stubBearerUser(request, login, passwordUserWithoutPhone(login));
+
+                jwtAuthenticationFilter.doFilterInternal(request, response, chain);
+
+                assertNull(SecurityContextHolder.getContext().getAuthentication());
                 verify(chain).doFilter(request, response);
             })
         );

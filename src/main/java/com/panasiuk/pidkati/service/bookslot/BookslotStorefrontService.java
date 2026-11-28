@@ -26,6 +26,7 @@ public class BookslotStorefrontService {
     private final BookslotPortfolioAssetRepository portfolioRepository;
     private final BookslotWorkspaceSettingsRepository settingsRepository;
     private final BookslotBillingService billingService;
+    private final BookslotClaimService claimService;
 
     public WorkspacePublicDto workspaceByHost(String hostLabel) {
         return workspaceRepository.findByHostLabelAndPublishedTrue(hostLabel)
@@ -65,8 +66,10 @@ public class BookslotStorefrontService {
     }
 
     private WorkspacePublicDto toPublicDto(BookslotWorkspace workspace) {
-        return WorkspacePublicDto.fromEntity(workspace)
+        WorkspacePublicDto dto = WorkspacePublicDto.fromEntity(workspace)
                 .setBookingsEnabled(billingService.bookingsEnabled(workspace.getId()));
+        claimService.attachPublicClaim(workspace, dto);
+        return dto;
     }
 
     private List<TreatmentPublicDto> mapTreatments(BookslotWorkspace workspace) {
