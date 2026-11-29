@@ -1,9 +1,8 @@
 package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.PortfolioAssetAdminDto;
+import com.panasiuk.pidkati.service.bookslot.storage.BookslotObjectStorage;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -11,8 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.InputStream;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -27,9 +25,7 @@ public class BookslotPortfolioUploadService {
 
     private final BookslotAdminPortfolioService portfolioService;
     private final BookslotWorkspaceGuard workspaceGuard;
-
-    @Value("${bookslot.portfolio.upload-dir:./data/bookslot-uploads}")
-    private String uploadDir;
+    private final BookslotObjectStorage objectStorage;
 
     public String storeFile(String workspaceId, MultipartFile file) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
@@ -40,17 +36,21 @@ public class BookslotPortfolioUploadService {
         if (!ALLOWED.contains(contentType)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unsupported_media");
         }
-        String ext = extension(contentType);
-        String id = "pf_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
-        Path dir = Path.of(uploadDir, workspaceId).toAbsolutePath().normalize();
-        try {
-            Files.createDirectories(dir);
-            Path target = dir.resolve(id + ext);
-            file.transferTo(target.toFile());
+        if (workspaceId == null || !workspaceId.matches("[A-Za-z0-9_-]{1,80}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "workspace_required");
+        }
+        String filename = "pf_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10) + extension(contentType);
+        String key = workspaceId + "/" + filename;
+        try (InputStream body = file.getInputStream()) {
+            objectStorage.put(key, body, file.getSize(), contentType);
         } catch (IOException ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "upload_failed");
         }
-        return "/api/v1/bookslot/public/portfolio-files/" + workspaceId + "/" + id + ext;
+        String publicUrl = objectStorage.publicUrl(key);
+        if (publicUrl != null && !publicUrl.isBlank()) {
+            return publicUrl;
+        }
+        return "/api/v1/bookslot/public/portfolio-files/" + key;
     }
 
     public PortfolioAssetAdminDto store(String workspaceId, MultipartFile file, String caption) {
@@ -68,15 +68,13 @@ public class BookslotPortfolioUploadService {
     }
 
     public Resource load(String workspaceId, String filename) {
+        if (workspaceId == null || !workspaceId.matches("[A-Za-z0-9_-]{1,80}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "workspace_required");
+        }
         if (!filename.matches("pf_[a-zA-Z0-9]{6,16}\\.(jpg|jpeg|png|webp|gif|mp4|webm|mov)")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid_filename");
         }
-        Path file = Path.of(uploadDir, workspaceId, filename).toAbsolutePath().normalize();
-        Path root = Path.of(uploadDir).toAbsolutePath().normalize();
-        if (!file.startsWith(root) || !Files.isRegularFile(file)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "file_not_found");
-        }
-        return new FileSystemResource(file);
+        return objectStorage.get(workspaceId + "/" + filename);
     }
 
     private static String extension(String contentType) {
