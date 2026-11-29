@@ -97,7 +97,7 @@ public class BookslotWorkspace {
     private LocalDateTime updatedAt;
 
     public boolean heroKickerIsEnabled() {
-        return heroKickerEnabled == null || heroKickerEnabled;
+        return Boolean.TRUE.equals(heroKickerEnabled);
     }
 
     public boolean heroHintIsEnabled() {

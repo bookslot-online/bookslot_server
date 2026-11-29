@@ -74,6 +74,9 @@ class BookslotEmailBrandTest {
         assertEquals(998, img.getWidth(), "email-logo.png must be the Bookslot wordmark (998×254), not SushiBoss");
         assertEquals(254, img.getHeight(), "email-logo.png must be the Bookslot wordmark (998×254), not SushiBoss");
         assertNotEquals(280, img.getWidth(), "email-logo.png is still the SushiBoss 280×74 logo");
+        assertTrue(
+                hasAlphaNotFlatWhiteBackdrop(img),
+                "email-logo.png must be the transparent wordmark (bookslot-logo-dark), not the light lockup with white fill");
 
         Path iconPng = Path.of("src/main/resources/icon.png");
         if (Files.exists(iconPng)) {
@@ -103,6 +106,24 @@ class BookslotEmailBrandTest {
                 "email-logo.png must be preferred over icon.png/icon.svg");
         assertTrue(java.contains("addInline(\"app-icon\""));
         assertFalse(java.toLowerCase().contains("sushiboss"));
+    }
+
+    /** Light lockup has ~2400+ near-white opaque pixels; dark/transparent lockup has far fewer. */
+    private static boolean hasAlphaNotFlatWhiteBackdrop(BufferedImage img) {
+        int whiteOpaque = 0;
+        for (int y = 0; y < img.getHeight(); y++) {
+            for (int x = 0; x < img.getWidth(); x++) {
+                int argb = img.getRGB(x, y);
+                int a = (argb >> 24) & 0xff;
+                int r = (argb >> 16) & 0xff;
+                int g = (argb >> 8) & 0xff;
+                int b = argb & 0xff;
+                if (a > 200 && r > 240 && g > 240 && b > 240) {
+                    whiteOpaque++;
+                }
+            }
+        }
+        return whiteOpaque < 800;
     }
 
     @Test
