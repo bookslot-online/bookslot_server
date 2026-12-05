@@ -14,6 +14,16 @@ class BookslotResultAssetLayoutsTest {
         List<HeroSlideLayout> aligned = BookslotResultAssetLayouts.align(List.of("a.jpg"), null);
         assertEquals("cover", aligned.get(0).getFit());
         assertEquals(50.0, aligned.get(0).getFocusX());
+        assertEquals(1.0, aligned.get(0).getScale());
+    }
+
+    @Test
+    void sanitize_keepsCoverZoom() {
+        HeroSlideLayout zoomed = BookslotResultAssetLayouts.sanitize(
+                new HeroSlideLayout().setFit("cover").setFocusX(20.0).setFocusY(80.0).setScale(2.4)
+        );
+        assertEquals(2.4, zoomed.getScale());
+        assertEquals(20.0, zoomed.getFocusX());
     }
 
     @Test

@@ -20,7 +20,8 @@ public final class BookslotResultAssetLayouts {
         return new HeroSlideLayout()
                 .setFit(FIT_COVER)
                 .setFocusX(DEFAULT_FOCUS)
-                .setFocusY(DEFAULT_FOCUS);
+                .setFocusY(DEFAULT_FOCUS)
+                .setScale(BookslotHeroSlideLayouts.DEFAULT_SCALE);
     }
 
     public static String sanitizeFit(String raw) {
@@ -34,7 +35,8 @@ public final class BookslotResultAssetLayouts {
         return new HeroSlideLayout()
                 .setFit(sanitizeFit(raw.getFit()))
                 .setFocusX(BookslotHeroTextStyle.sanitizeCopyPercent(raw.getFocusX(), DEFAULT_FOCUS))
-                .setFocusY(BookslotHeroTextStyle.sanitizeCopyPercent(raw.getFocusY(), DEFAULT_FOCUS));
+                .setFocusY(BookslotHeroTextStyle.sanitizeCopyPercent(raw.getFocusY(), DEFAULT_FOCUS))
+                .setScale(BookslotHeroSlideLayouts.sanitizeScale(raw.getScale()));
     }
 
     public static List<HeroSlideLayout> align(List<String> paths, List<HeroSlideLayout> layouts) {
