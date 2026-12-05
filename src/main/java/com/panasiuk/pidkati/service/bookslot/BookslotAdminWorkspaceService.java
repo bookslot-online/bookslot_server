@@ -1,5 +1,7 @@
 package com.panasiuk.pidkati.service.bookslot;
 
+import com.panasiuk.pidkati.dto.bookslot.OwnerCopyLocaleTranslateRequest;
+import com.panasiuk.pidkati.dto.bookslot.OwnerCopyLocaleTranslateResponse;
 import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
 import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
@@ -14,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +30,16 @@ public class BookslotAdminWorkspaceService {
     public WorkspaceAdminDto get(String workspaceId) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
         return WorkspaceAdminDto.fromEntity(load(workspaceId));
+    }
+
+    public OwnerCopyLocaleTranslateResponse translateLocale(String workspaceId, OwnerCopyLocaleTranslateRequest request) {
+        workspaceGuard.assertCanAccessWorkspace(workspaceId);
+        BookslotWorkspace workspace = load(workspaceId);
+        OwnerCopyLocaleTranslateResponse response = ownerCopyTranslationService.translateLocale(workspace, request);
+        if (Boolean.TRUE.equals(request.getRememberRetranslatePolicy())) {
+            workspaceRepository.save(workspace);
+        }
+        return response;
     }
 
     public WorkspaceAdminDto patch(String workspaceId, WorkspaceAdminDto patch) {
@@ -100,6 +113,10 @@ public class BookslotAdminWorkspaceService {
         if (patch.getAccentColorHex() != null) {
             w.setAccentColorHex(patch.getAccentColorHex());
         }
+        applyOptionalAccentHex(patch.getAccentColorHexLight(), w::setAccentColorHexLight);
+        applyOptionalAccentHex(patch.getAccentColorHexDark(), w::setAccentColorHexDark);
+        applyOptionalAccentHex(patch.getAccentForegroundHexLight(), w::setAccentForegroundHexLight);
+        applyOptionalAccentHex(patch.getAccentForegroundHexDark(), w::setAccentForegroundHexDark);
         if (patch.getHeroKickerEnabled() != null) {
             w.setHeroKickerEnabled(patch.getHeroKickerEnabled());
         }
@@ -137,6 +154,15 @@ public class BookslotAdminWorkspaceService {
             } catch (IllegalArgumentException ex) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
             }
+        }
+        if (patch.getServiceCatalogEnabled() != null) {
+            w.setServiceCatalogEnabled(patch.getServiceCatalogEnabled());
+        }
+        if (patch.getServiceCatalogMinCount() != null) {
+            w.setServiceCatalogMinCount(BookslotServiceCatalogLayout.sanitizeMinCount(patch.getServiceCatalogMinCount()));
+        }
+        if (patch.getServiceCatalogDetailSize() != null) {
+            w.setServiceCatalogDetailSize(BookslotServiceCatalogLayout.sanitizeDetailSize(patch.getServiceCatalogDetailSize()));
         }
         WorkspaceAdminDto saved = WorkspaceAdminDto.fromEntity(workspaceRepository.save(w));
         if (copy.policyRequired()) {
@@ -181,5 +207,16 @@ public class BookslotAdminWorkspaceService {
     private BookslotWorkspace load(String workspaceId) {
         return workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+    }
+
+    private static void applyOptionalAccentHex(String raw, Consumer<String> setter) {
+        if (raw == null) {
+            return;
+        }
+        String normalized = BookslotAccentColors.sanitizeOptionalHex(raw);
+        if (normalized == null) {
+            return;
+        }
+        setter.accept(normalized.isEmpty() ? null : normalized);
     }
 }

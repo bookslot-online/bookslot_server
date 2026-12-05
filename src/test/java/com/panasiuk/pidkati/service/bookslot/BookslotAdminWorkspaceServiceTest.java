@@ -1,7 +1,6 @@
 package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
-import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.i18n.AppLocales;
@@ -72,7 +71,7 @@ class BookslotAdminWorkspaceServiceTest {
     }
 
     @Test
-    void patch_requiresPolicyWhenManualLocaleAndSourceTaglineChanged() {
+    void patch_savesWithoutPolicyWhenManualLocaleAndSourceTaglineChanged() {
         BookslotWorkspace workspace = new BookslotWorkspace()
                 .setId("ws")
                 .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "Old", "de", "Manuell")))
@@ -80,15 +79,17 @@ class BookslotAdminWorkspaceServiceTest {
         when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
         when(workspaceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        assertThrows(TranslationPolicyRequiredException.class, () ->
-                service.patch("ws", new WorkspaceAdminDto()
-                        .setSourceLocale("uk")
-                        .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "New")))
-                        .setManualLocalesByField(new LinkedHashMap<>(Map.of("tagline", List.of("de"))))));
+        WorkspaceAdminDto result = service.patch("ws", new WorkspaceAdminDto()
+                .setSourceLocale("uk")
+                .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", "New")))
+                .setManualLocalesByField(new LinkedHashMap<>(Map.of("tagline", List.of("de")))));
 
+        assertEquals("New", result.getTaglineByLocale().get("uk"));
+        assertEquals("Manuell", result.getTaglineByLocale().get("de"));
+        assertEquals(Boolean.TRUE, result.getTranslationQueued());
         verify(workspaceRepository).save(any());
         verify(translator, never()).translate(anyString(), anyString(), anyList());
-        verify(workspaceTranslateAllService, never()).enqueueProfile(anyString());
+        verify(workspaceTranslateAllService).enqueueProfile("ws");
     }
 
     @Test

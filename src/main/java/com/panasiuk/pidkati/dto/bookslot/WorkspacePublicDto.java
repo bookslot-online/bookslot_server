@@ -48,6 +48,10 @@ public class WorkspacePublicDto {
     private List<String> heroAssetPaths;
     private List<HeroSlideLayout> heroSlideLayouts;
     private String accentColorHex;
+    private String accentColorHexLight;
+    private String accentColorHexDark;
+    private String accentForegroundHexLight;
+    private String accentForegroundHexDark;
     private String heroTextMode;
     private String heroTextSize;
     private String heroTextColor;
@@ -60,6 +64,9 @@ public class WorkspacePublicDto {
     private String claimStatus;
     private String claimToken;
     private Instant claimExpiresAt;
+    private Boolean serviceCatalogEnabled;
+    private Integer serviceCatalogMinCount;
+    private String serviceCatalogDetailSize;
 
     public static WorkspacePublicDto fromEntity(BookslotWorkspace w) {
         return new WorkspacePublicDto()
@@ -89,6 +96,10 @@ public class WorkspacePublicDto {
                 .setHeroAssetPaths(w.resolvedHeroAssetPaths())
                 .setHeroSlideLayouts(BookslotHeroSlideLayouts.align(w.resolvedHeroAssetPaths(), w.getHeroSlideLayouts()))
                 .setAccentColorHex(w.getAccentColorHex())
+                .setAccentColorHexLight(w.getAccentColorHexLight())
+                .setAccentColorHexDark(w.getAccentColorHexDark())
+                .setAccentForegroundHexLight(w.getAccentForegroundHexLight())
+                .setAccentForegroundHexDark(w.getAccentForegroundHexDark())
                 .setHeroTextMode(BookslotHeroTextStyle.sanitizeMode(w.getHeroTextMode()))
                 .setHeroTextSize(BookslotHeroTextStyle.sanitizeSize(w.getHeroTextSize()))
                 .setHeroTextColor(BookslotHeroTextStyle.sanitizeColor(w.getHeroTextColor(), w.getHeroTextMode()))
@@ -96,6 +107,9 @@ public class WorkspacePublicDto {
                 .setHeroCopyY(BookslotHeroTextStyle.sanitizeCopyPercent(w.getHeroCopyY(), BookslotHeroTextStyle.DEFAULT_COPY_Y))
                 .setIanaTimeZone(w.getIanaTimeZone())
                 .setWeeklyHours(w.getWeeklyHours() != null ? new ArrayList<>(w.getWeeklyHours()) : new ArrayList<>())
-                .setDefaultCurrency(BookslotCurrency.sanitizeOrDefault(w.getDefaultCurrency()));
+                .setDefaultCurrency(BookslotCurrency.sanitizeOrDefault(w.getDefaultCurrency()))
+                .setServiceCatalogEnabled(w.serviceCatalogIsEnabled())
+                .setServiceCatalogMinCount(w.resolvedServiceCatalogMinCount())
+                .setServiceCatalogDetailSize(w.resolvedServiceCatalogDetailSize());
     }
 }

@@ -186,7 +186,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
         log.warn("Upload too large: {}", e.getMessage());
         ErrorResponse errorResponse = new ErrorResponse(
-            "Image is too large. Maximum size is 20 MB.",
+            "File is too large (photos 20 MB, video 80 MB).",
             "FILE_TOO_LARGE"
         );
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(errorResponse);

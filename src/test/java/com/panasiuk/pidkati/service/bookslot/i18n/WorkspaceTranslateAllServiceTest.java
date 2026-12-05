@@ -23,7 +23,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
+import com.panasiuk.pidkati.dto.bookslot.TranslationRunRequest;
+import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -108,6 +112,7 @@ class WorkspaceTranslateAllServiceTest {
                 .setPendingUnits(new ArrayList<>(List.of("profile")))
                 .setCurrentKind("service")
                 .setCurrentLabel("Манікюр");
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspaceWithTagline("ws")));
         when(jobRepository.findById("ws")).thenReturn(Optional.of(running));
         when(jobRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws")).thenReturn(List.of(
@@ -193,6 +198,34 @@ class WorkspaceTranslateAllServiceTest {
                 .setContentSourceLocale("en")
                 .setTaglineByLocale(new LinkedHashMap<>(Map.of("uk", uk, "en", uk)));
         assertEquals("uk", WorkspaceTranslateAllService.resolveSourceLocale(workspace));
+    }
+
+    @Test
+    void run_requiresPolicyWhenManualLocalesExist() {
+        BookslotWorkspace workspace = workspaceWithTagline("ws")
+                .setManualLocalesByField(new LinkedHashMap<>(Map.of("tagline", List.of("de"))));
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
+
+        assertThrows(TranslationPolicyRequiredException.class, () -> service.run("ws"));
+        verify(jobRepository, never()).save(any());
+    }
+
+    @Test
+    void run_acceptsRememberedPolicyFromRequest() {
+        BookslotWorkspace workspace = workspaceWithTagline("ws")
+                .setManualLocalesByField(new LinkedHashMap<>(Map.of("tagline", List.of("de"))));
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(workspace));
+        when(workspaceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws")).thenReturn(List.of());
+        when(jobRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(jobRepository.findById("ws")).thenReturn(Optional.empty());
+
+        service.run("ws", new TranslationRunRequest()
+                .setRetranslatePolicy("KEEP_MANUAL")
+                .setRememberRetranslatePolicy(true));
+
+        assertEquals("KEEP_MANUAL", workspace.getContentRetranslatePolicy());
+        verify(jobRepository).save(any());
     }
 
     @Test

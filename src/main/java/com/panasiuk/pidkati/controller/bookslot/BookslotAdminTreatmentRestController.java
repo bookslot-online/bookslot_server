@@ -42,6 +42,11 @@ public class BookslotAdminTreatmentRestController {
         return treatmentService.rewriteCategory(dto);
     }
 
+    @PutMapping("/categories/register")
+    public List<String> registerCategory(@RequestBody TreatmentCategoryRewriteDto dto) {
+        return treatmentService.registerCategory(dto);
+    }
+
     @PutMapping("/{id}")
     public TreatmentAdminDto replace(@PathVariable String id, @RequestBody TreatmentAdminDto dto) {
         return treatmentService.replace(id, dto);

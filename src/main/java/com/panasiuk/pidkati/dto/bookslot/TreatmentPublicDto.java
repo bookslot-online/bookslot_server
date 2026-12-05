@@ -1,7 +1,9 @@
 package com.panasiuk.pidkati.dto.bookslot;
 
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.service.bookslot.BookslotCurrency;
+import com.panasiuk.pidkati.service.bookslot.BookslotResultAssetLayouts;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -25,6 +27,7 @@ public class TreatmentPublicDto {
     private int durationMinutes;
     private String coverAssetPath;
     private List<String> resultAssetPaths;
+    private List<HeroSlideLayout> resultAssetLayouts;
     private int sortIndex;
 
     public static TreatmentPublicDto fromEntity(BookslotTreatment t) {
@@ -43,6 +46,8 @@ public class TreatmentPublicDto {
                 .setDurationMinutes(t.getDurationMinutes())
                 .setCoverAssetPath(t.getCoverAssetPath())
                 .setResultAssetPaths(t.getResultAssetPaths() != null ? new ArrayList<>(t.getResultAssetPaths()) : new ArrayList<>())
+                .setResultAssetLayouts(BookslotResultAssetLayouts.align(
+                        t.getResultAssetPaths(), t.getResultAssetLayouts()))
                 .setSortIndex(t.getSortIndex());
     }
 }

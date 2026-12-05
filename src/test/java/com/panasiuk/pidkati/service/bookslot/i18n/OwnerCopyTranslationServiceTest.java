@@ -1,6 +1,9 @@
 package com.panasiuk.pidkati.service.bookslot.i18n;
 
+import com.panasiuk.pidkati.dto.bookslot.OwnerCopyLocaleTranslateFieldDto;
+import com.panasiuk.pidkati.dto.bookslot.OwnerCopyLocaleTranslateRequest;
 import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
+import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -51,6 +55,45 @@ class OwnerCopyTranslationServiceTest {
         assertEquals(uk, workspace.getTaglineByLocale().get("uk"));
         assertEquals("uk", workspace.getContentSourceLocale());
         verify(translator).translate(eq("uk"), any(), anyList());
+    }
+
+    @Test
+    void translateLocale_returnsSingleTargetLanguage() {
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "Savitska Studio")));
+        when(translator.translate(eq("uk"), eq("Savitska Studio"), anyList(), eq(List.of("en"))))
+                .thenReturn(Map.of("title", Map.of("en", "Family photoshoot")));
+
+        OwnerCopyLocaleTranslateRequest request = new OwnerCopyLocaleTranslateRequest()
+                .setSourceLocale("uk")
+                .setTargetLocale("en")
+                .setFields(List.of(new OwnerCopyLocaleTranslateFieldDto()
+                        .setId("title")
+                        .setRole("treatment title")
+                        .setSourceText("Сімейна фотосесія")));
+
+        var response = new OwnerCopyTranslationService(translator).translateLocale(workspace, request);
+
+        assertEquals("Family photoshoot", response.getValuesByField().get("title"));
+    }
+
+    @Test
+    void translateLocale_requiresPolicyWhenTargetLocaleIsManual() {
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "Savitska")));
+
+        OwnerCopyLocaleTranslateRequest request = new OwnerCopyLocaleTranslateRequest()
+                .setSourceLocale("uk")
+                .setTargetLocale("en")
+                .setManualLocalesByField(Map.of("title", List.of("en")))
+                .setFields(List.of(new OwnerCopyLocaleTranslateFieldDto()
+                        .setId("title")
+                        .setRole("treatment title")
+                        .setSourceText("Сімейна фотосесія")));
+
+        assertThrows(
+                TranslationPolicyRequiredException.class,
+                () -> new OwnerCopyTranslationService(translator).translateLocale(workspace, request));
     }
 
     @Test

@@ -1,6 +1,9 @@
 package com.panasiuk.pidkati.controller.bookslot;
 
+import com.panasiuk.pidkati.dto.bookslot.OwnerCopyLocaleTranslateRequest;
+import com.panasiuk.pidkati.dto.bookslot.OwnerCopyLocaleTranslateResponse;
 import com.panasiuk.pidkati.dto.bookslot.TranslationJobDto;
+import com.panasiuk.pidkati.dto.bookslot.TranslationRunRequest;
 import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
 import com.panasiuk.pidkati.service.bookslot.BookslotAdminWorkspaceService;
 import com.panasiuk.pidkati.service.bookslot.BookslotPortfolioUploadService;
@@ -54,9 +57,18 @@ public class BookslotAdminWorkspaceRestController {
         return workspaceService.addHeroAsset(workspaceId, path);
     }
 
+    @PostMapping("/{workspaceId}/translations/locale")
+    public OwnerCopyLocaleTranslateResponse translateLocale(
+            @PathVariable String workspaceId,
+            @RequestBody OwnerCopyLocaleTranslateRequest request) {
+        return workspaceService.translateLocale(workspaceId, request);
+    }
+
     @PostMapping("/{workspaceId}/translations/run")
-    public TranslationJobDto runTranslations(@PathVariable String workspaceId) {
-        return workspaceTranslateAllService.run(workspaceId);
+    public TranslationJobDto runTranslations(
+            @PathVariable String workspaceId,
+            @RequestBody(required = false) TranslationRunRequest request) {
+        return workspaceTranslateAllService.run(workspaceId, request);
     }
 
     @GetMapping("/{workspaceId}/translations/status")

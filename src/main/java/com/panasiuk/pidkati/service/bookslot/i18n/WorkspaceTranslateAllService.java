@@ -2,8 +2,10 @@ package com.panasiuk.pidkati.service.bookslot.i18n;
 
 import com.panasiuk.pidkati.config.bookslot.TranslationJobExecutorConfig;
 import com.panasiuk.pidkati.dto.bookslot.TranslationJobDto;
+import com.panasiuk.pidkati.dto.bookslot.TranslationRunRequest;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
 import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
+import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
 import com.panasiuk.pidkati.model.bookslot.BookslotTranslationJob;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
@@ -52,7 +54,24 @@ public class WorkspaceTranslateAllService {
     }
 
     public TranslationJobDto run(String workspaceId) {
+        return run(workspaceId, null);
+    }
+
+    public TranslationJobDto run(String workspaceId, TranslationRunRequest request) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
+        BookslotWorkspace workspace = workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+        TranslationRunRequest body = request != null ? request : new TranslationRunRequest();
+        RetranslatePolicy requestPolicy = RetranslatePolicy.parse(body.getRetranslatePolicy());
+        if (translateAllNeedsPolicy(workspace)
+                && requestPolicy == null
+                && RetranslatePolicy.parse(workspace.getContentRetranslatePolicy()) == null) {
+            throw new TranslationPolicyRequiredException();
+        }
+        if (requestPolicy != null && Boolean.TRUE.equals(body.getRememberRetranslatePolicy())) {
+            workspace.setContentRetranslatePolicy(requestPolicy.name());
+            workspaceRepository.save(workspace);
+        }
         List<String> units = new ArrayList<>();
         units.add(KIND_PROFILE);
         for (BookslotTreatment treatment : treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc(workspaceId)) {
@@ -222,6 +241,30 @@ public class WorkspaceTranslateAllService {
         return RetranslatePolicy.REPLACE_AUTO.name().equals(workspace.getContentRetranslatePolicy())
                 ? RetranslatePolicy.REPLACE_AUTO.name()
                 : RetranslatePolicy.KEEP_MANUAL.name();
+    }
+
+    private boolean translateAllNeedsPolicy(BookslotWorkspace workspace) {
+        if (hasManualLocales(workspace.getManualLocalesByField())) {
+            return true;
+        }
+        for (BookslotTreatment treatment : treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc(workspace.getId())) {
+            if (hasManualLocales(treatment.getManualLocalesByField())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasManualLocales(Map<String, List<String>> manualsByField) {
+        if (manualsByField == null || manualsByField.isEmpty()) {
+            return false;
+        }
+        for (List<String> locales : manualsByField.values()) {
+            if (locales != null && !locales.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static WorkspaceAdminDto workspaceUnitDto(BookslotWorkspace workspace, String sourceLocale, String policy) {

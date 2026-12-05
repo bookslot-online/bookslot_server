@@ -36,6 +36,7 @@ public class BookslotPortfolioUploadService {
         if (!ALLOWED.contains(contentType)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unsupported_media");
         }
+        BookslotPortfolioMediaLimits.assertWithinLimit(file, contentType);
         if (workspaceId == null || !workspaceId.matches("[A-Za-z0-9_-]{1,80}")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "workspace_required");
         }

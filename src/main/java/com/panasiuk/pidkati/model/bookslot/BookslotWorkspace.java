@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 import lombok.experimental.Accessors;
+import com.panasiuk.pidkati.service.bookslot.BookslotServiceCatalogLayout;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -62,6 +63,14 @@ public class BookslotWorkspace {
     /** Per-slide contain/cover + focal point, aligned with heroAssetPaths. */
     private List<HeroSlideLayout> heroSlideLayouts = new ArrayList<>();
     private String accentColorHex;
+    /** Optional button fill override when the site runs in light mode. */
+    private String accentColorHexLight;
+    /** Optional button fill override when the site runs in dark mode. */
+    private String accentColorHexDark;
+    /** Optional label color on accent buttons in light mode. */
+    private String accentForegroundHexLight;
+    /** Optional label color on accent buttons in dark mode. */
+    private String accentForegroundHexDark;
     /** nothing | glass | plaque — readability of hero copy on media. */
     private String heroTextMode;
     /** s | m | l — scale for the whole hero copy block. */
@@ -89,6 +98,14 @@ public class BookslotWorkspace {
     private String contentSourceLocale;
     /** Locale ids the owner edited by hand, keyed by translatable field id. */
     private Map<String, List<String>> manualLocalesByField = new LinkedHashMap<>();
+    /** Null = on. When false, the public site keeps large service cards. */
+    private Boolean serviceCatalogEnabled;
+    /** Minimum services before list layout; null = {@link BookslotServiceCatalogLayout#DEFAULT_MIN_COUNT}. */
+    private Integer serviceCatalogMinCount;
+    /** Photo card height preset on the public site; null = standard. */
+    private String serviceCatalogDetailSize;
+    /** Admin-defined group labels per UI locale (may exist before any service uses them). */
+    private Map<String, List<String>> serviceGroupNamesByLocale = new LinkedHashMap<>();
 
     @CreatedDate
     private LocalDateTime createdAt;
@@ -102,6 +119,18 @@ public class BookslotWorkspace {
 
     public boolean heroHintIsEnabled() {
         return heroHintEnabled == null || heroHintEnabled;
+    }
+
+    public boolean serviceCatalogIsEnabled() {
+        return BookslotServiceCatalogLayout.isEnabled(serviceCatalogEnabled);
+    }
+
+    public int resolvedServiceCatalogMinCount() {
+        return BookslotServiceCatalogLayout.sanitizeMinCount(serviceCatalogMinCount);
+    }
+
+    public String resolvedServiceCatalogDetailSize() {
+        return BookslotServiceCatalogLayout.resolvedDetailSize(serviceCatalogDetailSize);
     }
 
     public List<String> resolvedHeroAssetPaths() {

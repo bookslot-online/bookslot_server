@@ -4,6 +4,7 @@ import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentCategoryRewriteDto;
 import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
@@ -55,6 +56,8 @@ public class BookslotAdminTreatmentService {
 
         applyCurrency(dto);
         BookslotTreatment entity = dto.toEntity();
+        entity.setResultAssetLayouts(BookslotResultAssetLayouts.align(
+                entity.getResultAssetPaths(), dto.getResultAssetLayouts()));
         entity.setTitlesByLocale(new LinkedHashMap<>());
         entity.setDescriptionsByLocale(new LinkedHashMap<>());
         entity.setCategoriesByLocale(new LinkedHashMap<>());
@@ -62,6 +65,7 @@ public class BookslotAdminTreatmentService {
         OwnerCopyTranslationService.CopyPersistResult copy =
                 ownerCopyTranslationService.persistTreatmentSource(entity, dto, workspace);
         persistWorkspaceAfterCopy(workspace, previousSource, dto.getRememberRetranslatePolicy());
+        rememberCategoryOnWorkspace(workspace, dto);
         BookslotTreatment saved = treatmentRepository.save(entity);
         return finishTreatmentSave(saved, copy);
     }
@@ -81,12 +85,24 @@ public class BookslotAdminTreatmentService {
         String previousSource = workspace.getContentSourceLocale();
         OwnerCopyTranslationService.CopyPersistResult copy =
                 ownerCopyTranslationService.persistTreatmentSource(existing, dto, workspace);
+        List<String> previousPaths = existing.getResultAssetPaths() == null
+                ? List.of()
+                : new ArrayList<>(existing.getResultAssetPaths());
+        List<HeroSlideLayout> previousLayouts = existing.getResultAssetLayouts();
         BookslotTreatment next = dto.toEntity();
+        if (dto.getResultAssetLayouts() != null) {
+            next.setResultAssetLayouts(BookslotResultAssetLayouts.align(
+                    next.getResultAssetPaths(), dto.getResultAssetLayouts()));
+        } else {
+            next.setResultAssetLayouts(BookslotResultAssetLayouts.remapByPath(
+                    previousPaths, previousLayouts, next.getResultAssetPaths()));
+        }
         next.setTitlesByLocale(existing.getTitlesByLocale());
         next.setDescriptionsByLocale(existing.getDescriptionsByLocale());
         next.setCategoriesByLocale(existing.getCategoriesByLocale());
         next.setManualLocalesByField(existing.getManualLocalesByField());
         persistWorkspaceAfterCopy(workspace, previousSource, dto.getRememberRetranslatePolicy());
+        rememberCategoryOnWorkspace(workspace, dto);
         BookslotTreatment saved = treatmentRepository.save(next);
         return finishTreatmentSave(saved, copy);
     }
@@ -99,6 +115,11 @@ public class BookslotAdminTreatmentService {
         List<String> photos = existing.getResultAssetPaths() == null ? new ArrayList<>() : new ArrayList<>(existing.getResultAssetPaths());
         photos.add(path);
         existing.setResultAssetPaths(photos);
+        List<HeroSlideLayout> layouts = existing.getResultAssetLayouts() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(existing.getResultAssetLayouts());
+        layouts.add(BookslotResultAssetLayouts.defaults());
+        existing.setResultAssetLayouts(BookslotResultAssetLayouts.align(photos, layouts));
         if (existing.getCoverAssetPath() == null || existing.getCoverAssetPath().isBlank()) {
             existing.setCoverAssetPath(path);
         }
@@ -112,6 +133,25 @@ public class BookslotAdminTreatmentService {
         treatmentRepository.deleteById(id);
     }
 
+    public List<String> registerCategory(TreatmentCategoryRewriteDto dto) {
+        if (dto.getWorkspaceId() == null || dto.getWorkspaceId().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "workspace_required");
+        }
+        String name = dto.getTo() == null ? "" : dto.getTo().trim();
+        if (name.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "category_required");
+        }
+        String sourceLocale = dto.getSourceLocale() == null ? "" : dto.getSourceLocale().trim();
+        if (sourceLocale.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "source_locale_required");
+        }
+        workspaceGuard.assertCanAccessWorkspace(dto.getWorkspaceId());
+        BookslotWorkspace workspace = loadWorkspace(dto.getWorkspaceId());
+        BookslotTreatmentCategoryCatalog.ensure(workspace, sourceLocale, name);
+        workspaceRepository.save(workspace);
+        return BookslotTreatmentCategoryCatalog.namesForLocale(workspace, sourceLocale);
+    }
+
     public List<TreatmentAdminDto> rewriteCategory(TreatmentCategoryRewriteDto dto) {
         if (dto.getWorkspaceId() == null || dto.getWorkspaceId().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "workspace_required");
@@ -122,12 +162,18 @@ public class BookslotAdminTreatmentService {
         }
         workspaceGuard.assertCanAccessWorkspace(dto.getWorkspaceId());
         String to = dto.getTo() == null ? "" : dto.getTo().trim();
+        String matchLocale = dto.getSourceLocale() == null ? "" : dto.getSourceLocale().trim();
         if (from.equalsIgnoreCase(to)) {
             return list(dto.getWorkspaceId());
         }
+        if (!matchLocale.isEmpty()) {
+            BookslotWorkspace catalogWorkspace = loadWorkspace(dto.getWorkspaceId());
+            BookslotTreatmentCategoryCatalog.rename(catalogWorkspace, matchLocale, from, to);
+            workspaceRepository.save(catalogWorkspace);
+        }
         List<BookslotTreatment> changed = new ArrayList<>();
         for (BookslotTreatment treatment : treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc(dto.getWorkspaceId())) {
-            if (!categoryMatches(treatment, from)) {
+            if (!categoryMatches(treatment, from, matchLocale)) {
                 continue;
             }
             changed.add(treatment);
@@ -170,17 +216,44 @@ public class BookslotAdminTreatmentService {
     }
 
     static boolean categoryMatches(BookslotTreatment treatment, String from) {
+        return categoryMatches(treatment, from, "");
+    }
+
+    static boolean categoryMatches(BookslotTreatment treatment, String from, String sourceLocale) {
         Map<String, String> map = treatment.getCategoriesByLocale();
         if (map == null || map.isEmpty()) {
             return false;
         }
-        String needle = from.trim().toLowerCase(Locale.ROOT);
+        String needle = BookslotTreatmentCategoryCatalog.normalizeKey(from);
+        if (needle.isEmpty()) {
+            return false;
+        }
+        if (sourceLocale != null && !sourceLocale.isBlank()) {
+            String value = map.get(sourceLocale.trim());
+            return value != null && BookslotTreatmentCategoryCatalog.normalizeKey(value).equals(needle);
+        }
         for (String value : map.values()) {
-            if (value != null && value.trim().toLowerCase(Locale.ROOT).equals(needle)) {
+            if (value != null && BookslotTreatmentCategoryCatalog.normalizeKey(value).equals(needle)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private void rememberCategoryOnWorkspace(BookslotWorkspace workspace, TreatmentAdminDto dto) {
+        if (workspace == null || dto == null) {
+            return;
+        }
+        String sourceLocale = dto.getSourceLocale() == null ? "" : dto.getSourceLocale().trim();
+        if (sourceLocale.isEmpty() || dto.getCategoriesByLocale() == null) {
+            return;
+        }
+        String name = dto.getCategoriesByLocale().get(sourceLocale);
+        if (name == null || name.isBlank()) {
+            return;
+        }
+        BookslotTreatmentCategoryCatalog.ensure(workspace, sourceLocale, name);
+        workspaceRepository.save(workspace);
     }
 
     static void writeCategory(BookslotTreatment treatment, String name) {

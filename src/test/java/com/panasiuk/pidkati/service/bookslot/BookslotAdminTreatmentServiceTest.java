@@ -2,9 +2,9 @@ package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentCategoryRewriteDto;
-import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.i18n.AppLocales;
@@ -101,7 +101,7 @@ class BookslotAdminTreatmentServiceTest {
     }
 
     @Test
-    void replace_inheritsWorkspacePolicyFor409() {
+    void replace_savesWithoutPolicyWhenManualTitleChanged() {
         BookslotTreatment existing = new BookslotTreatment()
                 .setId("1")
                 .setWorkspaceId("ws")
@@ -111,17 +111,47 @@ class BookslotAdminTreatmentServiceTest {
         when(workspaceRepository.findById("ws")).thenReturn(Optional.of(new BookslotWorkspace().setId("ws")));
         when(treatmentRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> inv.getArgument(0));
 
-        assertThrows(TranslationPolicyRequiredException.class, () ->
-                service.replace("1", new TreatmentAdminDto()
-                        .setId("1")
-                        .setWorkspaceId("ws")
-                        .setSourceLocale("uk")
-                        .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "New")))
-                        .setManualLocalesByField(new LinkedHashMap<>(Map.of("title", List.of("de"))))));
+        TreatmentAdminDto saved = service.replace("1", new TreatmentAdminDto()
+                .setId("1")
+                .setWorkspaceId("ws")
+                .setSourceLocale("uk")
+                .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "New")))
+                .setManualLocalesByField(new LinkedHashMap<>(Map.of("title", List.of("de")))));
 
+        assertEquals("New", saved.getTitlesByLocale().get("uk"));
+        assertEquals("Manuell", saved.getTitlesByLocale().get("de"));
+        assertEquals(Boolean.TRUE, saved.getTranslationQueued());
         verify(treatmentRepository).save(org.mockito.ArgumentMatchers.any());
         verify(translator, never()).translate(anyString(), anyString(), anyList());
-        verify(workspaceTranslateAllService, never()).enqueueTreatments(anyString(), anyList());
+        verify(workspaceTranslateAllService).enqueueTreatments(eq("ws"), anyList());
+    }
+
+    @Test
+    void replace_persistsResultAssetLayouts() {
+        BookslotTreatment existing = new BookslotTreatment()
+                .setId("1")
+                .setWorkspaceId("ws")
+                .setResultAssetPaths(new java.util.ArrayList<>(List.of("/a.jpg", "/b.jpg")))
+                .setResultAssetLayouts(new java.util.ArrayList<>(List.of(
+                        new HeroSlideLayout().setFit("cover").setFocusX(50.0).setFocusY(50.0),
+                        new HeroSlideLayout().setFit("cover").setFocusX(50.0).setFocusY(50.0))));
+        when(treatmentRepository.findById("1")).thenReturn(Optional.of(existing));
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(new BookslotWorkspace().setId("ws")));
+        when(treatmentRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> inv.getArgument(0));
+
+        TreatmentAdminDto saved = service.replace("1", new TreatmentAdminDto()
+                .setId("1")
+                .setWorkspaceId("ws")
+                .setResultAssetPaths(List.of("/a.jpg", "/b.jpg"))
+                .setResultAssetLayouts(List.of(
+                        new HeroSlideLayout().setFit("cover").setFocusX(12.0).setFocusY(88.0),
+                        new HeroSlideLayout().setFit("cover").setFocusX(50.0).setFocusY(50.0))));
+
+        assertEquals(12.0, saved.getResultAssetLayouts().get(0).getFocusX());
+        assertEquals(88.0, saved.getResultAssetLayouts().get(0).getFocusY());
+        ArgumentCaptor<BookslotTreatment> captor = ArgumentCaptor.forClass(BookslotTreatment.class);
+        verify(treatmentRepository).save(captor.capture());
+        assertEquals(12.0, captor.getValue().getResultAssetLayouts().get(0).getFocusX());
     }
 
     @Test

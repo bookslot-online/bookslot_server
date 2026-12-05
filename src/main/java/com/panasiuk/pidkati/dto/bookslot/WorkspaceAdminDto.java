@@ -47,6 +47,10 @@ public class WorkspaceAdminDto {
     private List<String> heroAssetPaths;
     private List<HeroSlideLayout> heroSlideLayouts;
     private String accentColorHex;
+    private String accentColorHexLight;
+    private String accentColorHexDark;
+    private String accentForegroundHexLight;
+    private String accentForegroundHexDark;
     private String heroTextMode;
     private String heroTextSize;
     private String heroTextColor;
@@ -64,6 +68,10 @@ public class WorkspaceAdminDto {
     private Map<String, List<String>> manualLocalesByField;
     private String contentRetranslatePolicy;
     private String contentSourceLocale;
+    private Boolean serviceCatalogEnabled;
+    private Integer serviceCatalogMinCount;
+    private String serviceCatalogDetailSize;
+    private Map<String, List<String>> serviceGroupNamesByLocale;
 
     public static WorkspaceAdminDto fromEntity(BookslotWorkspace w) {
         return new WorkspaceAdminDto()
@@ -93,6 +101,10 @@ public class WorkspaceAdminDto {
                 .setHeroAssetPaths(w.resolvedHeroAssetPaths())
                 .setHeroSlideLayouts(BookslotHeroSlideLayouts.align(w.resolvedHeroAssetPaths(), w.getHeroSlideLayouts()))
                 .setAccentColorHex(w.getAccentColorHex())
+                .setAccentColorHexLight(w.getAccentColorHexLight())
+                .setAccentColorHexDark(w.getAccentColorHexDark())
+                .setAccentForegroundHexLight(w.getAccentForegroundHexLight())
+                .setAccentForegroundHexDark(w.getAccentForegroundHexDark())
                 .setHeroTextMode(BookslotHeroTextStyle.sanitizeMode(w.getHeroTextMode()))
                 .setHeroTextSize(BookslotHeroTextStyle.sanitizeSize(w.getHeroTextSize()))
                 .setHeroTextColor(BookslotHeroTextStyle.sanitizeColor(w.getHeroTextColor(), w.getHeroTextMode()))
@@ -106,7 +118,21 @@ public class WorkspaceAdminDto {
                         ? copyManuals(w.getManualLocalesByField())
                         : new LinkedHashMap<>())
                 .setContentRetranslatePolicy(w.getContentRetranslatePolicy())
-                .setContentSourceLocale(w.getContentSourceLocale());
+                .setContentSourceLocale(w.getContentSourceLocale())
+                .setServiceCatalogEnabled(w.serviceCatalogIsEnabled())
+                .setServiceCatalogMinCount(w.resolvedServiceCatalogMinCount())
+                .setServiceCatalogDetailSize(w.resolvedServiceCatalogDetailSize())
+                .setServiceGroupNamesByLocale(copyCatalog(w.getServiceGroupNamesByLocale()));
+    }
+
+    private static Map<String, List<String>> copyCatalog(Map<String, List<String>> catalog) {
+        Map<String, List<String>> copy = new LinkedHashMap<>();
+        if (catalog == null) {
+            return copy;
+        }
+        catalog.forEach((locale, names) ->
+                copy.put(locale, names != null ? new ArrayList<>(names) : new ArrayList<>()));
+        return copy;
     }
 
     private static Map<String, List<String>> copyManuals(Map<String, List<String>> manuals) {

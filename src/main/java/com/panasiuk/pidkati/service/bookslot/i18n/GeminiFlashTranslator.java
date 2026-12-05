@@ -40,6 +40,15 @@ public class GeminiFlashTranslator implements OwnerCopyTranslator {
 
     @Override
     public Map<String, Map<String, String>> translate(String sourceLocale, String salonName, List<TranslationField> fields) {
+        return translate(sourceLocale, salonName, fields, null);
+    }
+
+    @Override
+    public Map<String, Map<String, String>> translate(
+            String sourceLocale,
+            String salonName,
+            List<TranslationField> fields,
+            List<String> targetLocales) {
         String apiKey = properties.getApiKey();
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException(TRANSLATION_FAILED + ": Gemini API key is not configured");
@@ -48,7 +57,7 @@ public class GeminiFlashTranslator implements OwnerCopyTranslator {
                 ? "gemini-3.1-flash-lite"
                 : properties.getModel();
         Map<String, Object> requestBody = Map.of(
-                "contents", List.of(Map.of("parts", List.of(Map.of("text", buildPrompt(sourceLocale, salonName, fields))))),
+                "contents", List.of(Map.of("parts", List.of(Map.of("text", buildPrompt(sourceLocale, salonName, fields, targetLocales))))),
                 "generationConfig", Map.of("responseMimeType", "application/json"));
         String raw = postGenerateContent(apiKey, model, requestBody);
         return parseTranslations(raw);
@@ -91,7 +100,11 @@ public class GeminiFlashTranslator implements OwnerCopyTranslator {
         throw new IllegalStateException(TRANSLATION_FAILED + ": HTTP " + status, last429or503);
     }
 
-    private String buildPrompt(String sourceLocale, String salonName, List<TranslationField> fields) {
+    private String buildPrompt(
+            String sourceLocale,
+            String salonName,
+            List<TranslationField> fields,
+            List<String> targetLocales) {
         StringBuilder prompt = new StringBuilder();
         prompt.append("Translate owner-facing salon copy.\n");
         prompt.append("Source locale: ").append(sourceLocale).append('\n');
@@ -105,7 +118,10 @@ public class GeminiFlashTranslator implements OwnerCopyTranslator {
                         .append('\n');
             }
         }
-        prompt.append("Target locales: ").append(String.join(", ", AppLocales.ALL)).append('\n');
+        String targets = targetLocales == null || targetLocales.isEmpty()
+                ? String.join(", ", AppLocales.ALL)
+                : String.join(", ", targetLocales);
+        prompt.append("Target locales: ").append(targets).append('\n');
         prompt.append("Respond with a JSON object { \"<fieldId>\": { \"<locale>\": \"...\" } } with no extra keys.");
         return prompt.toString();
     }

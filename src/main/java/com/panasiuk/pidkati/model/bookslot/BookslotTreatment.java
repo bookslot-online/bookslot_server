@@ -34,6 +34,8 @@ public class BookslotTreatment {
     private int durationMinutes;
     private String coverAssetPath;
     private List<String> resultAssetPaths = new ArrayList<>();
+  /** object-fit + focal point per {@link #resultAssetPaths} entry (same contract as workspace hero slides). */
+    private List<HeroSlideLayout> resultAssetLayouts = new ArrayList<>();
     private int sortIndex;
     private boolean published = true;
     private String fullTextSearch = "";

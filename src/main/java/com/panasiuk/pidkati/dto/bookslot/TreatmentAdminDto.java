@@ -1,6 +1,8 @@
 package com.panasiuk.pidkati.dto.bookslot;
 
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
+import com.panasiuk.pidkati.service.bookslot.BookslotResultAssetLayouts;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -24,6 +26,7 @@ public class TreatmentAdminDto {
     private int durationMinutes;
     private String coverAssetPath;
     private List<String> resultAssetPaths;
+    private List<HeroSlideLayout> resultAssetLayouts;
     private int sortIndex;
     private boolean published;
     private String sourceLocale;
@@ -45,6 +48,8 @@ public class TreatmentAdminDto {
                 .setDurationMinutes(t.getDurationMinutes())
                 .setCoverAssetPath(t.getCoverAssetPath())
                 .setResultAssetPaths(t.getResultAssetPaths() != null ? new ArrayList<>(t.getResultAssetPaths()) : new ArrayList<>())
+                .setResultAssetLayouts(BookslotResultAssetLayouts.align(
+                        t.getResultAssetPaths(), t.getResultAssetLayouts()))
                 .setSortIndex(t.getSortIndex())
                 .setPublished(t.isPublished())
                 .setManualLocalesByField(t.getManualLocalesByField() != null
@@ -64,6 +69,9 @@ public class TreatmentAdminDto {
                 .setDurationMinutes(durationMinutes)
                 .setCoverAssetPath(coverAssetPath)
                 .setResultAssetPaths(resultAssetPaths != null ? new ArrayList<>(resultAssetPaths) : new ArrayList<>())
+                .setResultAssetLayouts(resultAssetLayouts != null
+                        ? new ArrayList<>(BookslotResultAssetLayouts.align(resultAssetPaths, resultAssetLayouts))
+                        : new ArrayList<>())
                 .setSortIndex(sortIndex)
                 .setPublished(published)
                 .setManualLocalesByField(manualLocalesByField != null
