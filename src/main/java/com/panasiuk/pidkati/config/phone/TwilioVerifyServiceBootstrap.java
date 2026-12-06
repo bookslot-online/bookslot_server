@@ -16,7 +16,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 /**
- * Aligns the Twilio Verify Service friendly name with {@code sms-sender-id} (e.g. SushiBoss, not SAMPLE TEST).
+ * Aligns the Twilio Verify Service friendly name with {@code sms-sender-id} (e.g. Bookslot, not SAMPLE TEST).
  */
 @Component
 @ConditionalOnProperty(name = "app.phone-verification.sms-provider", havingValue = "twilio-verify")
@@ -41,7 +41,7 @@ public class TwilioVerifyServiceBootstrap implements ApplicationRunner {
     private void syncVerifyService(PhoneVerificationProperties.Twilio twilio) {
         String url = "https://verify.twilio.com/v2/Services/" + twilio.getVerifyServiceSid().trim();
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        String friendlyName = StringUtils.defaultIfBlank(phoneVerificationProperties.getSmsSenderId(), "SushiBoss");
+        String friendlyName = StringUtils.defaultIfBlank(phoneVerificationProperties.getSmsSenderId(), "Bookslot");
         form.add("FriendlyName", StringUtils.left(friendlyName.trim(), 30));
         if (StringUtils.isNotBlank(twilio.getVerifyTemplateSid())) {
             form.add("DefaultTemplateSid", twilio.getVerifyTemplateSid().trim());

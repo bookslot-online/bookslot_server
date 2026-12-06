@@ -15,8 +15,10 @@ import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
 import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
-import lombok.RequiredArgsConstructor;
+import com.panasiuk.pidkati.config.bookslot.BookslotNotifyExecutorConfig;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -31,7 +33,6 @@ import java.util.UUID;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class BookslotReservationService {
 
     private final BookslotReservationRepository reservationRepository;
@@ -43,6 +44,30 @@ public class BookslotReservationService {
     private final PhoneNumberNormalizer phoneNumberNormalizer;
     private final BookslotBillingService billingService;
     private final BookslotNewBookingNotifier newBookingNotifier;
+    private final TaskExecutor bookingNotifyExecutor;
+
+    public BookslotReservationService(
+            BookslotReservationRepository reservationRepository,
+            BookslotTreatmentRepository treatmentRepository,
+            BookslotWorkspaceRepository workspaceRepository,
+            BookslotWorkspaceGuard workspaceGuard,
+            BookslotPatronService patronService,
+            BookslotReservationPolicy reservationPolicy,
+            PhoneNumberNormalizer phoneNumberNormalizer,
+            BookslotBillingService billingService,
+            BookslotNewBookingNotifier newBookingNotifier,
+            @Qualifier(BookslotNotifyExecutorConfig.EXECUTOR_NAME) TaskExecutor bookingNotifyExecutor) {
+        this.reservationRepository = reservationRepository;
+        this.treatmentRepository = treatmentRepository;
+        this.workspaceRepository = workspaceRepository;
+        this.workspaceGuard = workspaceGuard;
+        this.patronService = patronService;
+        this.reservationPolicy = reservationPolicy;
+        this.phoneNumberNormalizer = phoneNumberNormalizer;
+        this.billingService = billingService;
+        this.newBookingNotifier = newBookingNotifier;
+        this.bookingNotifyExecutor = bookingNotifyExecutor;
+    }
 
     public ReservationPublicDto requestReservation(CreateReservationRequestDto request) {
         if (request.getWorkspaceId() == null || request.getWorkspaceId().isBlank()) {
@@ -109,11 +134,13 @@ public class BookslotReservationService {
                 .setStatus(BookslotReservationStatus.PENDING);
 
         BookslotReservation saved = reservationRepository.save(reservation);
-        try {
-            newBookingNotifier.notifyOwner(workspace, saved);
-        } catch (Exception e) {
-            log.warn("New-booking notify failed for {}: {}", saved.getId(), e.getMessage());
-        }
+        bookingNotifyExecutor.execute(() -> {
+            try {
+                newBookingNotifier.notifyOwner(workspace, saved);
+            } catch (Exception e) {
+                log.warn("New-booking notify failed for {}: {}", saved.getId(), e.getMessage());
+            }
+        });
         return ReservationPublicDto.fromEntity(saved);
     }
 

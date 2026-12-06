@@ -29,9 +29,9 @@ public class PhoneVerificationProperties {
 
     /**
      * Alphanumeric Twilio {@code From} — shown on the recipient's phone as the sender name
-     * (e.g. SushiBoss instead of a +1 number). Not supported on all routes (e.g. US domestic SMS).
+     * (e.g. Bookslot instead of a +1 number). Not supported on all routes (e.g. US domestic SMS).
      */
-    private String smsSenderId = "SushiBoss";
+    private String smsSenderId = "Bookslot";
 
     private Twilio twilio = new Twilio();
 

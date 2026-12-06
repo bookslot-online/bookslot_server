@@ -10,7 +10,11 @@ public interface BookslotPushSubscriptionRepository extends MongoRepository<Book
 
     boolean existsByUserIdAndWorkspaceId(String userId, String workspaceId);
 
+    boolean existsByWorkspaceId(String workspaceId);
+
     List<BookslotPushSubscription> findByUserIdAndWorkspaceId(String userId, String workspaceId);
+
+    List<BookslotPushSubscription> findByWorkspaceId(String workspaceId);
 
     Optional<BookslotPushSubscription> findByEndpoint(String endpoint);
 }

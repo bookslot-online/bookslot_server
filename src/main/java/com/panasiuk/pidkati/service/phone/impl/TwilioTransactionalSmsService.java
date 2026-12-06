@@ -44,15 +44,28 @@ public class TwilioTransactionalSmsService implements TransactionalSmsService {
             } catch (WebClientResponseException e) {
                 lastFailure = e;
                 boolean hasNext = i + 1 < fromCandidates.size();
-                if (hasNext && TwilioSmsSender.isSenderIdRejected(e.getResponseBodyAsString())) {
+                if (hasNext && shouldRetryWithPhoneNumber(from, fromCandidates.get(i + 1), e)) {
+                    log.warn(
+                            "Twilio rejected sender {} for {} — {}. Retrying with {}",
+                            from,
+                            maskPhone(phoneE164),
+                            twilioErrorSummary(e),
+                            fromCandidates.get(i + 1));
                     continue;
                 }
-                log.warn("Failed to send transactional SMS to {} — HTTP {}", maskPhone(phoneE164), e.getStatusCode().value());
+                log.warn(
+                        "Failed to send transactional SMS from {} to {} — {}",
+                        from,
+                        maskPhone(phoneE164),
+                        twilioErrorSummary(e));
                 throw new IllegalStateException("Failed to send SMS");
             }
         }
         if (lastFailure != null) {
-            log.warn("Failed to send transactional SMS to {} — HTTP {}", maskPhone(phoneE164), lastFailure.getStatusCode().value());
+            log.warn(
+                    "Failed to send transactional SMS to {} — {}",
+                    maskPhone(phoneE164),
+                    twilioErrorSummary(lastFailure));
         }
         throw new IllegalStateException("Failed to send SMS");
     }
@@ -87,9 +100,38 @@ public class TwilioTransactionalSmsService implements TransactionalSmsService {
                 .block();
     }
 
+    private boolean shouldRetryWithPhoneNumber(
+            String attemptedFrom,
+            String nextFrom,
+            WebClientResponseException error) {
+        String senderId = StringUtils.trimToNull(phoneVerificationProperties.getSmsSenderId());
+        if (senderId == null || !senderId.equals(attemptedFrom)) {
+            return false;
+        }
+        if (StringUtils.isBlank(nextFrom) || nextFrom.equals(attemptedFrom)) {
+            return false;
+        }
+        if (!error.getStatusCode().is4xxClientError()) {
+            return false;
+        }
+        String body = error.getResponseBodyAsString();
+        return StringUtils.isBlank(body) || TwilioSmsSender.isSenderIdRejected(body);
+    }
+
+    private static String twilioErrorSummary(WebClientResponseException error) {
+        String body = StringUtils.defaultString(error.getResponseBodyAsString()).trim();
+        if (body.isEmpty()) {
+            return "HTTP " + error.getStatusCode().value();
+        }
+        if (body.length() > 300) {
+            body = body.substring(0, 300) + "...";
+        }
+        return "HTTP " + error.getStatusCode().value() + " " + body;
+    }
+
     private List<String> buildFromCandidates(PhoneVerificationProperties.Twilio twilio) {
         String senderId = StringUtils.trimToNull(phoneVerificationProperties.getSmsSenderId());
-        String fromNumber = StringUtils.trimToNull(twilio.getFromNumber());
+        String fromNumber = TwilioFromNumbers.e164OrNull(twilio.getFromNumber());
         List<String> candidates = new ArrayList<>(2);
         if (senderId != null) {
             candidates.add(senderId);

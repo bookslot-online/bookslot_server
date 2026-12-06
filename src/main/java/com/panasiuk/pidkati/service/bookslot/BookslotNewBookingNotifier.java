@@ -52,15 +52,19 @@ public class BookslotNewBookingNotifier {
         if (reservation == null || reservation.getAdminNotifiedAt() != null) {
             return;
         }
-        if (workspace == null || StringUtils.isBlank(workspace.getOwnerUserId())) {
+        if (workspace == null || StringUtils.isBlank(workspace.getId())) {
             return;
         }
-        User owner = userRepository.findById(workspace.getOwnerUserId()).orElse(null);
-        if (owner == null) {
-            log.warn("Skipping new-booking notify: owner {} not found", workspace.getOwnerUserId());
-            return;
+        User owner = null;
+        if (StringUtils.isNotBlank(workspace.getOwnerUserId())) {
+            owner = userRepository.findById(workspace.getOwnerUserId()).orElse(null);
         }
         List<User> recipients = recipientsForWorkspace(workspace, owner);
+        if (owner == null && recipients.isEmpty()) {
+            log.warn("Skipping new-booking notify: no owner or workspace users for {}", workspace.getId());
+            return;
+        }
+        User primary = owner != null ? owner : recipients.get(0);
         try {
             String calendarUrl = calendarUrl(reservation);
             String guest = guestName(reservation);
@@ -77,27 +81,22 @@ public class BookslotNewBookingNotifier {
                 sendEmail(recipient, locale, calendarUrl, service, when, guest, guestPhone, workspaceName);
             }
 
-            String locale = StringUtils.defaultIfBlank(owner.getLocale(), "en");
+            String locale = StringUtils.defaultIfBlank(primary.getLocale(), "en");
             String service = localizedTitle(
                     reservation.getTreatmentSnapshot() != null ? reservation.getTreatmentSnapshot().getTitlesByLocale() : null,
                     locale);
-            ZonedDateTime whenAt = zonedStart(reservation.getStartsAt(), owner.getZoneId());
+            ZonedDateTime whenAt = zonedStart(reservation.getStartsAt(), primary.getZoneId());
             String date = whenAt.format(DATE);
             String time = whenAt.format(TIME);
 
-            boolean hasPushSub = false;
-            boolean pushOk = false;
             try {
-                hasPushSub = pushSender.hasActiveSubscription(owner.getLogin(), workspace.getId());
-                if (hasPushSub) {
-                    pushOk = sendPush(owner, workspace.getId(), locale, calendarUrl);
+                if (pushSender.hasActiveSubscription(primary.getLogin(), workspace.getId())) {
+                    sendPush(primary, workspace.getId(), locale, calendarUrl);
                 }
             } catch (Exception e) {
                 log.warn("Push subscription check failed: {}", e.getMessage());
             }
-            if (!hasPushSub || !pushOk) {
-                sendSms(owner, locale, service, date, time, calendarUrl);
-            }
+            sendSms(primary, locale, service, date, time, calendarUrl);
         } finally {
             reservation.setAdminNotifiedAt(Instant.now());
             reservationRepository.save(reservation);
@@ -106,7 +105,7 @@ public class BookslotNewBookingNotifier {
 
     private List<User> recipientsForWorkspace(BookslotWorkspace workspace, User owner) {
         Map<String, User> byLogin = new LinkedHashMap<>();
-        if (StringUtils.isNotBlank(owner.getLogin())) {
+        if (owner != null && StringUtils.isNotBlank(owner.getLogin())) {
             byLogin.put(owner.getLogin(), owner);
         }
         try {

@@ -2,15 +2,17 @@ package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.config.bookslot.BookslotNotificationProperties;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import nl.martijndwars.webpush.Notification;
 import nl.martijndwars.webpush.PushService;
+import nl.martijndwars.webpush.Urgency;
 import org.apache.http.HttpResponse;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.springframework.stereotype.Component;
 
-import java.nio.charset.StandardCharsets;
 import java.security.Security;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class MartijnDwarsWebPushClient implements WebPushClient {
@@ -34,8 +36,13 @@ public class MartijnDwarsWebPushClient implements WebPushClient {
                 endpoint,
                 p256dh,
                 auth,
-                payloadJson.getBytes(StandardCharsets.UTF_8));
+                payloadJson,
+                Urgency.HIGH);
         HttpResponse response = pushService.send(notification);
-        return response.getStatusLine().getStatusCode();
+        int status = response.getStatusLine().getStatusCode();
+        if (status < 200 || status >= 300) {
+            log.warn("Web push HTTP {} for {}", status, endpoint);
+        }
+        return status;
     }
 }

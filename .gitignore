@@ -18,9 +18,6 @@ data/
 **/application-*.local.properties
 
 # Environment variable files
-.env
-.env.*
-!.env.example
 
 # Ad-hoc local secret/config dirs
 secrets/
@@ -28,3 +25,11 @@ config/local/
 
 # Stripe CLI / other tooling that may store session data
 .stripe/
+
+.projects/cache
+.projects/vault
+.projects/state.test.json
+.projects/state.local.test.json
+.env
+.env.*
+!.env.example

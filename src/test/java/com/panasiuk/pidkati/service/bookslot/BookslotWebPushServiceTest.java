@@ -80,6 +80,25 @@ class BookslotWebPushServiceTest {
     }
 
     @Test
+    void save_replacesOtherSubscriptionsForSameUserAndWorkspace() {
+        when(workspaceGuard.requireCurrentUser()).thenReturn(owner());
+        when(repository.findByEndpoint("https://web.push.apple.com/new")).thenReturn(Optional.empty());
+        BookslotPushSubscription previous = storedSub();
+        when(repository.findByUserIdAndWorkspaceId("owner", "ws_1")).thenReturn(List.of(previous));
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        PushSubscriptionDto saved = service.save(new PushSubscriptionDto()
+                .setWorkspaceId("ws_1")
+                .setEndpoint("https://web.push.apple.com/new")
+                .setP256dh("p2")
+                .setAuth("a2"));
+
+        assertEquals("ps_1", saved.getId());
+        assertEquals("https://web.push.apple.com/new", saved.getEndpoint());
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
     void hasActiveSubscription_trueAfterSave() {
         when(repository.existsByUserIdAndWorkspaceId("owner", "ws_1")).thenReturn(true);
         assertTrue(service.hasActiveSubscription("owner", "ws_1"));
@@ -87,7 +106,7 @@ class BookslotWebPushServiceTest {
 
     @Test
     void sendNewBooking_usesStoredSubscriptionPayload() throws Exception {
-        when(repository.findByUserIdAndWorkspaceId("owner", "ws_1")).thenReturn(List.of(storedSub()));
+        when(repository.findByWorkspaceId("ws_1")).thenReturn(List.of(storedSub()));
         when(webPushClient.send(eq("https://push.example/ep"), eq("p256"), eq("auth"), anyString())).thenReturn(201);
 
         assertTrue(service.sendNewBooking("owner", "ws_1", "New booking", "Anna", "http://localhost:3000/admin/calendar"));
@@ -97,11 +116,12 @@ class BookslotWebPushServiceTest {
         assertTrue(payload.getValue().contains("\"title\":\"New booking\""));
         assertTrue(payload.getValue().contains("\"body\":\"Anna\""));
         assertTrue(payload.getValue().contains("\"url\":\"http://localhost:3000/admin/calendar\""));
+        assertTrue(payload.getValue().contains("\"tag\":\"bookslot-new-booking\""));
     }
 
     @Test
     void sendNewBooking_returnsFalseOnFailure() throws Exception {
-        when(repository.findByUserIdAndWorkspaceId("owner", "ws_1")).thenReturn(List.of(storedSub()));
+        when(repository.findByWorkspaceId("ws_1")).thenReturn(List.of(storedSub()));
         when(webPushClient.send(anyString(), anyString(), anyString(), anyString())).thenReturn(500);
 
         assertFalse(service.sendNewBooking("owner", "ws_1", "t", "b", "u"));
@@ -109,7 +129,7 @@ class BookslotWebPushServiceTest {
 
     @Test
     void sendNewBooking_doesNotThrow() throws Exception {
-        when(repository.findByUserIdAndWorkspaceId(any(), any())).thenThrow(new RuntimeException("mongo down"));
+        when(repository.findByWorkspaceId(any())).thenThrow(new RuntimeException("mongo down"));
 
         boolean ok = assertDoesNotThrow(() -> service.sendNewBooking("owner", "ws_1", "t", "b", "u"));
         assertFalse(ok);
@@ -129,9 +149,24 @@ class BookslotWebPushServiceTest {
     }
 
     @Test
+    void sendNewBooking_sendsOncePerUserEvenIfDuplicateSubscriptions() throws Exception {
+        BookslotPushSubscription safari = storedSub();
+        BookslotPushSubscription ddg = storedSub()
+                .setId("ps_2")
+                .setEndpoint("https://push.example/ddg")
+                .setCreatedAt(Instant.parse("2026-12-06T16:00:00Z"));
+        when(repository.findByWorkspaceId("ws_1")).thenReturn(List.of(safari, ddg));
+        when(webPushClient.send(anyString(), anyString(), anyString(), anyString())).thenReturn(201);
+
+        assertTrue(service.sendNewBooking("owner", "ws_1", "t", "b", "u"));
+        verify(webPushClient, org.mockito.Mockito.times(1)).send(eq("https://push.example/ddg"), eq("p256"), eq("auth"), anyString());
+        verify(webPushClient, never()).send(eq("https://push.example/ep"), anyString(), anyString(), anyString());
+    }
+
+    @Test
     void sendNewBooking_removesStaleGoneSubscriptions() throws Exception {
         BookslotPushSubscription stale = storedSub();
-        when(repository.findByUserIdAndWorkspaceId("owner", "ws_1")).thenReturn(List.of(stale));
+        when(repository.findByWorkspaceId("ws_1")).thenReturn(List.of(stale));
         when(webPushClient.send(anyString(), anyString(), anyString(), anyString())).thenReturn(410);
 
         assertFalse(service.sendNewBooking("owner", "ws_1", "t", "b", "u"));

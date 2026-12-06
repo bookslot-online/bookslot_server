@@ -45,6 +45,12 @@ class NewBookingI18nPropertiesTest {
                 assertTrue(value != null && !value.isBlank(), locale + " missing " + key);
             }
         }
+        Properties uk = new Properties();
+        try (var reader = Files.newBufferedReader(dir.resolve("email_uk.properties"), StandardCharsets.UTF_8)) {
+            uk.load(reader);
+        }
+        assertTrue(uk.getProperty("newBooking.pushTitle").contains("Вітаємо"));
+        assertTrue(uk.getProperty("newBooking.pushBody").contains("резервацію"));
     }
 
     @Test

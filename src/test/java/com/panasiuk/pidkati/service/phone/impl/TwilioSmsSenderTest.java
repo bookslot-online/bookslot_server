@@ -18,6 +18,12 @@ class TwilioSmsSenderTest {
     }
 
     @Test
+    void isSenderIdRejectedForDestinationAlphanumericError() {
+        assertTrue(TwilioSmsSender.isSenderIdRejected(
+                "{\"code\":21612,\"message\":\"The 'From' number SUSHIBOSS is not a valid, SMS-capable inbound phone number\"}"));
+    }
+
+    @Test
     void isSenderIdRejectedFalseForUnrelatedError() {
         assertFalse(TwilioSmsSender.isSenderIdRejected("{\"code\":21610,\"message\":\"Unverified\"}"));
     }

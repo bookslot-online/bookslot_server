@@ -66,6 +66,13 @@ spring:
   data:
     mongodb:
       database: ${MONGODB_DATABASE:bookslot}
+app:
+  notifications:
+    sms:
+      enabled: ${APP_NOTIFICATIONS_SMS_ENABLED:true}
+    webpush:
+      vapid-public-key: ${APP_NOTIFICATIONS_WEBPUSH_VAPID_PUBLIC_KEY:BP_0NMT72kY4kL8ge11YdKpwZNsJ44XyV1UUFtxiVGctinXG7Rjc2kbr6wt6uZUv5nm4dX8jkFl6i57sflaQ1w8}
+      vapid-private-key: ${APP_NOTIFICATIONS_WEBPUSH_VAPID_PRIVATE_KEY:-OiZLCKSYs4vhVhUfPsYlzM_6nVe8vubmQy-dswpZe8}
 
 ---
 # Prod profile configuration

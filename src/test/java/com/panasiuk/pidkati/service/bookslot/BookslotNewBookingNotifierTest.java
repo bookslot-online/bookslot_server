@@ -123,32 +123,16 @@ class BookslotNewBookingNotifierTest {
     }
 
     @Test
-    void notifyOwner_skipsSmsWhenPushSucceeds() throws Exception {
+    void notifyOwner_sendsSmsEvenWhenPushSucceeds() throws Exception {
         stubOwnerWithPhone();
         stubEmailTemplate();
+        stubSmsCopy();
         notificationProperties.getSms().setEnabled(true);
         when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(true);
         when(pushSender.sendNewBooking(any(), any(), any(), any(), any())).thenReturn(true);
 
         notifier.notifyOwner(workspace(), reservation());
 
-        verify(pushSender, times(1)).hasActiveSubscription("owner", "ws_1");
-        verify(pushSender).sendNewBooking(eq("owner"), eq("ws_1"), any(), any(), any());
-        verify(transactionalSmsService, never()).sendMessage(anyString(), anyString());
-    }
-
-    @Test
-    void notifyOwner_sendsSmsWhenPushSendFailed() throws Exception {
-        stubOwnerWithPhone();
-        stubEmailTemplate();
-        stubSmsCopy();
-        notificationProperties.getSms().setEnabled(true);
-        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(true);
-        when(pushSender.sendNewBooking(any(), any(), any(), any(), any())).thenReturn(false);
-
-        notifier.notifyOwner(workspace(), reservation());
-
-        verify(pushSender, times(1)).hasActiveSubscription("owner", "ws_1");
         verify(pushSender).sendNewBooking(eq("owner"), eq("ws_1"), any(), any(), any());
         verify(transactionalSmsService).sendMessage(eq("+420555010404"), anyString());
     }
@@ -206,6 +190,24 @@ class BookslotNewBookingNotifierTest {
         verify(reservationRepository, never()).save(any());
         verify(emailService, never()).sendEmail(any());
         verify(transactionalSmsService, never()).sendMessage(anyString(), anyString());
+    }
+
+    @Test
+    void notifyOwner_sendsPushWhenOwnerUserIdBlankIfWorkspaceUserExists() throws Exception {
+        stubEmailTemplate();
+        lenient().when(i18nService.translateWithFallback(eq("newBooking.pushTitle"), any())).thenReturn("title");
+        lenient().when(i18nService.translateWithFallback(eq("newBooking.pushBody"), any())).thenReturn("body");
+        User bound = owner(null).setLogin("denys.panasiuk2005").setEmail("denys@example.com")
+                .setParameters(Map.of("workspaceId", "ws_1"));
+        when(userRepository.findAll()).thenReturn(List.of(bound));
+        when(pushSender.hasActiveSubscription(any(), eq("ws_1"))).thenReturn(true);
+        when(pushSender.sendNewBooking(any(), eq("ws_1"), any(), any(), any())).thenReturn(true);
+        BookslotWorkspace workspace = workspace().setOwnerUserId(null);
+
+        notifier.notifyOwner(workspace, reservation());
+
+        verify(pushSender).sendNewBooking(eq("denys.panasiuk2005"), eq("ws_1"), eq("title"), eq("body"), any());
+        verify(emailService).sendEmail(any());
     }
 
     @Test

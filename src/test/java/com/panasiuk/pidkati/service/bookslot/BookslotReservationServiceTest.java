@@ -19,17 +19,21 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -60,7 +64,11 @@ class BookslotReservationServiceTest {
     @BeforeEach
     void setUp() {
         lenient().when(billingService.bookingsEnabled(any())).thenReturn(true);
-        service = new BookslotReservationService(
+        service = newService(Runnable::run);
+    }
+
+    private BookslotReservationService newService(TaskExecutor notifyExecutor) {
+        return new BookslotReservationService(
                 reservationRepository,
                 treatmentRepository,
                 workspaceRepository,
@@ -69,7 +77,8 @@ class BookslotReservationServiceTest {
                 reservationPolicy,
                 phoneNumberNormalizer,
                 billingService,
-                newBookingNotifier);
+                newBookingNotifier,
+                notifyExecutor);
     }
 
     @Test
@@ -136,6 +145,39 @@ class BookslotReservationServiceTest {
 
         var dto = service.requestReservation(req);
         assertEquals("PENDING", dto.getStatus().name());
+    }
+
+    @Test
+    void requestReservation_queuesNotifyAndReturnsWithoutWaiting() {
+        AtomicBoolean queued = new AtomicBoolean(false);
+        service = newService(task -> queued.set(true));
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
+        when(treatmentRepository.findById("trt_gel"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_gel")
+                        .setWorkspaceId("ws_oksananails")
+                        .setPublished(true)
+                        .setTitlesByLocale(Map.of("cs", "Gel"))
+                        .setPriceMinorUnits(65000)
+                        .setDurationMinutes(60)));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(patronService.upsertFromGuest(any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
+
+        var req = new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setGuestGivenName("Anna")
+                .setGuestFamilyName("Nová")
+                .setGuestPhone("+420111222333")
+                .setVisitorLocale("cs");
+
+        var dto = service.requestReservation(req);
+        assertEquals("PENDING", dto.getStatus().name());
+        assertTrue(queued.get());
+        verify(newBookingNotifier, never()).notifyOwner(any(), any());
     }
 
     @Test

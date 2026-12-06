@@ -123,12 +123,12 @@ public class TwilioSmsSender implements SmsSender {
     }
 
     /**
-     * Prefer alphanumeric sender ID (e.g. SushiBoss); {@code from-number} is used when Twilio rejects it
+     * Prefer alphanumeric sender ID (e.g. Bookslot); {@code from-number} is used when Twilio rejects it
      * (e.g. trial account error 21267).
      */
     private List<String> buildFromCandidates(PhoneVerificationProperties.Twilio twilio) {
         String senderId = StringUtils.trimToNull(phoneVerificationProperties.getSmsSenderId());
-        String fromNumber = StringUtils.trimToNull(twilio.getFromNumber());
+        String fromNumber = TwilioFromNumbers.e164OrNull(twilio.getFromNumber());
         List<String> candidates = new ArrayList<>(2);
         if (senderId != null) {
             candidates.add(senderId);
@@ -163,7 +163,7 @@ public class TwilioSmsSender implements SmsSender {
             return true;
         }
         Integer code = parseTwilioErrorCode(responseBody);
-        return code != null && (code == 21267 || code == 21212);
+        return code != null && (code == 21267 || code == 21212 || code == 21612);
     }
 
     static Integer parseTwilioErrorCode(String responseBody) {
