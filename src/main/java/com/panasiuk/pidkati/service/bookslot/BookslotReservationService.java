@@ -16,6 +16,7 @@ import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
 import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BookslotReservationService {
@@ -40,6 +42,7 @@ public class BookslotReservationService {
     private final BookslotReservationPolicy reservationPolicy;
     private final PhoneNumberNormalizer phoneNumberNormalizer;
     private final BookslotBillingService billingService;
+    private final BookslotNewBookingNotifier newBookingNotifier;
 
     public ReservationPublicDto requestReservation(CreateReservationRequestDto request) {
         if (request.getWorkspaceId() == null || request.getWorkspaceId().isBlank()) {
@@ -105,7 +108,13 @@ public class BookslotReservationService {
                 .setStartsAt(startsAt)
                 .setStatus(BookslotReservationStatus.PENDING);
 
-        return ReservationPublicDto.fromEntity(reservationRepository.save(reservation));
+        BookslotReservation saved = reservationRepository.save(reservation);
+        try {
+            newBookingNotifier.notifyOwner(workspace, saved);
+        } catch (Exception e) {
+            log.warn("New-booking notify failed for {}: {}", saved.getId(), e.getMessage());
+        }
+        return ReservationPublicDto.fromEntity(saved);
     }
 
     public List<ReservationPublicDto> createBusyBlocks(CreateBusyBlockDto dto) {

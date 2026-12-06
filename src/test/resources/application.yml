@@ -10,6 +10,13 @@ app:
   jwt:
     secret: test-test-test-test-test-test-test-test
     access-ttl-seconds: 3600
+  notifications:
+    sms:
+      enabled: false
+    webpush:
+      vapid-public-key: ""
+      vapid-private-key: ""
+      subject: mailto:noreply@bookslot.online
   phone-verification:
     sms-provider: logging
 stripe:

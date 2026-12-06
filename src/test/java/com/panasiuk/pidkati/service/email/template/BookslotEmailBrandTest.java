@@ -19,7 +19,8 @@ class BookslotEmailBrandTest {
     private static final List<String> TEMPLATES = List.of(
             "mfa-code.html",
             "password-reset.html",
-            "account-deletion-requested.html"
+            "account-deletion-requested.html",
+            "new-booking.html"
     );
 
     @Test

@@ -39,6 +39,15 @@ gemini:
   api-key: ${GEMINI_API_KEY:}
   model: ${GEMINI_MODEL:gemini-3.1-flash-lite}
 
+app:
+  notifications:
+    sms:
+      enabled: ${APP_NOTIFICATIONS_SMS_ENABLED:false}
+    webpush:
+      vapid-public-key: ${APP_NOTIFICATIONS_WEBPUSH_VAPID_PUBLIC_KEY:}
+      vapid-private-key: ${APP_NOTIFICATIONS_WEBPUSH_VAPID_PRIVATE_KEY:}
+      subject: ${APP_NOTIFICATIONS_WEBPUSH_SUBJECT:mailto:noreply@bookslot.online}
+
 shop:
   feedback:
     upload-dir: ${SHOP_FEEDBACK_UPLOAD_DIR:./data/feedback-uploads}
