@@ -39,6 +39,11 @@ gemini:
   api-key: ${GEMINI_API_KEY:}
   model: ${GEMINI_MODEL:gemini-3.1-flash-lite}
 
+app:
+  notifications:
+    sms:
+      enabled: ${APP_NOTIFICATIONS_SMS_ENABLED:false}
+
 shop:
   feedback:
     upload-dir: ${SHOP_FEEDBACK_UPLOAD_DIR:./data/feedback-uploads}

@@ -28,6 +28,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -51,6 +52,8 @@ class BookslotReservationServiceTest {
     private PhoneNumberNormalizer phoneNumberNormalizer;
     @Mock
     private BookslotBillingService billingService;
+    @Mock
+    private BookslotNewBookingNotifier newBookingNotifier;
 
     private BookslotReservationService service;
 
@@ -65,7 +68,8 @@ class BookslotReservationServiceTest {
                 patronService,
                 reservationPolicy,
                 phoneNumberNormalizer,
-                billingService);
+                billingService,
+                newBookingNotifier);
     }
 
     @Test
@@ -101,6 +105,37 @@ class BookslotReservationServiceTest {
         verify(reservationRepository).save(cap.capture());
         assertEquals("Anna", cap.getValue().getGuestGivenName());
         assertEquals("+420111222333", cap.getValue().getGuestPhone());
+        verify(newBookingNotifier).notifyOwner(any(), any());
+    }
+
+    @Test
+    void requestReservation_succeedsWhenNotifierThrows() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
+        when(treatmentRepository.findById("trt_gel"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_gel")
+                        .setWorkspaceId("ws_oksananails")
+                        .setPublished(true)
+                        .setTitlesByLocale(Map.of("cs", "Gel"))
+                        .setPriceMinorUnits(65000)
+                        .setDurationMinutes(60)));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(patronService.upsertFromGuest(any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
+        doThrow(new RuntimeException("notifier down")).when(newBookingNotifier).notifyOwner(any(), any());
+
+        var req = new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setGuestGivenName("Anna")
+                .setGuestFamilyName("Nová")
+                .setGuestPhone("+420111222333")
+                .setVisitorLocale("cs");
+
+        var dto = service.requestReservation(req);
+        assertEquals("PENDING", dto.getStatus().name());
     }
 
     @Test

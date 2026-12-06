@@ -1,0 +1,222 @@
+package com.panasiuk.pidkati.service.bookslot;
+
+import com.panasiuk.pidkati.config.OAuthProperties;
+import com.panasiuk.pidkati.config.bookslot.BookslotNotificationProperties;
+import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.bookslot.ReservationTreatmentSnapshot;
+import com.panasiuk.pidkati.model.users.User;
+import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
+import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.service.email.EmailService;
+import com.panasiuk.pidkati.service.email.dto.EmailRequest;
+import com.panasiuk.pidkati.service.email.template.EmailTemplateService;
+import com.panasiuk.pidkati.service.email.template.EmailTemplateService.EmailContent;
+import com.panasiuk.pidkati.service.i18n.I18nService;
+import com.panasiuk.pidkati.service.phone.TransactionalSmsService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Instant;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class BookslotNewBookingNotifierTest {
+
+    @Mock
+    private EmailService emailService;
+    @Mock
+    private EmailTemplateService emailTemplateService;
+    @Mock
+    private I18nService i18nService;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private BookslotReservationRepository reservationRepository;
+    @Mock
+    private TransactionalSmsService transactionalSmsService;
+    @Mock
+    private BookslotPushSender pushSender;
+
+    private final OAuthProperties oauthProperties = new OAuthProperties().setFrontendUrl("http://localhost:3000");
+    private final BookslotNotificationProperties notificationProperties = new BookslotNotificationProperties();
+
+    private BookslotNewBookingNotifier notifier;
+
+    @BeforeEach
+    void setUp() {
+        notificationProperties.getSms().setEnabled(false);
+        lenient().when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        notifier = new BookslotNewBookingNotifier(
+                emailService,
+                emailTemplateService,
+                i18nService,
+                userRepository,
+                reservationRepository,
+                transactionalSmsService,
+                pushSender,
+                oauthProperties,
+                notificationProperties);
+    }
+
+    @Test
+    void notifyOwner_sendsEmailToAdmin() throws Exception {
+        stubOwner();
+        stubEmailTemplate();
+        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(false);
+
+        notifier.notifyOwner(workspace(), reservation());
+
+        ArgumentCaptor<EmailRequest> cap = ArgumentCaptor.forClass(EmailRequest.class);
+        verify(emailService).sendEmail(cap.capture());
+        assertEquals("owner@example.com", cap.getValue().to());
+        verify(emailTemplateService).generateNewBooking(
+                eq("en"),
+                eq("http://localhost:3000/admin/calendar?event=rsv_1&at=2026-12-01T10:00:00Z&filter=pending"),
+                eq("Gel"),
+                eq("01.12 10:00"),
+                eq("Anna Nová"),
+                eq("+420111222333"),
+                eq("Studio"));
+    }
+
+    @Test
+    void notifyOwner_skipsSmsWhenFlagOff() throws Exception {
+        stubOwnerWithPhone();
+        stubEmailTemplate();
+        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(false);
+        notificationProperties.getSms().setEnabled(false);
+
+        notifier.notifyOwner(workspace(), reservation());
+
+        verify(transactionalSmsService, never()).sendMessage(anyString(), anyString());
+    }
+
+    @Test
+    void notifyOwner_skipsSmsWhenNoAdminPhone() throws Exception {
+        stubOwner();
+        stubEmailTemplate();
+        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(false);
+        notificationProperties.getSms().setEnabled(true);
+
+        notifier.notifyOwner(workspace(), reservation());
+
+        verify(transactionalSmsService, never()).sendMessage(anyString(), anyString());
+    }
+
+    @Test
+    void notifyOwner_skipsSmsWhenPushSucceeds() throws Exception {
+        stubOwnerWithPhone();
+        stubEmailTemplate();
+        notificationProperties.getSms().setEnabled(true);
+        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(true);
+        when(pushSender.sendNewBooking(any(), any(), any(), any(), any())).thenReturn(true);
+
+        notifier.notifyOwner(workspace(), reservation());
+
+        verify(pushSender).sendNewBooking(eq("owner"), eq("ws_1"), any(), any(), any());
+        verify(transactionalSmsService, never()).sendMessage(anyString(), anyString());
+    }
+
+    @Test
+    void notifyOwner_sendsSmsWhenFlagOnVerifiedPhoneAndNoPushSub() throws Exception {
+        stubOwnerWithPhone();
+        stubEmailTemplate();
+        stubSmsCopy();
+        notificationProperties.getSms().setEnabled(true);
+        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(false);
+
+        notifier.notifyOwner(workspace(), reservation());
+
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        verify(transactionalSmsService).sendMessage(eq("+420555010404"), body.capture());
+        assertEquals(
+                "Gel 01.12 10:00. http://localhost:3000/admin/calendar?event=rsv_1&at=2026-12-01T10:00:00Z&filter=pending",
+                body.getValue());
+        verify(pushSender, never()).sendNewBooking(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void notifyOwner_skipsWhenAlreadyNotified() throws Exception {
+        BookslotReservation already = reservation().setAdminNotifiedAt(Instant.parse("2026-12-01T10:01:00Z"));
+
+        notifier.notifyOwner(workspace(), already);
+
+        verify(emailService, never()).sendEmail(any());
+        verify(transactionalSmsService, never()).sendMessage(anyString(), anyString());
+        verify(userRepository, never()).findById(any());
+    }
+
+    @Test
+    void notifyOwner_setsAdminNotifiedAtAfterAttempt() throws Exception {
+        stubOwner();
+        stubEmailTemplate();
+        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(false);
+
+        BookslotReservation reservation = reservation();
+        notifier.notifyOwner(workspace(), reservation);
+
+        assertTrue(reservation.getAdminNotifiedAt() != null);
+        verify(reservationRepository).save(reservation);
+    }
+
+    private void stubOwner() {
+        when(userRepository.findById("owner")).thenReturn(Optional.of(owner(null)));
+    }
+
+    private void stubOwnerWithPhone() {
+        when(userRepository.findById("owner")).thenReturn(Optional.of(owner("+420555010404")));
+    }
+
+    private void stubEmailTemplate() throws Exception {
+        when(emailTemplateService.generateNewBooking(any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(new EmailContent("subj", "<html>ok</html>", "ok"));
+    }
+
+    private void stubSmsCopy() {
+        when(i18nService.translateWithFallback(eq("newBooking.sms"), any())).thenReturn("{service} {date} {time}. {link}");
+    }
+
+    private static User owner(String phone) {
+        return new User()
+                .setLogin("owner")
+                .setEmail("owner@example.com")
+                .setLocale("en")
+                .setZoneId("UTC")
+                .setPhone(phone);
+    }
+
+    private static BookslotWorkspace workspace() {
+        return new BookslotWorkspace()
+                .setId("ws_1")
+                .setOwnerUserId("owner")
+                .setTitlesByLocale(Map.of("en", "Studio"));
+    }
+
+    private static BookslotReservation reservation() {
+        return new BookslotReservation()
+                .setId("rsv_1")
+                .setWorkspaceId("ws_1")
+                .setGuestGivenName("Anna")
+                .setGuestFamilyName("Nová")
+                .setGuestPhone("+420111222333")
+                .setStartsAt(Instant.parse("2026-12-01T10:00:00Z"))
+                .setTreatmentSnapshot(new ReservationTreatmentSnapshot()
+                        .setTitlesByLocale(Map.of("en", "Gel")));
+    }
+}

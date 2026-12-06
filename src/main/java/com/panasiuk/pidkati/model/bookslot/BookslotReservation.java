@@ -34,6 +34,8 @@ public class BookslotReservation {
     private ReservationTreatmentSnapshot treatmentSnapshot;
     private Instant startsAt;
     private BookslotReservationStatus status = BookslotReservationStatus.PENDING;
+    /** Set after an admin notify attempt so public bookings are not emailed/SMS'd twice. */
+    private Instant adminNotifiedAt;
 
     @CreatedDate
     private LocalDateTime createdAt;

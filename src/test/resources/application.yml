@@ -10,6 +10,9 @@ app:
   jwt:
     secret: test-test-test-test-test-test-test-test
     access-ttl-seconds: 3600
+  notifications:
+    sms:
+      enabled: false
   phone-verification:
     sms-provider: logging
 stripe:

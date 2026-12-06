@@ -21,6 +21,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
     private static final String MFA_TEMPLATE_PATH = "templates/email/mfa-code.html";
     private static final String ACCOUNT_DELETION_TEMPLATE_PATH = "templates/email/account-deletion-requested.html";
     private static final String PASSWORD_RESET_TEMPLATE_PATH = "templates/email/password-reset.html";
+    private static final String NEW_BOOKING_TEMPLATE_PATH = "templates/email/new-booking.html";
 
     private final I18nService i18nService;
     private final TemplatingService templatingService;
@@ -28,6 +29,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
     private String mfaTemplateCache;
     private String accountDeletionTemplateCache;
     private String passwordResetTemplateCache;
+    private String newBookingTemplateCache;
 
     @Override
     public EmailContent generateMfaCode(String locale, String code) {
@@ -85,6 +87,40 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         String htmlContent = templatingService.merge(template, model, "password-reset-email");
         String textContent = extractTextFromHtml(htmlContent);
         String subject = i18nService.translateWithFallback("passwordReset.subject", normalizedLocale);
+
+        return new EmailContent(subject, htmlContent, textContent);
+    }
+
+    @Override
+    public EmailContent generateNewBooking(
+            String locale,
+            String calendarUrl,
+            String service,
+            String when,
+            String guest,
+            String guestPhone,
+            String workspaceName) {
+        String normalizedLocale = normalizeLocale(locale);
+        String template = loadNewBookingTemplate();
+        String safeService = service != null ? service : "";
+        String safeWhen = when != null ? when : "";
+
+        Map<String, Object> model = new HashMap<>();
+        model.put("locale", normalizedLocale);
+        model.put("t", createNewBookingTranslationMap(normalizedLocale));
+        model.put("calendarUrl", calendarUrl);
+        model.put("service", safeService);
+        model.put("when", safeWhen);
+        model.put("guest", guest != null ? guest : "");
+        model.put("guestPhone", guestPhone != null ? guestPhone : "");
+        model.put("workspaceName", workspaceName != null ? workspaceName : "");
+        model.put("year", String.valueOf(java.time.Year.now().getValue()));
+
+        String htmlContent = templatingService.merge(template, model, "new-booking-email");
+        String textContent = extractTextFromHtml(htmlContent);
+        String subject = i18nService.translateWithFallback("newBooking.subject", normalizedLocale)
+                .replace("{service}", safeService)
+                .replace("{when}", safeWhen);
 
         return new EmailContent(subject, htmlContent, textContent);
     }
@@ -147,6 +183,38 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             log.error("Failed to load email template: {}", PASSWORD_RESET_TEMPLATE_PATH, e);
             throw new RuntimeException("Failed to load email template", e);
         }
+    }
+
+    private String loadNewBookingTemplate() {
+        if (newBookingTemplateCache != null) {
+            return newBookingTemplateCache;
+        }
+        try {
+            ClassPathResource resource = new ClassPathResource(NEW_BOOKING_TEMPLATE_PATH);
+            try (var inputStream = resource.getInputStream()) {
+                newBookingTemplateCache = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+                return newBookingTemplateCache;
+            }
+        } catch (IOException e) {
+            log.error("Failed to load email template: {}", NEW_BOOKING_TEMPLATE_PATH, e);
+            throw new RuntimeException("Failed to load email template", e);
+        }
+    }
+
+    private Map<String, String> createNewBookingTranslationMap(String locale) {
+        Map<String, String> translations = new HashMap<>();
+        translations.put("subject", i18nService.translateWithFallback("newBooking.subject", locale));
+        translations.put("greeting", i18nService.translateWithFallback("newBooking.greeting", locale));
+        translations.put("intro", i18nService.translateWithFallback("newBooking.intro", locale));
+        translations.put("serviceLabel", i18nService.translateWithFallback("newBooking.serviceLabel", locale));
+        translations.put("whenLabel", i18nService.translateWithFallback("newBooking.whenLabel", locale));
+        translations.put("guestLabel", i18nService.translateWithFallback("newBooking.guestLabel", locale));
+        translations.put("guestPhoneLabel", i18nService.translateWithFallback("newBooking.guestPhoneLabel", locale));
+        translations.put("workspaceLabel", i18nService.translateWithFallback("newBooking.workspaceLabel", locale));
+        translations.put("button", i18nService.translateWithFallback("newBooking.button", locale));
+        translations.put("footer", i18nService.translateWithFallback("mfa.footer", locale));
+        translations.put("rights", i18nService.translateWithFallback("mfa.rights", locale));
+        return translations;
     }
 
     private Map<String, String> createPasswordResetTranslationMap(String locale) {
