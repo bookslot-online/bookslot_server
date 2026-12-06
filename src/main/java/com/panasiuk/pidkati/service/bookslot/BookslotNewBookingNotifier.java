@@ -24,7 +24,10 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -57,21 +60,30 @@ public class BookslotNewBookingNotifier {
             log.warn("Skipping new-booking notify: owner {} not found", workspace.getOwnerUserId());
             return;
         }
+        List<User> recipients = recipientsForWorkspace(workspace, owner);
         try {
-            String locale = StringUtils.defaultIfBlank(owner.getLocale(), "en");
             String calendarUrl = calendarUrl(reservation);
+            String guest = guestName(reservation);
+            String guestPhone = StringUtils.defaultString(reservation.getGuestPhone());
+
+            for (User recipient : recipients) {
+                String locale = StringUtils.defaultIfBlank(recipient.getLocale(), "en");
+                String service = localizedTitle(
+                        reservation.getTreatmentSnapshot() != null ? reservation.getTreatmentSnapshot().getTitlesByLocale() : null,
+                        locale);
+                ZonedDateTime whenAt = zonedStart(reservation.getStartsAt(), recipient.getZoneId());
+                String when = whenAt.format(WHEN);
+                String workspaceName = localizedTitle(workspace.getTitlesByLocale(), locale);
+                sendEmail(recipient, locale, calendarUrl, service, when, guest, guestPhone, workspaceName);
+            }
+
+            String locale = StringUtils.defaultIfBlank(owner.getLocale(), "en");
             String service = localizedTitle(
                     reservation.getTreatmentSnapshot() != null ? reservation.getTreatmentSnapshot().getTitlesByLocale() : null,
                     locale);
             ZonedDateTime whenAt = zonedStart(reservation.getStartsAt(), owner.getZoneId());
             String date = whenAt.format(DATE);
             String time = whenAt.format(TIME);
-            String when = whenAt.format(WHEN);
-            String guest = guestName(reservation);
-            String guestPhone = StringUtils.defaultString(reservation.getGuestPhone());
-            String workspaceName = localizedTitle(workspace.getTitlesByLocale(), locale);
-
-            sendEmail(owner, locale, calendarUrl, service, when, guest, guestPhone, workspaceName);
 
             boolean hasPushSub = false;
             boolean pushOk = false;
@@ -90,6 +102,39 @@ public class BookslotNewBookingNotifier {
             reservation.setAdminNotifiedAt(Instant.now());
             reservationRepository.save(reservation);
         }
+    }
+
+    private List<User> recipientsForWorkspace(BookslotWorkspace workspace, User owner) {
+        Map<String, User> byLogin = new LinkedHashMap<>();
+        if (StringUtils.isNotBlank(owner.getLogin())) {
+            byLogin.put(owner.getLogin(), owner);
+        }
+        try {
+            for (User user : userRepository.findAll()) {
+                if (user == null || StringUtils.isBlank(user.getLogin())) {
+                    continue;
+                }
+                if (workspace.getId().equals(extractWorkspaceId(user))) {
+                    byLogin.putIfAbsent(user.getLogin(), user);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Listing workspace admins for new-booking notify failed: {}", e.getMessage());
+        }
+        return List.copyOf(byLogin.values());
+    }
+
+    /** Same keys as {@link BookslotStaffService#extractWorkspaceId}. */
+    private static String extractWorkspaceId(User user) {
+        Map<String, Object> params = user.getParameters();
+        if (params == null) {
+            return null;
+        }
+        Object id = params.get("workspaceId");
+        if (id == null) {
+            id = params.get("bookslotWorkspaceId");
+        }
+        return id != null ? Objects.toString(id) : null;
     }
 
     private void sendEmail(

@@ -22,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -205,6 +206,50 @@ class BookslotNewBookingNotifierTest {
         verify(reservationRepository, never()).save(any());
         verify(emailService, never()).sendEmail(any());
         verify(transactionalSmsService, never()).sendMessage(anyString(), anyString());
+    }
+
+    @Test
+    void notifyOwner_emailsAllUsersWithMatchingWorkspaceId() throws Exception {
+        stubOwner();
+        stubEmailTemplate();
+        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(false);
+        User staff = new User()
+                .setLogin("staff")
+                .setEmail("staff@example.com")
+                .setLocale("en")
+                .setZoneId("UTC")
+                .setParameters(Map.of("workspaceId", "ws_1"));
+        User otherWorkspace = new User()
+                .setLogin("other")
+                .setEmail("other@example.com")
+                .setParameters(Map.of("workspaceId", "ws_other"));
+        when(userRepository.findAll()).thenReturn(List.of(owner(null), staff, otherWorkspace));
+
+        notifier.notifyOwner(workspace(), reservation());
+
+        ArgumentCaptor<EmailRequest> cap = ArgumentCaptor.forClass(EmailRequest.class);
+        verify(emailService, times(2)).sendEmail(cap.capture());
+        assertEquals(
+                List.of("owner@example.com", "staff@example.com"),
+                cap.getAllValues().stream().map(EmailRequest::to).toList());
+    }
+
+    @Test
+    void notifyOwner_emailsOwnerOnlyWhenNoOtherWorkspaceUsers() throws Exception {
+        stubOwner();
+        stubEmailTemplate();
+        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(false);
+        when(userRepository.findAll()).thenReturn(List.of(
+                new User()
+                        .setLogin("other")
+                        .setEmail("other@example.com")
+                        .setParameters(Map.of("bookslotWorkspaceId", "ws_other"))));
+
+        notifier.notifyOwner(workspace(), reservation());
+
+        ArgumentCaptor<EmailRequest> cap = ArgumentCaptor.forClass(EmailRequest.class);
+        verify(emailService, times(1)).sendEmail(cap.capture());
+        assertEquals("owner@example.com", cap.getValue().to());
     }
 
     private void stubOwner() {
