@@ -38,30 +38,19 @@ public class BookslotWebPushService implements BookslotPushSender {
         }
         workspaceGuard.assertCanAccessWorkspace(body.getWorkspaceId());
         String userId = workspaceGuard.requireCurrentUser().getLogin();
-        BookslotPushSubscription entity = repository.findByEndpoint(body.getEndpoint()).orElse(null);
-        List<BookslotPushSubscription> existing = repository.findByUserIdAndWorkspaceId(userId, body.getWorkspaceId());
-        if (entity == null && !existing.isEmpty()) {
-            entity = existing.get(0);
-        }
-        if (entity == null) {
-            entity = new BookslotPushSubscription();
-        }
+        BookslotPushSubscription entity = repository.findByEndpoint(body.getEndpoint()).orElseGet(BookslotPushSubscription::new);
         if (StringUtils.isBlank(entity.getId())) {
             entity.setId("ps_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
             entity.setCreatedAt(Instant.now());
-        }
-        String keepId = entity.getId();
-        for (BookslotPushSubscription extra : existing) {
-            if (extra != null && !keepId.equals(extra.getId())) {
-                repository.delete(extra);
-            }
         }
         entity.setUserId(userId)
                 .setWorkspaceId(body.getWorkspaceId())
                 .setEndpoint(body.getEndpoint())
                 .setP256dh(body.resolvedP256dh())
-                .setAuth(body.resolvedAuth())
-                .setCreatedAt(Instant.now());
+                .setAuth(body.resolvedAuth());
+        if (entity.getCreatedAt() == null) {
+            entity.setCreatedAt(Instant.now());
+        }
         return PushSubscriptionDto.fromEntity(repository.save(entity));
     }
 
@@ -105,7 +94,7 @@ public class BookslotWebPushService implements BookslotPushSender {
             if (!vapidConfigured()) {
                 return false;
             }
-            List<BookslotPushSubscription> subscriptions = onePerUser(repository.findByWorkspaceId(workspaceId));
+            List<BookslotPushSubscription> subscriptions = repository.findByWorkspaceId(workspaceId);
             if (subscriptions.isEmpty()) {
                 return false;
             }
@@ -153,25 +142,6 @@ public class BookslotWebPushService implements BookslotPushSender {
         } catch (Exception e) {
             return "{\"title\":\"\",\"body\":\"\",\"url\":\"\",\"tag\":\"bookslot-new-booking\"}";
         }
-    }
-
-    private static List<BookslotPushSubscription> onePerUser(List<BookslotPushSubscription> subscriptions) {
-        Map<String, BookslotPushSubscription> unique = new LinkedHashMap<>();
-        for (BookslotPushSubscription subscription : subscriptions) {
-            if (subscription == null) {
-                continue;
-            }
-            String key = StringUtils.defaultIfBlank(subscription.getUserId(), subscription.getId());
-            BookslotPushSubscription current = unique.get(key);
-            if (current == null || createdAt(subscription) >= createdAt(current)) {
-                unique.put(key, subscription);
-            }
-        }
-        return List.copyOf(unique.values());
-    }
-
-    private static long createdAt(BookslotPushSubscription subscription) {
-        return subscription.getCreatedAt() == null ? 0L : subscription.getCreatedAt().toEpochMilli();
     }
 
     static String notificationTag(String calendarUrl) {

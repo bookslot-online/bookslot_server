@@ -3,21 +3,35 @@ package com.panasiuk.pidkati.service.bookslot;
 import com.panasiuk.pidkati.config.bookslot.BookslotNotificationProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import nl.martijndwars.webpush.Encoding;
 import nl.martijndwars.webpush.Notification;
 import nl.martijndwars.webpush.PushService;
 import nl.martijndwars.webpush.Urgency;
-import org.apache.http.HttpResponse;
+import org.apache.http.Header;
+import org.apache.http.client.methods.HttpPost;
+import org.apache.http.util.EntityUtils;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.springframework.stereotype.Component;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.security.Security;
+import java.time.Duration;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class MartijnDwarsWebPushClient implements WebPushClient {
 
+    static final int TTL_SECONDS = 7 * 24 * 60 * 60;
+
     private final BookslotNotificationProperties notificationProperties;
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_2)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     static {
         if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
@@ -32,14 +46,28 @@ public class MartijnDwarsWebPushClient implements WebPushClient {
                 webpush.getVapidPublicKey(),
                 webpush.getVapidPrivateKey(),
                 webpush.getSubject());
-        Notification notification = new Notification(
-                endpoint,
-                p256dh,
-                auth,
-                payloadJson,
-                Urgency.HIGH);
-        HttpResponse response = pushService.send(notification);
-        int status = response.getStatusLine().getStatusCode();
+        Notification notification = Notification.builder()
+                .endpoint(endpoint)
+                .userPublicKey(p256dh)
+                .userAuth(auth)
+                .payload(payloadJson)
+                .ttl(TTL_SECONDS)
+                .urgency(Urgency.HIGH)
+                .build();
+        HttpPost post = pushService.preparePost(notification, Encoding.AES128GCM);
+        byte[] body = post.getEntity() == null ? new byte[0] : EntityUtils.toByteArray(post.getEntity());
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(post.getURI().toString()))
+                .timeout(Duration.ofSeconds(20))
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body));
+        for (Header header : post.getAllHeaders()) {
+            String name = header.getName();
+            if ("content-length".equalsIgnoreCase(name) || "host".equalsIgnoreCase(name)) {
+                continue;
+            }
+            request.header(name, header.getValue());
+        }
+        HttpResponse<Void> response = httpClient.send(request.build(), HttpResponse.BodyHandlers.discarding());
+        int status = response.statusCode();
         if (status < 200 || status >= 300) {
             log.warn("Web push HTTP {} for {}", status, endpoint);
         }
