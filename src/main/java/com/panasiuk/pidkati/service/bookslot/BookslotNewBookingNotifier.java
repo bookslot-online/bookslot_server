@@ -49,15 +49,15 @@ public class BookslotNewBookingNotifier {
         if (reservation == null || reservation.getAdminNotifiedAt() != null) {
             return;
         }
+        if (workspace == null || StringUtils.isBlank(workspace.getOwnerUserId())) {
+            return;
+        }
+        User owner = userRepository.findById(workspace.getOwnerUserId()).orElse(null);
+        if (owner == null) {
+            log.warn("Skipping new-booking notify: owner {} not found", workspace.getOwnerUserId());
+            return;
+        }
         try {
-            if (workspace == null || StringUtils.isBlank(workspace.getOwnerUserId())) {
-                return;
-            }
-            User owner = userRepository.findById(workspace.getOwnerUserId()).orElse(null);
-            if (owner == null) {
-                log.warn("Skipping new-booking notify: owner {} not found", workspace.getOwnerUserId());
-                return;
-            }
             String locale = StringUtils.defaultIfBlank(owner.getLocale(), "en");
             String calendarUrl = calendarUrl(reservation);
             String service = localizedTitle(
@@ -73,15 +73,17 @@ public class BookslotNewBookingNotifier {
 
             sendEmail(owner, locale, calendarUrl, service, when, guest, guestPhone, workspaceName);
 
-            boolean pushOk = sendPush(owner, workspace.getId(), locale, calendarUrl);
             boolean hasPushSub = false;
+            boolean pushOk = false;
             try {
                 hasPushSub = pushSender.hasActiveSubscription(owner.getLogin(), workspace.getId());
+                if (hasPushSub) {
+                    pushOk = sendPush(owner, workspace.getId(), locale, calendarUrl);
+                }
             } catch (Exception e) {
                 log.warn("Push subscription check failed: {}", e.getMessage());
             }
-            boolean smsFallback = !hasPushSub || !pushOk;
-            if (smsFallback) {
+            if (!hasPushSub || !pushOk) {
                 sendSms(owner, locale, service, date, time, calendarUrl);
             }
         } finally {
@@ -122,9 +124,6 @@ public class BookslotNewBookingNotifier {
 
     private boolean sendPush(User owner, String workspaceId, String locale, String calendarUrl) {
         try {
-            if (!pushSender.hasActiveSubscription(owner.getLogin(), workspaceId)) {
-                return false;
-            }
             String title = i18nService.translateWithFallback("newBooking.pushTitle", locale);
             String body = i18nService.translateWithFallback("newBooking.pushBody", locale);
             return pushSender.sendNewBooking(owner.getLogin(), workspaceId, title, body, calendarUrl);

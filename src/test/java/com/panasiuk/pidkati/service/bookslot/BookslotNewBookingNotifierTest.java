@@ -26,12 +26,14 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -129,8 +131,25 @@ class BookslotNewBookingNotifierTest {
 
         notifier.notifyOwner(workspace(), reservation());
 
+        verify(pushSender, times(1)).hasActiveSubscription("owner", "ws_1");
         verify(pushSender).sendNewBooking(eq("owner"), eq("ws_1"), any(), any(), any());
         verify(transactionalSmsService, never()).sendMessage(anyString(), anyString());
+    }
+
+    @Test
+    void notifyOwner_sendsSmsWhenPushSendFailed() throws Exception {
+        stubOwnerWithPhone();
+        stubEmailTemplate();
+        stubSmsCopy();
+        notificationProperties.getSms().setEnabled(true);
+        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(true);
+        when(pushSender.sendNewBooking(any(), any(), any(), any(), any())).thenReturn(false);
+
+        notifier.notifyOwner(workspace(), reservation());
+
+        verify(pushSender, times(1)).hasActiveSubscription("owner", "ws_1");
+        verify(pushSender).sendNewBooking(eq("owner"), eq("ws_1"), any(), any(), any());
+        verify(transactionalSmsService).sendMessage(eq("+420555010404"), anyString());
     }
 
     @Test
@@ -175,6 +194,19 @@ class BookslotNewBookingNotifierTest {
         verify(reservationRepository).save(reservation);
     }
 
+    @Test
+    void notifyOwner_doesNotSetAdminNotifiedAtWhenOwnerMissing() throws Exception {
+        when(userRepository.findById("owner")).thenReturn(Optional.empty());
+        BookslotReservation reservation = reservation();
+
+        notifier.notifyOwner(workspace(), reservation);
+
+        assertNull(reservation.getAdminNotifiedAt());
+        verify(reservationRepository, never()).save(any());
+        verify(emailService, never()).sendEmail(any());
+        verify(transactionalSmsService, never()).sendMessage(anyString(), anyString());
+    }
+
     private void stubOwner() {
         when(userRepository.findById("owner")).thenReturn(Optional.of(owner(null)));
     }
@@ -189,7 +221,10 @@ class BookslotNewBookingNotifierTest {
     }
 
     private void stubSmsCopy() {
-        when(i18nService.translateWithFallback(eq("newBooking.sms"), any())).thenReturn("{service} {date} {time}. {link}");
+        lenient().when(i18nService.translateWithFallback(eq("newBooking.sms"), any()))
+                .thenReturn("{service} {date} {time}. {link}");
+        lenient().when(i18nService.translateWithFallback(eq("newBooking.pushTitle"), any())).thenReturn("title");
+        lenient().when(i18nService.translateWithFallback(eq("newBooking.pushBody"), any())).thenReturn("body");
     }
 
     private static User owner(String phone) {
