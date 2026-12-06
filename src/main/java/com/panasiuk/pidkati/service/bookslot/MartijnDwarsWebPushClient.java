@@ -19,6 +19,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.security.Security;
 import java.time.Duration;
+import java.util.Locale;
+import java.util.Set;
 
 @Slf4j
 @Component
@@ -26,6 +28,17 @@ import java.time.Duration;
 public class MartijnDwarsWebPushClient implements WebPushClient {
 
     static final int TTL_SECONDS = 7 * 24 * 60 * 60;
+    private static final Set<String> SKIP_HEADERS = Set.of(
+            "content-length",
+            "host",
+            "connection",
+            "keep-alive",
+            "proxy-connection",
+            "transfer-encoding",
+            "upgrade",
+            "http2-settings",
+            "crypto-key",
+            "encryption");
 
     private final BookslotNotificationProperties notificationProperties;
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -61,7 +74,7 @@ public class MartijnDwarsWebPushClient implements WebPushClient {
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body));
         for (Header header : post.getAllHeaders()) {
             String name = header.getName();
-            if ("content-length".equalsIgnoreCase(name) || "host".equalsIgnoreCase(name)) {
+            if (name == null || SKIP_HEADERS.contains(name.toLowerCase(Locale.ROOT))) {
                 continue;
             }
             request.header(name, header.getValue());
