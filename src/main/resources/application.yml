@@ -43,6 +43,10 @@ app:
   notifications:
     sms:
       enabled: ${APP_NOTIFICATIONS_SMS_ENABLED:false}
+    webpush:
+      vapid-public-key: ${APP_NOTIFICATIONS_WEBPUSH_VAPID_PUBLIC_KEY:}
+      vapid-private-key: ${APP_NOTIFICATIONS_WEBPUSH_VAPID_PRIVATE_KEY:}
+      subject: ${APP_NOTIFICATIONS_WEBPUSH_SUBJECT:mailto:noreply@bookslot.online}
 
 shop:
   feedback:

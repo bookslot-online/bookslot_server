@@ -12,10 +12,19 @@ import org.springframework.stereotype.Component;
 public class BookslotNotificationProperties {
 
     private Sms sms = new Sms();
+    private Webpush webpush = new Webpush();
 
     @Getter
     @Setter
     public static class Sms {
         private boolean enabled = false;
+    }
+
+    @Getter
+    @Setter
+    public static class Webpush {
+        private String vapidPublicKey = "";
+        private String vapidPrivateKey = "";
+        private String subject = "mailto:noreply@bookslot.online";
     }
 }
