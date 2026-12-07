@@ -94,7 +94,7 @@ class BookslotReservationServiceTest {
                         .setPriceMinorUnits(65000)
                         .setDurationMinutes(60)));
         when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(patronService.upsertFromGuest(any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(patronService.upsertFromGuest(any(), any(), any(), any(), any())).thenReturn("ptr_demo");
         when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
 
         var req = new CreateReservationRequestDto()
@@ -114,6 +114,8 @@ class BookslotReservationServiceTest {
         verify(reservationRepository).save(cap.capture());
         assertEquals("Anna", cap.getValue().getGuestGivenName());
         assertEquals("+420111222333", cap.getValue().getGuestPhone());
+        assertEquals("cs", cap.getValue().getVisitorLocale());
+        assertEquals("cs", dto.getVisitorLocale());
         verify(newBookingNotifier).notifyOwner(any(), any());
     }
 
@@ -130,7 +132,7 @@ class BookslotReservationServiceTest {
                         .setPriceMinorUnits(65000)
                         .setDurationMinutes(60)));
         when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(patronService.upsertFromGuest(any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(patronService.upsertFromGuest(any(), any(), any(), any(), any())).thenReturn("ptr_demo");
         when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
         doThrow(new RuntimeException("notifier down")).when(newBookingNotifier).notifyOwner(any(), any());
 
@@ -162,7 +164,7 @@ class BookslotReservationServiceTest {
                         .setPriceMinorUnits(65000)
                         .setDurationMinutes(60)));
         when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(patronService.upsertFromGuest(any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(patronService.upsertFromGuest(any(), any(), any(), any(), any())).thenReturn("ptr_demo");
         when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
 
         var req = new CreateReservationRequestDto()
@@ -265,7 +267,8 @@ class BookslotReservationServiceTest {
                 .setWorkspaceId("ws_oksananails")
                 .setGivenName("Olena")
                 .setFamilyName("Koval")
-                .setPhoneE164("+420111222333"));
+                .setPhoneE164("+420111222333")
+                .setLocale("uk"));
         when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         var dto = service.createAdminReservation(new CreateAdminReservationDto()
@@ -278,6 +281,7 @@ class BookslotReservationServiceTest {
         assertEquals(BookslotReservationStatus.CONFIRMED, dto.getStatus());
         assertEquals("Olena", dto.getGuestGivenName());
         assertEquals("Koval", dto.getGuestFamilyName());
+        assertEquals("uk", dto.getVisitorLocale());
         assertEquals("trt_gel", dto.getTreatmentSnapshot().getTreatmentId());
         verify(reservationPolicy).assertNoOverlap("ws_oksananails", java.time.Instant.parse("2026-12-01T10:00:00Z"), 60);
     }

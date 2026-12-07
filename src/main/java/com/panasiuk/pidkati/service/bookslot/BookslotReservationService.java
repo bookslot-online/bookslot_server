@@ -14,6 +14,7 @@ import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
+import com.panasiuk.pidkati.service.bookslot.i18n.AppLocales;
 import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import com.panasiuk.pidkati.config.bookslot.BookslotNotifyExecutorConfig;
 import lombok.extern.slf4j.Slf4j;
@@ -114,11 +115,13 @@ public class BookslotReservationService {
                 .setCurrency(BookslotCurrency.resolve(workspace.getDefaultCurrency(), treatment.getCurrency()))
                 .setDurationMinutes(treatment.getDurationMinutes());
 
+        String visitorLocale = AppLocales.normalize(request.getVisitorLocale());
         String patronId = patronService.upsertFromGuest(
                 request.getWorkspaceId(),
                 trim(request.getGuestGivenName()),
                 trim(request.getGuestFamilyName()),
-                guestPhone);
+                guestPhone,
+                visitorLocale);
 
         BookslotReservation reservation = new BookslotReservation()
                 .setId("rsv_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12))
@@ -128,7 +131,7 @@ public class BookslotReservationService {
                 .setGuestGivenName(trim(request.getGuestGivenName()))
                 .setGuestFamilyName(trim(request.getGuestFamilyName()))
                 .setGuestPhone(guestPhone)
-                .setVisitorLocale(trim(request.getVisitorLocale()))
+                .setVisitorLocale(visitorLocale)
                 .setTreatmentSnapshot(snapshot)
                 .setStartsAt(startsAt)
                 .setStatus(BookslotReservationStatus.PENDING);
@@ -261,6 +264,7 @@ public class BookslotReservationService {
                 .setGuestGivenName(trim(patron.getGivenName()))
                 .setGuestFamilyName(trim(patron.getFamilyName()))
                 .setGuestPhone(patron.getPhoneE164())
+                .setVisitorLocale(AppLocales.normalize(patron.getLocale()))
                 .setTreatmentSnapshot(snapshot)
                 .setStartsAt(startsAt)
                 .setStatus(BookslotReservationStatus.CONFIRMED);

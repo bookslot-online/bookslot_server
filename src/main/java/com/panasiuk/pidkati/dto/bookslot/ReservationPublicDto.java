@@ -17,6 +17,7 @@ public class ReservationPublicDto {
     private String guestGivenName;
     private String guestFamilyName;
     private String guestPhone;
+    private String visitorLocale;
     private ReservationTreatmentSnapshotPublicDto treatmentSnapshot;
 
     public static ReservationPublicDto fromEntity(BookslotReservation r) {
@@ -28,6 +29,7 @@ public class ReservationPublicDto {
                 .setGuestGivenName(r.getGuestGivenName())
                 .setGuestFamilyName(r.getGuestFamilyName())
                 .setGuestPhone(r.getGuestPhone())
+                .setVisitorLocale(r.getVisitorLocale())
                 .setTreatmentSnapshot(ReservationTreatmentSnapshotPublicDto.fromEmbed(r.getTreatmentSnapshot()));
     }
 }

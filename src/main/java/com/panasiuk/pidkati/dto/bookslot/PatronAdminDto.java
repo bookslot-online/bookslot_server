@@ -16,6 +16,7 @@ public class PatronAdminDto {
     private String phoneE164;
     private String email;
     private String note;
+    private String locale;
     private long visitCount;
     private String lastVisitAt;
     private String nextVisitAt;
@@ -28,7 +29,8 @@ public class PatronAdminDto {
                 .setFamilyName(p.getFamilyName())
                 .setPhoneE164(p.getPhoneE164())
                 .setEmail(p.getEmail())
-                .setNote(p.getNote());
+                .setNote(p.getNote())
+                .setLocale(p.getLocale());
     }
 
     public BookslotPatron toEntity() {
@@ -39,6 +41,7 @@ public class PatronAdminDto {
                 .setFamilyName(familyName)
                 .setPhoneE164(phoneE164)
                 .setEmail(email)
-                .setNote(note);
+                .setNote(note)
+                .setLocale(locale);
     }
 }

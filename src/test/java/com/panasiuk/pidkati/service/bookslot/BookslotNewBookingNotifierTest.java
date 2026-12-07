@@ -144,6 +144,37 @@ class BookslotNewBookingNotifierTest {
     }
 
     @Test
+    void notifyOwner_localizesPushInAdminLocaleNotVisitorLocale() throws Exception {
+        stubOwner();
+        stubEmailTemplate();
+        when(i18nService.translateWithFallback("newBooking.pushTitle", "en")).thenReturn("Congratulations, you have a new booking!");
+        when(i18nService.translateWithFallback("newBooking.pushBody", "en")).thenReturn("Open the calendar to confirm the booking");
+        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(true);
+        when(pushSender.sendNewBooking(any(), eq("ws_1"), any(), any(), any())).thenReturn(true);
+        BookslotReservation reservation = reservation().setVisitorLocale("uk");
+
+        notifier.notifyOwner(workspace(), reservation);
+
+        verify(i18nService).translateWithFallback("newBooking.pushTitle", "en");
+        verify(i18nService).translateWithFallback("newBooking.pushBody", "en");
+        verify(i18nService, never()).translateWithFallback(anyString(), eq("uk"));
+        verify(pushSender).sendNewBooking(
+                eq("owner"),
+                eq("ws_1"),
+                eq("Congratulations, you have a new booking!"),
+                eq("Open the calendar to confirm the booking"),
+                any());
+        verify(emailTemplateService).generateNewBooking(
+                eq("en"),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any());
+    }
+
+    @Test
     void notifyOwner_sendsPushWhenOwnerUserIdBlankIfWorkspaceUserExists() throws Exception {
         stubEmailTemplate();
         lenient().when(i18nService.translateWithFallback(eq("newBooking.pushTitle"), any())).thenReturn("title");

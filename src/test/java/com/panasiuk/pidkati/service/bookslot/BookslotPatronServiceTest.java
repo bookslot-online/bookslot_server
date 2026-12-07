@@ -10,6 +10,7 @@ import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -139,5 +140,61 @@ class BookslotPatronServiceTest {
         assertEquals(0, dto.getVisitCount());
         assertNull(dto.getLastVisitAt());
         assertNull(dto.getNextVisitAt());
+    }
+
+    @Test
+    void upsertFromGuest_setsLocaleOnCreate() {
+        when(patronRepository.findByWorkspaceIdAndPhoneE164("ws", "+420111")).thenReturn(Optional.empty());
+        when(patronRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.upsertFromGuest("ws", "Anna", "Nová", "+420111", "cs");
+
+        ArgumentCaptor<BookslotPatron> cap = ArgumentCaptor.forClass(BookslotPatron.class);
+        verify(patronRepository).save(cap.capture());
+        assertEquals("cs", cap.getValue().getLocale());
+    }
+
+    @Test
+    void upsertFromGuest_fillsLocaleWhenBlank() {
+        BookslotPatron existing = new BookslotPatron()
+                .setId("ptr_1")
+                .setWorkspaceId("ws")
+                .setPhoneE164("+420111");
+        when(patronRepository.findByWorkspaceIdAndPhoneE164("ws", "+420111")).thenReturn(Optional.of(existing));
+        when(patronRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.upsertFromGuest("ws", "Anna", "Nová", "+420111", "uk");
+
+        assertEquals("uk", existing.getLocale());
+    }
+
+    @Test
+    void upsertFromGuest_doesNotOverwriteExistingLocale() {
+        BookslotPatron existing = new BookslotPatron()
+                .setId("ptr_1")
+                .setWorkspaceId("ws")
+                .setPhoneE164("+420111")
+                .setLocale("de");
+        when(patronRepository.findByWorkspaceIdAndPhoneE164("ws", "+420111")).thenReturn(Optional.of(existing));
+        when(patronRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.upsertFromGuest("ws", "Anna", "Nová", "+420111", "cs");
+
+        assertEquals("de", existing.getLocale());
+    }
+
+    @Test
+    void patch_updatesLocale() {
+        BookslotPatron patron = new BookslotPatron()
+                .setId("ptr_1")
+                .setWorkspaceId("ws")
+                .setGivenName("Denys")
+                .setPhoneE164("+420111")
+                .setLocale("uk");
+        when(patronRepository.findById("ptr_1")).thenReturn(Optional.of(patron));
+        when(patronRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        PatronAdminDto updated = service.patch("ptr_1", new PatronAdminDto().setLocale("en"));
+        assertEquals("en", updated.getLocale());
     }
 }

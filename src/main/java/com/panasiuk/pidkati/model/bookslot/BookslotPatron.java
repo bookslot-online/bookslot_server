@@ -31,6 +31,8 @@ public class BookslotPatron {
     private String phoneE164;
     private String email;
     private String note;
+    /** Language the client speaks (app locale, e.g. uk, cs). */
+    private String locale;
 
     @CreatedDate
     private LocalDateTime createdAt;

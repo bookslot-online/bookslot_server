@@ -7,6 +7,7 @@ import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
 import com.panasiuk.pidkati.repository.bookslot.BookslotPatronRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.service.bookslot.i18n.AppLocales;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -80,7 +81,10 @@ public class BookslotPatronService {
         if (existing.isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "patron_exists");
         }
-        return PatronAdminDto.fromEntity(patronRepository.save(dto.toEntity().setPhoneE164(normalizePhone(dto.getPhoneE164()))));
+        BookslotPatron toSave = dto.toEntity()
+                .setPhoneE164(normalizePhone(dto.getPhoneE164()))
+                .setLocale(optionalOrRequireLocale(dto.getLocale()));
+        return PatronAdminDto.fromEntity(patronRepository.save(toSave));
     }
 
     public PatronAdminDto patch(String patronId, PatronAdminDto patch) {
@@ -98,6 +102,9 @@ public class BookslotPatronService {
         }
         if (patch.getNote() != null) {
             patron.setNote(patch.getNote());
+        }
+        if (patch.getLocale() != null && !patch.getLocale().isBlank()) {
+            patron.setLocale(requireLocale(patch.getLocale()));
         }
         if (patch.getPhoneE164() != null && !patch.getPhoneE164().isBlank()) {
             String normalized = normalizePhone(patch.getPhoneE164());
@@ -121,11 +128,13 @@ public class BookslotPatronService {
     /**
      * Upsert patron from guest fields on reservation; returns patron id when phone present.
      */
-    public String upsertFromGuest(String workspaceId, String givenName, String familyName, String phone) {
+    public String upsertFromGuest(
+            String workspaceId, String givenName, String familyName, String phone, String locale) {
         if (phone == null || phone.isBlank()) {
             return null;
         }
         String normalized = normalizePhone(phone);
+        String visitorLocale = AppLocales.normalize(locale);
         Optional<BookslotPatron> existing = patronRepository.findByWorkspaceIdAndPhoneE164(workspaceId, normalized);
         if (existing.isPresent()) {
             BookslotPatron p = existing.get();
@@ -135,6 +144,9 @@ public class BookslotPatronService {
             if (familyName != null && !familyName.isBlank()) {
                 p.setFamilyName(familyName.trim());
             }
+            if ((p.getLocale() == null || p.getLocale().isBlank()) && visitorLocale != null) {
+                p.setLocale(visitorLocale);
+            }
             patronRepository.save(p);
             return p.getId();
         }
@@ -143,7 +155,8 @@ public class BookslotPatronService {
                 .setWorkspaceId(workspaceId)
                 .setGivenName(givenName != null ? givenName.trim() : "")
                 .setFamilyName(familyName != null ? familyName.trim() : "")
-                .setPhoneE164(normalized);
+                .setPhoneE164(normalized)
+                .setLocale(visitorLocale);
         return patronRepository.save(created).getId();
     }
 
@@ -161,6 +174,21 @@ public class BookslotPatronService {
 
     private static String normalizePhone(String phone) {
         return phone.trim().replaceAll("\\s+", "");
+    }
+
+    private static String optionalOrRequireLocale(String locale) {
+        if (locale == null || locale.isBlank()) {
+            return null;
+        }
+        return requireLocale(locale);
+    }
+
+    private static String requireLocale(String locale) {
+        String normalized = AppLocales.normalize(locale);
+        if (normalized == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "locale_invalid");
+        }
+        return normalized;
     }
 
     private static boolean countsAsVisit(BookslotReservationStatus status) {
