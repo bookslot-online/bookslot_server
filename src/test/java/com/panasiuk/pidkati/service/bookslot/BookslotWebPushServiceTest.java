@@ -11,6 +11,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
@@ -19,6 +21,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -77,6 +80,45 @@ class BookslotWebPushServiceTest {
 
         service.delete("ps_1");
         verify(repository).delete(any(BookslotPushSubscription.class));
+    }
+
+    @Test
+    void save_rejectsBlankKeys() {
+        ResponseStatusException blankP256dh = assertThrows(ResponseStatusException.class, () -> service.save(
+                new PushSubscriptionDto()
+                        .setWorkspaceId("ws_1")
+                        .setEndpoint("https://push.example/ep")
+                        .setP256dh(" ")
+                        .setAuth("auth")));
+        assertEquals(HttpStatus.BAD_REQUEST, blankP256dh.getStatusCode());
+        assertEquals("keys_required", blankP256dh.getReason());
+
+        ResponseStatusException nullP256dh = assertThrows(ResponseStatusException.class, () -> service.save(
+                new PushSubscriptionDto()
+                        .setWorkspaceId("ws_1")
+                        .setEndpoint("https://push.example/ep")
+                        .setAuth("auth")));
+        assertEquals(HttpStatus.BAD_REQUEST, nullP256dh.getStatusCode());
+        assertEquals("keys_required", nullP256dh.getReason());
+
+        ResponseStatusException blankAuth = assertThrows(ResponseStatusException.class, () -> service.save(
+                new PushSubscriptionDto()
+                        .setWorkspaceId("ws_1")
+                        .setEndpoint("https://push.example/ep")
+                        .setP256dh("p256")
+                        .setAuth("")));
+        assertEquals(HttpStatus.BAD_REQUEST, blankAuth.getStatusCode());
+        assertEquals("keys_required", blankAuth.getReason());
+
+        ResponseStatusException nullAuth = assertThrows(ResponseStatusException.class, () -> service.save(
+                new PushSubscriptionDto()
+                        .setWorkspaceId("ws_1")
+                        .setEndpoint("https://push.example/ep")
+                        .setP256dh("p256")));
+        assertEquals(HttpStatus.BAD_REQUEST, nullAuth.getStatusCode());
+        assertEquals("keys_required", nullAuth.getReason());
+
+        verify(repository, never()).save(any());
     }
 
     @Test
@@ -170,6 +212,16 @@ class BookslotWebPushServiceTest {
 
         assertFalse(service.sendNewBooking("owner", "ws_1", "t", "b", "u"));
         verify(repository).delete(stale);
+    }
+
+    @Test
+    void sendNewBooking_doesNotDeleteOn400() throws Exception {
+        BookslotPushSubscription subscription = storedSub();
+        when(repository.findByWorkspaceId("ws_1")).thenReturn(List.of(subscription));
+        when(webPushClient.send(anyString(), anyString(), anyString(), anyString())).thenReturn(400);
+
+        assertFalse(service.sendNewBooking("owner", "ws_1", "t", "b", "u"));
+        verify(repository, never()).delete(any());
     }
 
     private static User owner() {

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.SecureRandom;
@@ -24,6 +25,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -76,13 +78,7 @@ class MartijnDwarsWebPushClientTest {
         server.start();
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/push";
 
-        BookslotNotificationProperties properties = new BookslotNotificationProperties();
-        properties.getWebpush().setVapidPublicKey(VAPID_PUBLIC);
-        properties.getWebpush().setVapidPrivateKey(VAPID_PRIVATE);
-        properties.getWebpush().setSubject("mailto:noreply@bookslot.online");
-        MartijnDwarsWebPushClient client = new MartijnDwarsWebPushClient(properties);
-
-        int status = client.send(endpoint, userP256dh, userAuth, "{\"title\":\"t\",\"body\":\"b\"}");
+        int status = client().send(endpoint, userP256dh, userAuth, "{\"title\":\"t\",\"body\":\"b\"}");
         assertTrue(latch.await(10, TimeUnit.SECONDS), "push HTTP never arrived");
         assertEquals(201, status);
 
@@ -95,6 +91,53 @@ class MartijnDwarsWebPushClientTest {
         assertEquals("604800", first(headers, "TTL"));
         assertFalse(headers.containsKey("Crypto-Key"), "aes128gcm must not send Crypto-Key (Apple rejects it)");
         assertFalse(headers.containsKey("Encryption"), "aes128gcm must not send Encryption");
+    }
+
+    @Test
+    void send_rewritesFcmSendPathToWpBeforeLibraryPost() throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<URI> requestUri = new AtomicReference<>();
+        server.createContext("/", exchange -> {
+            requestUri.set(exchange.getRequestURI());
+            exchange.sendResponseHeaders(201, -1);
+            exchange.close();
+            latch.countDown();
+        });
+        server.start();
+        String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/fcm/send/subscription-token";
+
+        int status = client().send(endpoint, userP256dh, userAuth, "{\"title\":\"t\",\"body\":\"b\"}");
+        assertTrue(latch.await(10, TimeUnit.SECONDS), "push HTTP never arrived");
+        assertEquals(201, status);
+        String path = requestUri.get().getPath();
+        assertTrue(path.contains("/wp/"), path);
+        assertFalse(path.contains("/fcm/send/"), path);
+    }
+
+    @Test
+    void send_returnsNon2xxStatus() throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        server.createContext("/", exchange -> {
+            byte[] body = "bad request".getBytes();
+            exchange.sendResponseHeaders(400, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+            latch.countDown();
+        });
+        server.start();
+        String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/push";
+
+        int status = client().send(endpoint, userP256dh, userAuth, "{\"title\":\"t\",\"body\":\"b\"}");
+        assertTrue(latch.await(10, TimeUnit.SECONDS), "push HTTP never arrived");
+        assertEquals(400, status);
+    }
+
+    private MartijnDwarsWebPushClient client() {
+        BookslotNotificationProperties properties = new BookslotNotificationProperties();
+        properties.getWebpush().setVapidPublicKey(VAPID_PUBLIC);
+        properties.getWebpush().setVapidPrivateKey(VAPID_PRIVATE);
+        properties.getWebpush().setSubject("mailto:noreply@bookslot.online");
+        return new MartijnDwarsWebPushClient(properties);
     }
 
     private static String first(Map<String, List<String>> headers, String name) {

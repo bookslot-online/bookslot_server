@@ -59,8 +59,9 @@ public class MartijnDwarsWebPushClient implements WebPushClient {
                 webpush.getVapidPublicKey(),
                 webpush.getVapidPrivateKey(),
                 webpush.getSubject());
+        String sendEndpoint = webPushEndpoint(endpoint);
         Notification notification = Notification.builder()
-                .endpoint(endpoint)
+                .endpoint(sendEndpoint)
                 .userPublicKey(p256dh)
                 .userAuth(auth)
                 .payload(payloadJson)
@@ -79,11 +80,20 @@ public class MartijnDwarsWebPushClient implements WebPushClient {
             }
             request.header(name, header.getValue());
         }
-        HttpResponse<Void> response = httpClient.send(request.build(), HttpResponse.BodyHandlers.discarding());
+        HttpResponse<String> response = httpClient.send(request.build(), HttpResponse.BodyHandlers.ofString());
         int status = response.statusCode();
-        if (status < 200 || status >= 300) {
-            log.warn("Web push HTTP {} for {}", status, endpoint);
+        String responseBody = response.body() == null ? "" : response.body();
+        if (responseBody.length() > 500) {
+            responseBody = responseBody.substring(0, 500);
         }
+        log.warn("Web push HTTP {} for {} body={}", status, sendEndpoint, responseBody);
         return status;
+    }
+
+    static String webPushEndpoint(String endpoint) {
+        if (endpoint != null && endpoint.contains("fcm/send")) {
+            return endpoint.replace("fcm/send", "wp");
+        }
+        return endpoint;
     }
 }

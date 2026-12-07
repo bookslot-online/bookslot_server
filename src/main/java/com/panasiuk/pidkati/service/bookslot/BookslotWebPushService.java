@@ -36,6 +36,9 @@ public class BookslotWebPushService implements BookslotPushSender {
         if (StringUtils.isBlank(body.getEndpoint())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "endpoint_required");
         }
+        if (StringUtils.isBlank(body.resolvedP256dh()) || StringUtils.isBlank(body.resolvedAuth())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "keys_required");
+        }
         workspaceGuard.assertCanAccessWorkspace(body.getWorkspaceId());
         String userId = workspaceGuard.requireCurrentUser().getLogin();
         BookslotPushSubscription entity = repository.findByEndpoint(body.getEndpoint()).orElseGet(BookslotPushSubscription::new);
@@ -92,6 +95,7 @@ public class BookslotWebPushService implements BookslotPushSender {
     public boolean sendNewBooking(String userId, String workspaceId, String title, String body, String calendarUrl) {
         try {
             if (!vapidConfigured()) {
+                log.warn("Web push skipped: VAPID keys missing");
                 return false;
             }
             List<BookslotPushSubscription> subscriptions = repository.findByWorkspaceId(workspaceId);
