@@ -106,6 +106,10 @@ public class BookslotWebPushService implements BookslotPushSender {
             boolean delivered = false;
             for (BookslotPushSubscription subscription : subscriptions) {
                 try {
+                    if (StringUtils.isBlank(subscription.getP256dh()) || StringUtils.isBlank(subscription.getAuth())) {
+                        log.warn("Web push skipped: blank keys for {}", subscription.getEndpoint());
+                        continue;
+                    }
                     int status = webPushClient.send(
                             subscription.getEndpoint(),
                             subscription.getP256dh(),

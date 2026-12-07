@@ -86,7 +86,11 @@ public class MartijnDwarsWebPushClient implements WebPushClient {
         if (responseBody.length() > 500) {
             responseBody = responseBody.substring(0, 500);
         }
-        log.warn("Web push HTTP {} for {} body={}", status, sendEndpoint, responseBody);
+        if (status >= 200 && status < 300) {
+            log.info("Web push HTTP {} for {} body={}", status, sendEndpoint, responseBody);
+        } else {
+            log.warn("Web push HTTP {} for {} body={}", status, sendEndpoint, responseBody);
+        }
         return status;
     }
 

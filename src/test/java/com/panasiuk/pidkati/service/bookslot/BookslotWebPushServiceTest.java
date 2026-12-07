@@ -215,6 +215,20 @@ class BookslotWebPushServiceTest {
     }
 
     @Test
+    void sendNewBooking_skipsBlankKeysWithoutDeletingOrSending() throws Exception {
+        BookslotPushSubscription blankP256dh = storedSub().setP256dh(" ");
+        BookslotPushSubscription blankAuth = storedSub()
+                .setId("ps_2")
+                .setEndpoint("https://push.example/ep2")
+                .setAuth("");
+        when(repository.findByWorkspaceId("ws_1")).thenReturn(List.of(blankP256dh, blankAuth));
+
+        assertFalse(service.sendNewBooking("owner", "ws_1", "t", "b", "u"));
+        verify(webPushClient, never()).send(anyString(), anyString(), anyString(), anyString());
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
     void sendNewBooking_doesNotDeleteOn400() throws Exception {
         BookslotPushSubscription subscription = storedSub();
         when(repository.findByWorkspaceId("ws_1")).thenReturn(List.of(subscription));
