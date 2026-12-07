@@ -2,7 +2,6 @@ package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.common.utils.ExceptionDiagnostics;
 import com.panasiuk.pidkati.config.OAuthProperties;
-import com.panasiuk.pidkati.config.bookslot.BookslotNotificationProperties;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.users.User;
@@ -14,7 +13,6 @@ import com.panasiuk.pidkati.service.email.dto.EmailRequest;
 import com.panasiuk.pidkati.service.email.template.EmailTemplateService;
 import com.panasiuk.pidkati.service.email.template.EmailTemplateService.EmailContent;
 import com.panasiuk.pidkati.service.i18n.I18nService;
-import com.panasiuk.pidkati.service.phone.TransactionalSmsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -34,8 +32,6 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class BookslotNewBookingNotifier {
 
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM");
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd.MM HH:mm");
 
     private final EmailService emailService;
@@ -43,10 +39,8 @@ public class BookslotNewBookingNotifier {
     private final I18nService i18nService;
     private final UserRepository userRepository;
     private final BookslotReservationRepository reservationRepository;
-    private final TransactionalSmsService transactionalSmsService;
     private final BookslotPushSender pushSender;
     private final OAuthProperties oauthProperties;
-    private final BookslotNotificationProperties notificationProperties;
 
     public void notifyOwner(BookslotWorkspace workspace, BookslotReservation reservation) {
         if (reservation == null || reservation.getAdminNotifiedAt() != null) {
@@ -82,13 +76,6 @@ public class BookslotNewBookingNotifier {
             }
 
             String locale = StringUtils.defaultIfBlank(primary.getLocale(), "en");
-            String service = localizedTitle(
-                    reservation.getTreatmentSnapshot() != null ? reservation.getTreatmentSnapshot().getTitlesByLocale() : null,
-                    locale);
-            ZonedDateTime whenAt = zonedStart(reservation.getStartsAt(), primary.getZoneId());
-            String date = whenAt.format(DATE);
-            String time = whenAt.format(TIME);
-
             try {
                 if (pushSender.hasActiveSubscription(primary.getLogin(), workspace.getId())) {
                     sendPush(primary, workspace.getId(), locale, calendarUrl);
@@ -96,7 +83,6 @@ public class BookslotNewBookingNotifier {
             } catch (Exception e) {
                 log.warn("Push subscription check failed: {}", e.getMessage());
             }
-            sendSms(primary, locale, service, date, time, calendarUrl);
         } finally {
             reservation.setAdminNotifiedAt(Instant.now());
             reservationRepository.save(reservation);
@@ -174,23 +160,6 @@ public class BookslotNewBookingNotifier {
         } catch (Exception e) {
             log.warn("New-booking push failed for {}: {}", owner.getLogin(), e.getMessage());
             return false;
-        }
-    }
-
-    private void sendSms(User owner, String locale, String service, String date, String time, String link) {
-        if (!notificationProperties.getSms().isEnabled() || StringUtils.isBlank(owner.getPhone())) {
-            return;
-        }
-        try {
-            String template = i18nService.translateWithFallback("newBooking.sms", locale);
-            String body = template
-                    .replace("{service}", service)
-                    .replace("{date}", date)
-                    .replace("{time}", time)
-                    .replace("{link}", link);
-            transactionalSmsService.sendMessage(owner.getPhone(), body);
-        } catch (Exception e) {
-            log.warn("New-booking SMS failed for {}: {}", owner.getLogin(), e.getMessage());
         }
     }
 

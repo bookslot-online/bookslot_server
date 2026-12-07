@@ -1,7 +1,6 @@
 package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.config.OAuthProperties;
-import com.panasiuk.pidkati.config.bookslot.BookslotNotificationProperties;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.bookslot.ReservationTreatmentSnapshot;
@@ -57,13 +56,11 @@ class BookslotNewBookingNotifierTest {
     private BookslotPushSender pushSender;
 
     private final OAuthProperties oauthProperties = new OAuthProperties().setFrontendUrl("http://localhost:3000");
-    private final BookslotNotificationProperties notificationProperties = new BookslotNotificationProperties();
 
     private BookslotNewBookingNotifier notifier;
 
     @BeforeEach
     void setUp() {
-        notificationProperties.getSms().setEnabled(false);
         lenient().when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         notifier = new BookslotNewBookingNotifier(
                 emailService,
@@ -71,10 +68,8 @@ class BookslotNewBookingNotifierTest {
                 i18nService,
                 userRepository,
                 reservationRepository,
-                transactionalSmsService,
                 pushSender,
-                oauthProperties,
-                notificationProperties);
+                oauthProperties);
     }
 
     @Test
@@ -99,59 +94,15 @@ class BookslotNewBookingNotifierTest {
     }
 
     @Test
-    void notifyOwner_skipsSmsWhenFlagOff() throws Exception {
+    void notifyOwner_neverSendsSmsOnReservation() throws Exception {
         stubOwnerWithPhone();
         stubEmailTemplate();
+        stubSmsCopy();
         when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(false);
-        notificationProperties.getSms().setEnabled(false);
 
         notifier.notifyOwner(workspace(), reservation());
 
         verify(transactionalSmsService, never()).sendMessage(anyString(), anyString());
-    }
-
-    @Test
-    void notifyOwner_skipsSmsWhenNoAdminPhone() throws Exception {
-        stubOwner();
-        stubEmailTemplate();
-        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(false);
-        notificationProperties.getSms().setEnabled(true);
-
-        notifier.notifyOwner(workspace(), reservation());
-
-        verify(transactionalSmsService, never()).sendMessage(anyString(), anyString());
-    }
-
-    @Test
-    void notifyOwner_sendsSmsEvenWhenPushSucceeds() throws Exception {
-        stubOwnerWithPhone();
-        stubEmailTemplate();
-        stubSmsCopy();
-        notificationProperties.getSms().setEnabled(true);
-        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(true);
-        when(pushSender.sendNewBooking(any(), any(), any(), any(), any())).thenReturn(true);
-
-        notifier.notifyOwner(workspace(), reservation());
-
-        verify(pushSender).sendNewBooking(eq("owner"), eq("ws_1"), any(), any(), any());
-        verify(transactionalSmsService).sendMessage(eq("+420555010404"), anyString());
-    }
-
-    @Test
-    void notifyOwner_sendsSmsWhenFlagOnVerifiedPhoneAndNoPushSub() throws Exception {
-        stubOwnerWithPhone();
-        stubEmailTemplate();
-        stubSmsCopy();
-        notificationProperties.getSms().setEnabled(true);
-        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(false);
-
-        notifier.notifyOwner(workspace(), reservation());
-
-        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        verify(transactionalSmsService).sendMessage(eq("+420555010404"), body.capture());
-        assertEquals(
-                "Gel 01.12 10:00. http://localhost:3000/admin/calendar?event=rsv_1&at=2026-12-01T10:00:00Z&filter=pending",
-                body.getValue());
         verify(pushSender, never()).sendNewBooking(any(), any(), any(), any(), any());
     }
 
