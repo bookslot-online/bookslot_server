@@ -3,7 +3,7 @@ package com.panasiuk.pidkati.common.utils;
 import org.springframework.stereotype.Component;
 
 /**
- * Legacy hook for session limits — SushiBoss has no paid subscription tiers.
+ * Legacy hook for session limits — unused for Bookslot paid plans.
  */
 @Component
 public class SubscriptionCodeRetriever {

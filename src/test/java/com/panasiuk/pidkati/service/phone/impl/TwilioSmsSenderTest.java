@@ -11,7 +11,7 @@ class TwilioSmsSenderTest {
     @Test
     void isSenderIdRejectedForTrialAlphanumericError() {
         String body = """
-            {"code":21267,"message":"Alphanumeric Sender ID cannot be used as the 'From' number on trial accounts: SushiBoss"}
+            {"code":21267,"message":"Alphanumeric Sender ID cannot be used as the 'From' number on trial accounts: Bookslot"}
             """;
         assertTrue(TwilioSmsSender.isSenderIdRejected(body));
         assertEquals(21267, TwilioSmsSender.parseTwilioErrorCode(body));
@@ -20,7 +20,7 @@ class TwilioSmsSenderTest {
     @Test
     void isSenderIdRejectedForDestinationAlphanumericError() {
         assertTrue(TwilioSmsSender.isSenderIdRejected(
-                "{\"code\":21612,\"message\":\"The 'From' number SUSHIBOSS is not a valid, SMS-capable inbound phone number\"}"));
+                "{\"code\":21612,\"message\":\"The 'From' number BOOKSLOT is not a valid, SMS-capable inbound phone number\"}"));
     }
 
     @Test

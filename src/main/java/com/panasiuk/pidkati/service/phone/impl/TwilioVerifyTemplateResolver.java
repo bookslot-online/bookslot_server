@@ -139,7 +139,7 @@ public class TwilioVerifyTemplateResolver {
 
     private void logTemplateSetupHint() {
         log.warn(
-            "To match SushiBoss SMS copy exactly, create a Twilio Verify custom/pre-approved template per locale "
+            "To match Bookslot SMS copy exactly, create a Twilio Verify custom/pre-approved template per locale "
                 + "and set TWILIO_VERIFY_TEMPLATE_SID or twilio.verify-template-sids.<locale>. Expected texts:"
         );
         for (String appLocale : messageTexts.supportedAppLocales()) {

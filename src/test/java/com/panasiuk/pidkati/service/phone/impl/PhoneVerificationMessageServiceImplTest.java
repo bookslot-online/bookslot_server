@@ -24,10 +24,10 @@ class PhoneVerificationMessageServiceImplTest {
         when(i18nService.translateWithFallback(
             PhoneVerificationMessageServiceImpl.MESSAGE_KEY,
             "uk"
-        )).thenReturn("Ваш SushiBoss код підтвердження: {code}");
+        )).thenReturn("Ваш Bookslot код підтвердження: {code}");
 
         String message = messageService.buildMessage("123456", "uk");
 
-        assertEquals("Ваш SushiBoss код підтвердження: 123456", message);
+        assertEquals("Ваш Bookslot код підтвердження: 123456", message);
     }
 }

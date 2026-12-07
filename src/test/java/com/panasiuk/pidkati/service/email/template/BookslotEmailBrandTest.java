@@ -59,6 +59,12 @@ class BookslotEmailBrandTest {
                         .orElseThrow(() -> new AssertionError("missing passwordReset.subject in " + file));
                 assertFalse(subject.toLowerCase().contains("sushiboss"), file + " subject still SushiBoss");
                 assertTrue(subject.contains("Bookslot"), file + " subject missing Bookslot");
+                assertFalse(body.toLowerCase().contains("sushiboss"), file + " still mentions SushiBoss");
+                String phoneSms = body.lines()
+                        .filter(line -> line.startsWith("phone.verification="))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("missing phone.verification in " + file));
+                assertTrue(phoneSms.contains("Bookslot"), file + " SMS copy missing Bookslot");
             }
         }
     }

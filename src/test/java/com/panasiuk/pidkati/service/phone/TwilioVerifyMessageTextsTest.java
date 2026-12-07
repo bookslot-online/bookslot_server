@@ -22,8 +22,8 @@ class TwilioVerifyMessageTextsTest {
 
     @Test
     void expectedTemplateTextMatchesAppCopy() {
-        when(messageService.buildMessage("000000", "uk")).thenReturn("Ваш SushiBoss код підтвердження: 000000");
+        when(messageService.buildMessage("000000", "uk")).thenReturn("Ваш Bookslot код підтвердження: 000000");
 
-        assertEquals("Ваш SushiBoss код підтвердження: {{code}}", texts.expectedTemplateText("uk-UA"));
+        assertEquals("Ваш Bookslot код підтвердження: {{code}}", texts.expectedTemplateText("uk-UA"));
     }
 }

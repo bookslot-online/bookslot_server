@@ -70,7 +70,7 @@ stripe:
   webhook-secret: ${STRIPE_WEBHOOK_SECRET}
 shop:
   feedback:
-    upload-dir: ${SHOP_FEEDBACK_UPLOAD_DIR:/var/lib/sushiboss/feedback-uploads}
+    upload-dir: ${SHOP_FEEDBACK_UPLOAD_DIR:/var/lib/bookslot/feedback-uploads}
   stripe:
     success-url: ${FRONTEND_URL}/shop/order-complete?session_id={CHECKOUT_SESSION_ID}
     cancel-url: ${FRONTEND_URL}/shop/cart

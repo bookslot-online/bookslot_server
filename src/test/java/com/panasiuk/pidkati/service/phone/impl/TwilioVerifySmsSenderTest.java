@@ -37,8 +37,8 @@ class TwilioVerifySmsSenderTest {
     @Test
     void toTwilioTemplateTextUsesDoubleBraces() {
         assertEquals(
-            "Ваш SushiBoss код підтвердження: {{code}}",
-            TwilioVerifyMessageTexts.toTwilioTemplateText("Ваш SushiBoss код підтвердження: {code}")
+            "Ваш Bookslot код підтвердження: {{code}}",
+            TwilioVerifyMessageTexts.toTwilioTemplateText("Ваш Bookslot код підтвердження: {code}")
         );
     }
 }
