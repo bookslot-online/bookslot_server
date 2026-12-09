@@ -17,4 +17,6 @@ public interface BookslotPushSubscriptionRepository extends MongoRepository<Book
     List<BookslotPushSubscription> findByWorkspaceId(String workspaceId);
 
     Optional<BookslotPushSubscription> findByEndpoint(String endpoint);
+
+    void deleteByWorkspaceId(String workspaceId);
 }

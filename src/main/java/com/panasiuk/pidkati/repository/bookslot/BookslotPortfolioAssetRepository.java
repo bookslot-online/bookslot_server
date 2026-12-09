@@ -9,4 +9,6 @@ public interface BookslotPortfolioAssetRepository extends MongoRepository<Booksl
     List<BookslotPortfolioAsset> findByWorkspaceIdAndPublishedTrueOrderBySortIndexAsc(String workspaceId);
 
     List<BookslotPortfolioAsset> findByWorkspaceIdOrderBySortIndexAsc(String workspaceId);
+
+    void deleteByWorkspaceId(String workspaceId);
 }

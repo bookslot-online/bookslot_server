@@ -10,4 +10,6 @@ public interface BookslotWorkspaceClaimRepository extends MongoRepository<Booksl
     Optional<BookslotWorkspaceClaim> findByTokenHash(String tokenHash);
 
     List<BookslotWorkspaceClaim> findByWorkspaceIdAndConsumedAtIsNullOrderByExpiresAtDesc(String workspaceId);
+
+    void deleteByWorkspaceId(String workspaceId);
 }

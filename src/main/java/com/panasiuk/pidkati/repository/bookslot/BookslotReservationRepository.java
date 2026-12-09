@@ -15,4 +15,6 @@ public interface BookslotReservationRepository extends MongoRepository<BookslotR
     List<BookslotReservation> findByWorkspaceIdAndGuestPhoneOrderByStartsAtDesc(String workspaceId, String guestPhone);
 
     List<BookslotReservation> findByWorkspaceId(String workspaceId);
+
+    void deleteByWorkspaceId(String workspaceId);
 }

@@ -12,4 +12,6 @@ public interface BookslotWorkspaceRepository extends MongoRepository<BookslotWor
     Optional<BookslotWorkspace> findByHostLabelAndPublishedTrue(String hostLabel);
     boolean existsByHostLabel(String hostLabel);
     List<BookslotWorkspace> findByClaimStatusIn(Collection<String> statuses);
+
+    List<BookslotWorkspace> findByOwnerUserId(String ownerUserId);
 }

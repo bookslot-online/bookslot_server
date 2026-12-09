@@ -10,4 +10,6 @@ public interface BookslotPatronRepository extends MongoRepository<BookslotPatron
     List<BookslotPatron> findByWorkspaceIdOrderByFamilyNameAscGivenNameAsc(String workspaceId);
 
     Optional<BookslotPatron> findByWorkspaceIdAndPhoneE164(String workspaceId, String phoneE164);
+
+    void deleteByWorkspaceId(String workspaceId);
 }

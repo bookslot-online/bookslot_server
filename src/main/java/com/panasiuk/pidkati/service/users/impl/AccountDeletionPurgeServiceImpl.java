@@ -1,6 +1,17 @@
 package com.panasiuk.pidkati.service.users.impl;
 
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.users.User;
+import com.panasiuk.pidkati.repository.bookslot.BookslotPatronRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotPortfolioAssetRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotPushSubscriptionRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotSubscriptionRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotTranslationJobRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceClaimRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceSettingsRepository;
 import com.panasiuk.pidkati.repository.email.EmailVerificationChallengeRepository;
 import com.panasiuk.pidkati.repository.phone.PhoneVerificationChallengeRepository;
 import com.panasiuk.pidkati.repository.security.MfaChallengeRepository;
@@ -34,6 +45,16 @@ public class AccountDeletionPurgeServiceImpl implements AccountDeletionPurgeServ
     private final MfaChallengeRepository mfaChallengeRepository;
     private final com.panasiuk.pidkati.service.shop.ShopCustomerFeedbackService shopCustomerFeedbackService;
     private final AvailabilityCheckCache availabilityCheckCache;
+    private final BookslotWorkspaceRepository workspaceRepository;
+    private final BookslotTreatmentRepository treatmentRepository;
+    private final BookslotReservationRepository reservationRepository;
+    private final BookslotPatronRepository patronRepository;
+    private final BookslotPortfolioAssetRepository portfolioAssetRepository;
+    private final BookslotWorkspaceSettingsRepository workspaceSettingsRepository;
+    private final BookslotPushSubscriptionRepository pushSubscriptionRepository;
+    private final BookslotSubscriptionRepository subscriptionRepository;
+    private final BookslotWorkspaceClaimRepository workspaceClaimRepository;
+    private final BookslotTranslationJobRepository translationJobRepository;
 
     @Override
     @Transactional
@@ -43,6 +64,7 @@ public class AccountDeletionPurgeServiceImpl implements AccountDeletionPurgeServ
         }
 
         String login = user.getLogin();
+        purgeOwnedBookslotWorkspaces(login);
         activeSessionService.deleteAllSessions(login);
 
         long deletedOrders = 0;
@@ -67,6 +89,29 @@ public class AccountDeletionPurgeServiceImpl implements AccountDeletionPurgeServ
             login,
             deletedOrders
         );
+    }
+
+    private void purgeOwnedBookslotWorkspaces(String login) {
+        List<BookslotWorkspace> workspaces = workspaceRepository.findByOwnerUserId(login);
+        if (workspaces == null || workspaces.isEmpty()) {
+            return;
+        }
+        for (BookslotWorkspace workspace : workspaces) {
+            if (workspace == null || StringUtils.isBlank(workspace.getId())) {
+                continue;
+            }
+            String workspaceId = workspace.getId();
+            treatmentRepository.deleteByWorkspaceId(workspaceId);
+            reservationRepository.deleteByWorkspaceId(workspaceId);
+            patronRepository.deleteByWorkspaceId(workspaceId);
+            portfolioAssetRepository.deleteByWorkspaceId(workspaceId);
+            workspaceSettingsRepository.deleteByWorkspaceId(workspaceId);
+            pushSubscriptionRepository.deleteByWorkspaceId(workspaceId);
+            subscriptionRepository.deleteByWorkspaceId(workspaceId);
+            workspaceClaimRepository.deleteByWorkspaceId(workspaceId);
+            translationJobRepository.deleteByWorkspaceId(workspaceId);
+            workspaceRepository.deleteById(workspaceId);
+        }
     }
 
     private boolean isRegularUserOnly(User user) {
