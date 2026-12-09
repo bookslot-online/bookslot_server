@@ -15,4 +15,5 @@ public class CreateReservationRequestDto {
     private String guestFamilyName;
     private String guestPhone;
     private String visitorLocale;
+    private String guestConsentAt;
 }

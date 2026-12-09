@@ -23,14 +23,17 @@ import org.springframework.core.task.TaskExecutor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -82,6 +85,75 @@ class BookslotReservationServiceTest {
     }
 
     @Test
+    void requestReservation_rejectsMissingGuestConsentBeforeSlotWork() {
+        var req = new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setGuestGivenName("Anna")
+                .setGuestFamilyName("Nová")
+                .setGuestPhone("+420111222333")
+                .setVisitorLocale("cs");
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(req));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("guest_consent_required", ex.getReason());
+        verify(reservationPolicy, never()).assertBookable(any(), any(), anyInt());
+        verify(reservationRepository, never()).save(any());
+        verify(phoneNumberNormalizer, never()).normalize(any());
+    }
+
+    @Test
+    void requestReservation_rejectsBlankGuestConsentBeforeSlotWork() {
+        var req = new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setGuestConsentAt("   ")
+                .setGuestPhone("+420111222333");
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(req));
+        assertEquals("guest_consent_required", ex.getReason());
+        verify(reservationPolicy, never()).assertBookable(any(), any(), anyInt());
+        verify(reservationRepository, never()).save(any());
+    }
+
+    @Test
+    void requestReservation_storesGuestConsentAt() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
+        when(treatmentRepository.findById("trt_gel"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_gel")
+                        .setWorkspaceId("ws_oksananails")
+                        .setPublished(true)
+                        .setTitlesByLocale(Map.of("cs", "Gel"))
+                        .setPriceMinorUnits(65000)
+                        .setDurationMinutes(60)));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(patronService.upsertFromGuest(any(), any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
+
+        Instant consentedAt = Instant.parse("2026-12-09T12:00:00Z");
+        var req = new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setGuestGivenName("Anna")
+                .setGuestFamilyName("Nová")
+                .setGuestPhone("+420111222333")
+                .setVisitorLocale("cs")
+                .setGuestConsentAt(consentedAt.toString());
+
+        service.requestReservation(req);
+
+        ArgumentCaptor<BookslotReservation> cap = ArgumentCaptor.forClass(BookslotReservation.class);
+        verify(reservationRepository).save(cap.capture());
+        assertNotNull(cap.getValue().getGuestConsentAt());
+        assertEquals(consentedAt, cap.getValue().getGuestConsentAt());
+    }
+
+    @Test
     void requestReservation_persistsPendingReservation() {
         when(workspaceRepository.findById("ws_oksananails"))
                 .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
@@ -104,7 +176,8 @@ class BookslotReservationServiceTest {
                 .setGuestGivenName("Anna")
                 .setGuestFamilyName("Nová")
                 .setGuestPhone("+420111222333")
-                .setVisitorLocale("cs");
+                .setVisitorLocale("cs")
+                .setGuestConsentAt("2026-12-09T12:00:00Z");
 
         var dto = service.requestReservation(req);
         assertEquals("PENDING", dto.getStatus().name());
@@ -143,7 +216,8 @@ class BookslotReservationServiceTest {
                 .setGuestGivenName("Anna")
                 .setGuestFamilyName("Nová")
                 .setGuestPhone("+420111222333")
-                .setVisitorLocale("cs");
+                .setVisitorLocale("cs")
+                .setGuestConsentAt("2026-12-09T12:00:00Z");
 
         var dto = service.requestReservation(req);
         assertEquals("PENDING", dto.getStatus().name());
@@ -174,7 +248,8 @@ class BookslotReservationServiceTest {
                 .setGuestGivenName("Anna")
                 .setGuestFamilyName("Nová")
                 .setGuestPhone("+420111222333")
-                .setVisitorLocale("cs");
+                .setVisitorLocale("cs")
+                .setGuestConsentAt("2026-12-09T12:00:00Z");
 
         var dto = service.requestReservation(req);
         assertEquals("PENDING", dto.getStatus().name());
@@ -191,7 +266,8 @@ class BookslotReservationServiceTest {
                 .setWorkspaceId("ws_oksananails")
                 .setTreatmentId("trt_gel")
                 .setStartsAt("2026-12-01T10:00:00Z")
-                .setGuestPhone("4124jawlfnawf");
+                .setGuestPhone("4124jawlfnawf")
+                .setGuestConsentAt("2026-12-09T12:00:00Z");
 
         var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(req));
         assertEquals("guest_phone_invalid", ex.getReason());
@@ -206,7 +282,8 @@ class BookslotReservationServiceTest {
         var req = new CreateReservationRequestDto()
                 .setWorkspaceId("ws_oksananails")
                 .setTreatmentId("missing")
-                .setStartsAt("2026-12-01T10:00:00Z");
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setGuestConsentAt("2026-12-09T12:00:00Z");
 
         assertThrows(ResponseStatusException.class, () -> service.requestReservation(req));
     }
@@ -225,7 +302,8 @@ class BookslotReservationServiceTest {
                 .setGuestGivenName("Anna")
                 .setGuestFamilyName("Nová")
                 .setGuestPhone("+420111222333")
-                .setVisitorLocale("cs");
+                .setVisitorLocale("cs")
+                .setGuestConsentAt("2026-12-09T12:00:00Z");
 
         var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(req));
         assertEquals(HttpStatus.PAYMENT_REQUIRED, ex.getStatusCode());

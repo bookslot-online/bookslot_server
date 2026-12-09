@@ -36,6 +36,8 @@ public class BookslotReservation {
     private BookslotReservationStatus status = BookslotReservationStatus.PENDING;
     /** Set after an admin notify attempt so public bookings are not emailed/SMS'd twice. */
     private Instant adminNotifiedAt;
+    /** Guest booking consent timestamp (ISO instant from the public request). */
+    private Instant guestConsentAt;
 
     @CreatedDate
     private LocalDateTime createdAt;

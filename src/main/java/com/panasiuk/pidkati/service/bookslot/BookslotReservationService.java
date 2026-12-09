@@ -71,6 +71,7 @@ public class BookslotReservationService {
     }
 
     public ReservationPublicDto requestReservation(CreateReservationRequestDto request) {
+        Instant guestConsentAt = requireGuestConsent(request.getGuestConsentAt());
         if (request.getWorkspaceId() == null || request.getWorkspaceId().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "workspace_required");
         }
@@ -134,7 +135,8 @@ public class BookslotReservationService {
                 .setVisitorLocale(visitorLocale)
                 .setTreatmentSnapshot(snapshot)
                 .setStartsAt(startsAt)
-                .setStatus(BookslotReservationStatus.PENDING);
+                .setStatus(BookslotReservationStatus.PENDING)
+                .setGuestConsentAt(guestConsentAt);
 
         BookslotReservation saved = reservationRepository.save(reservation);
         bookingNotifyExecutor.execute(() -> {
@@ -293,6 +295,17 @@ public class BookslotReservationService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "reservation_not_found"));
         workspaceGuard.assertCanAccessWorkspace(reservation.getWorkspaceId());
         reservationRepository.deleteById(reservationId);
+    }
+
+    private static Instant requireGuestConsent(String guestConsentAt) {
+        if (guestConsentAt == null || guestConsentAt.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "guest_consent_required");
+        }
+        try {
+            return Instant.parse(guestConsentAt.trim());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "guest_consent_required");
+        }
     }
 
     private static String trim(String s) {
