@@ -1,0 +1,16 @@
+# Local/dev secrets come from the environment. Do not embed live credentials.
+USER_ANON_SECRET: ${USER_ANON_SECRET:dev-only-change-me}
+
+spring:
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+  mail:
+    password: ${SMTP_PASSWORD:}
+
+app:
+  cors:
+    allow-dev-tunnels: true
+  email:
+    from: noreply@bookslot.online
+    fromName: Bookslot

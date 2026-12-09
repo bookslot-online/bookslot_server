@@ -40,6 +40,8 @@ gemini:
   model: ${GEMINI_MODEL:gemini-3.1-flash-lite}
 
 app:
+  cors:
+    allow-dev-tunnels: false
   notifications:
     sms:
       enabled: ${APP_NOTIFICATIONS_SMS_ENABLED:false}

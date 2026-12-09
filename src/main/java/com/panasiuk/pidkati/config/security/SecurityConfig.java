@@ -2,6 +2,7 @@ package com.panasiuk.pidkati.config.security;
 
 import com.panasiuk.pidkati.security.jwt.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -17,7 +18,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.*;
 
 import java.util.Arrays;
-import java.util.List;
 
 @Configuration
 @Profile("!test")
@@ -57,16 +57,10 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.allow-dev-tunnels:false}") boolean allowDevTunnels) {
         CorsConfiguration cfg = new CorsConfiguration();
-        cfg.setAllowedOriginPatterns(List.of(
-            "http://localhost:3000",
-            "http://*.localhost:3000",
-            "https://bookslot.online",
-            "https://*.bookslot.online",
-            "https://astrid-synecdochical-raina.ngrok-free.dev",
-            "https://*.trycloudflare.com"
-        ));
+        cfg.setAllowedOriginPatterns(BookslotCorsOrigins.patterns(allowDevTunnels));
         cfg.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With", "Idempotency-Key"));
         cfg.setExposedHeaders(Arrays.asList("Authorization", "Content-Type"));
