@@ -28,7 +28,7 @@ public class BookslotSeedRunner implements ApplicationRunner {
     static final String DEMO_WORKSPACE_ID = "ws_oksananails";
     static final String DEMO_HOST_LABEL = "velvetnails";
     static final String DEMO_TITLE = "Velvet Nails";
-    static final String DEMO_LOGO = "/assets/demo/velvet-mark.jpg";
+    static final String DEMO_LOGO = "/assets/demo/velvet-mark.svg";
 
     private final BookslotWorkspaceRepository workspaceRepository;
     private final BookslotTreatmentRepository treatmentRepository;
@@ -116,7 +116,7 @@ public class BookslotSeedRunner implements ApplicationRunner {
                         .setPhoneE164("+420602987654")));
     }
 
-    private static final String PHOTO_HERO_STUDIO = "/assets/demo/hero-studio.jpg";
+    private static final String PHOTO_HERO_STUDIO = "/assets/demo/hero-studio.svg";
     private static final String D = "/assets/demo/";
 
     private void attachDemoServiceCatalog() {
@@ -155,7 +155,27 @@ public class BookslotSeedRunner implements ApplicationRunner {
     }
 
     private static String photo(String file) {
-        return D + file;
+        String stem = file.replace(".jpg", "").replace(".svg", "");
+        String mapped = switch (stem) {
+            case "velvet-mark", "velvet-logo", "velvet-wordmark" -> "velvet-mark.svg";
+            case "hero-studio", "hero-working", "hero-waiting", "hero-tools", "hero-detail-work",
+                 "hero-french", "hero-chrome", "hero-pedicure" -> "hero-studio.svg";
+            case "svc-pedicure", "svc-pedicure-2", "svc-gel-pedicure", "svc-express-pedicure",
+                 "svc-french-pedicure", "svc-kids-pedicure" -> "svc-pedicure.svg";
+            case "svc-gel", "svc-gel-2", "svc-gel-extensions", "svc-gel-extensions-2",
+                 "svc-acrylic-extensions", "svc-acrylic-extensions-2", "svc-soft-overlay",
+                 "svc-fill-in", "svc-shorten-reshape", "svc-single-extension-repair",
+                 "svc-builder-gel", "svc-builder-gel-2" -> "svc-gel.svg";
+            case "svc-nail-art", "svc-nail-art-2", "svc-french-chrome", "svc-french-chrome-2",
+                 "svc-full-chrome", "svc-full-chrome-2", "svc-cateye", "svc-cateye-2",
+                 "svc-stamping", "svc-3d-charms", "svc-airbrush-ombre", "svc-minimalist-lines",
+                 "svc-seasonal-autumn", "svc-seasonal-autumn-2", "svc-rhinestones",
+                 "svc-rhinestones-2", "svc-chrome-powder", "svc-matte-top", "svc-bridal",
+                 "svc-bridal-2", "svc-date-night", "svc-date-night-2", "svc-gel-art-pkg",
+                 "svc-newset-art" -> "svc-nail-art.svg";
+            default -> "svc-manicure.svg";
+        };
+        return D + mapped;
     }
 
     private static List<String> photos(String... files) {
