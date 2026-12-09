@@ -27,7 +27,10 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -64,7 +67,7 @@ public class AccountDeletionPurgeServiceImpl implements AccountDeletionPurgeServ
         }
 
         String login = user.getLogin();
-        purgeOwnedBookslotWorkspaces(login);
+        purgeOwnedBookslotWorkspaces(user);
         activeSessionService.deleteAllSessions(login);
 
         long deletedOrders = 0;
@@ -91,16 +94,18 @@ public class AccountDeletionPurgeServiceImpl implements AccountDeletionPurgeServ
         );
     }
 
-    private void purgeOwnedBookslotWorkspaces(String login) {
-        List<BookslotWorkspace> workspaces = workspaceRepository.findByOwnerUserId(login);
-        if (workspaces == null || workspaces.isEmpty()) {
-            return;
-        }
-        for (BookslotWorkspace workspace : workspaces) {
-            if (workspace == null || StringUtils.isBlank(workspace.getId())) {
-                continue;
+    private void purgeOwnedBookslotWorkspaces(User user) {
+        Set<String> workspaceIds = new LinkedHashSet<>();
+        List<BookslotWorkspace> owned = workspaceRepository.findByOwnerUserId(user.getLogin());
+        if (owned != null) {
+            for (BookslotWorkspace workspace : owned) {
+                if (workspace != null && StringUtils.isNotBlank(workspace.getId())) {
+                    workspaceIds.add(workspace.getId());
+                }
             }
-            String workspaceId = workspace.getId();
+        }
+        workspaceIds.addAll(workspaceIdsFromUserParameters(user));
+        for (String workspaceId : workspaceIds) {
             treatmentRepository.deleteByWorkspaceId(workspaceId);
             reservationRepository.deleteByWorkspaceId(workspaceId);
             patronRepository.deleteByWorkspaceId(workspaceId);
@@ -111,6 +116,27 @@ public class AccountDeletionPurgeServiceImpl implements AccountDeletionPurgeServ
             workspaceClaimRepository.deleteByWorkspaceId(workspaceId);
             translationJobRepository.deleteByWorkspaceId(workspaceId);
             workspaceRepository.deleteById(workspaceId);
+        }
+    }
+
+    private static List<String> workspaceIdsFromUserParameters(User user) {
+        Map<String, Object> params = user.getParameters();
+        if (params == null || params.isEmpty()) {
+            return List.of();
+        }
+        LinkedHashSet<String> ids = new LinkedHashSet<>();
+        addWorkspaceId(ids, params.get("workspaceId"));
+        addWorkspaceId(ids, params.get("bookslotWorkspaceId"));
+        return List.copyOf(ids);
+    }
+
+    private static void addWorkspaceId(Set<String> ids, Object value) {
+        if (value == null) {
+            return;
+        }
+        String id = String.valueOf(value).trim();
+        if (StringUtils.isNotBlank(id)) {
+            ids.add(id);
         }
     }
 

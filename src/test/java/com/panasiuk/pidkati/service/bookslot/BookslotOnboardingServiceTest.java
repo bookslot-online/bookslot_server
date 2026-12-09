@@ -124,6 +124,9 @@ class BookslotOnboardingServiceTest {
         assertTrue(owner.getRoles().contains("SALON_OWNER"));
         assertFalse(Boolean.TRUE.equals(response.getWorkspace().getPublished()));
         assertEquals("CZK", response.getWorkspace().getDefaultCurrency());
+        ArgumentCaptor<BookslotWorkspace> saved = ArgumentCaptor.forClass(BookslotWorkspace.class);
+        verify(workspaceRepository).save(saved.capture());
+        assertEquals("owner1", saved.getValue().getOwnerUserId());
     }
 
     @Test

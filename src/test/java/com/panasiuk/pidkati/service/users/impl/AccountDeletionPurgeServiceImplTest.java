@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.Mockito.*;
 
@@ -155,5 +156,20 @@ class AccountDeletionPurgeServiceImplTest {
         order.verify(translationJobRepository).deleteByWorkspaceId("ws_x");
         order.verify(workspaceRepository).deleteById("ws_x");
         order.verify(userRepository).deleteById("owner1");
+    }
+
+    @Test
+    void purgePermanently_deletesWorkspaceBoundOnlyByParametersWorkspaceId() {
+        User user = new User()
+            .setLogin("owner1")
+            .setRoles(List.of("USER"))
+            .setParameters(Map.of("workspaceId", "ws_x"));
+        when(workspaceRepository.findByOwnerUserId("owner1")).thenReturn(List.of());
+
+        service.purgePermanently(user);
+
+        verify(reservationRepository).deleteByWorkspaceId("ws_x");
+        verify(patronRepository).deleteByWorkspaceId("ws_x");
+        verify(workspaceRepository).deleteById("ws_x");
     }
 }

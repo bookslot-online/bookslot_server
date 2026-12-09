@@ -78,7 +78,8 @@ public class BookslotOnboardingService {
                 .setId("ws_" + requested)
                 .setHostLabel(requested)
                 .setDefaultCurrency(BookslotCurrency.sanitizeOrDefault(request == null ? null : request.getDefaultCurrency()))
-                .setPublished(false);
+                .setPublished(false)
+                .setOwnerUserId(user.getLogin());
         try {
             workspace = workspaceRepository.save(workspace);
         } catch (DuplicateKeyException duplicate) {
