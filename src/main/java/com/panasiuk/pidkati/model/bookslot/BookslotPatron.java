@@ -11,6 +11,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Getter
@@ -33,6 +34,8 @@ public class BookslotPatron {
     private String note;
     /** Language the client speaks (app locale, e.g. uk, cs). */
     private String locale;
+    /** When staff attested they have the client's permission to store details. */
+    private Instant staffAttestedConsentAt;
 
     @CreatedDate
     private LocalDateTime createdAt;

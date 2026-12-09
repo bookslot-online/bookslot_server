@@ -17,6 +17,7 @@ public class PatronAdminDto {
     private String email;
     private String note;
     private String locale;
+    private String staffAttestedConsentAt;
     private long visitCount;
     private String lastVisitAt;
     private String nextVisitAt;
@@ -30,7 +31,9 @@ public class PatronAdminDto {
                 .setPhoneE164(p.getPhoneE164())
                 .setEmail(p.getEmail())
                 .setNote(p.getNote())
-                .setLocale(p.getLocale());
+                .setLocale(p.getLocale())
+                .setStaffAttestedConsentAt(
+                        p.getStaffAttestedConsentAt() == null ? null : p.getStaffAttestedConsentAt().toString());
     }
 
     public BookslotPatron toEntity() {

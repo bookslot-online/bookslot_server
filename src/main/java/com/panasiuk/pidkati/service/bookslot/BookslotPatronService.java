@@ -68,6 +68,7 @@ public class BookslotPatronService {
         if (dto.getWorkspaceId() == null || dto.getWorkspaceId().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "workspace_required");
         }
+        Instant staffAttestedConsentAt = requireStaffConsent(dto.getStaffAttestedConsentAt());
         workspaceGuard.assertCanAccessWorkspace(dto.getWorkspaceId());
         ensureWorkspaceExists(dto.getWorkspaceId());
         if (dto.getPhoneE164() == null || dto.getPhoneE164().isBlank()) {
@@ -83,7 +84,8 @@ public class BookslotPatronService {
         }
         BookslotPatron toSave = dto.toEntity()
                 .setPhoneE164(normalizePhone(dto.getPhoneE164()))
-                .setLocale(optionalOrRequireLocale(dto.getLocale()));
+                .setLocale(optionalOrRequireLocale(dto.getLocale()))
+                .setStaffAttestedConsentAt(staffAttestedConsentAt);
         return PatronAdminDto.fromEntity(patronRepository.save(toSave));
     }
 
@@ -170,6 +172,17 @@ public class BookslotPatronService {
     private void ensureWorkspaceExists(String workspaceId) {
         workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
+    }
+
+    private static Instant requireStaffConsent(String staffAttestedConsentAt) {
+        if (staffAttestedConsentAt == null || staffAttestedConsentAt.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "staff_consent_required");
+        }
+        try {
+            return Instant.parse(staffAttestedConsentAt.trim());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "staff_consent_required");
+        }
     }
 
     private static String normalizePhone(String phone) {

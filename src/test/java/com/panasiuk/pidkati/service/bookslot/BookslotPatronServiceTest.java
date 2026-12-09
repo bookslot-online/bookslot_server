@@ -4,6 +4,7 @@ import com.panasiuk.pidkati.dto.bookslot.PatronAdminDto;
 import com.panasiuk.pidkati.model.bookslot.BookslotPatron;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotPatronRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -45,6 +47,50 @@ class BookslotPatronServiceTest {
     void setUp() {
         service = new BookslotPatronService(
                 patronRepository, reservationRepository, workspaceRepository, workspaceGuard);
+    }
+
+    @Test
+    void create_withoutStaffConsent_returns400() {
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.create(new PatronAdminDto()
+                        .setWorkspaceId("ws")
+                        .setGivenName("Olena")
+                        .setPhoneE164("+420111")));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("staff_consent_required", ex.getReason());
+        verify(patronRepository, never()).save(any());
+    }
+
+    @Test
+    void create_withBlankStaffConsent_returns400() {
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.create(new PatronAdminDto()
+                        .setWorkspaceId("ws")
+                        .setGivenName("Olena")
+                        .setPhoneE164("+420111")
+                        .setStaffAttestedConsentAt("   ")));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("staff_consent_required", ex.getReason());
+        verify(patronRepository, never()).save(any());
+    }
+
+    @Test
+    void create_storesStaffAttestedConsentAt() {
+        Instant attested = Instant.parse("2026-12-09T12:00:00Z");
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(new BookslotWorkspace().setId("ws")));
+        when(patronRepository.findByWorkspaceIdAndPhoneE164("ws", "+420111")).thenReturn(Optional.empty());
+        when(patronRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        PatronAdminDto saved = service.create(new PatronAdminDto()
+                .setWorkspaceId("ws")
+                .setGivenName("Olena")
+                .setPhoneE164("+420111")
+                .setStaffAttestedConsentAt(attested.toString()));
+
+        ArgumentCaptor<BookslotPatron> cap = ArgumentCaptor.forClass(BookslotPatron.class);
+        verify(patronRepository).save(cap.capture());
+        assertEquals(attested, cap.getValue().getStaffAttestedConsentAt());
+        assertEquals(attested.toString(), saved.getStaffAttestedConsentAt());
     }
 
     @Test
