@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -125,6 +126,10 @@ public class BookslotPatronService {
         BookslotPatron patron = patronRepository.findById(patronId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "patron_not_found"));
         workspaceGuard.assertCanAccessWorkspace(patron.getWorkspaceId());
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("id", patronId);
+        snapshot.put("workspaceId", patron.getWorkspaceId());
+        snapshot.put("phone", patron.getPhoneE164());
         auditService.recordDelete(
                 workspaceGuard.requireCurrentUser().getLogin(),
                 "unknown",
@@ -132,7 +137,7 @@ public class BookslotPatronService {
                 "patron",
                 patronId,
                 patron.getWorkspaceId(),
-                null);
+                BookslotSecurityAuditService.compactSnapshot(snapshot));
         patronRepository.deleteById(patronId);
     }
 

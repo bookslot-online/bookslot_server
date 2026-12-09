@@ -29,6 +29,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -172,13 +173,39 @@ class BookslotAdminTreatmentServiceTest {
     }
 
     @Test
+    void treatmentDelete_storesSnapshotBeforeRemovingRow() {
+        BookslotTreatment existing = new BookslotTreatment()
+                .setId("t1")
+                .setWorkspaceId("ws_a")
+                .setTitlesByLocale(new LinkedHashMap<>(Map.of("en", "Manicure")));
+        when(treatmentRepository.findById("t1")).thenReturn(Optional.of(existing));
+        when(workspaceGuard.requireCurrentUser()).thenReturn(new User().setLogin("maria"));
+
+        service.delete("t1");
+
+        ArgumentCaptor<String> snapshot = ArgumentCaptor.forClass(String.class);
+        verify(auditService).recordDelete(
+                eq("maria"),
+                eq("unknown"),
+                eq("DELETE_TREATMENT"),
+                eq("treatment"),
+                eq("t1"),
+                eq("ws_a"),
+                snapshot.capture());
+        assertTrue(snapshot.getValue().contains("t1"));
+        assertTrue(snapshot.getValue().contains("ws_a"));
+        verify(treatmentRepository).deleteById("t1");
+    }
+
+    @Test
     void delete_skipsRepositoryWhenRateLimited() {
         BookslotTreatment existing = new BookslotTreatment().setId("t1").setWorkspaceId("ws");
         when(treatmentRepository.findById("t1")).thenReturn(Optional.of(existing));
         when(workspaceGuard.requireCurrentUser()).thenReturn(new User().setLogin("maria"));
         doThrow(new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "rate_limited"))
                 .when(auditService)
-                .recordDelete("maria", "unknown", "DELETE_TREATMENT", "treatment", "t1", "ws", null);
+                .recordDelete(eq("maria"), eq("unknown"), eq("DELETE_TREATMENT"), eq("treatment"),
+                        eq("t1"), eq("ws"), any());
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.delete("t1"));
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, ex.getStatusCode());

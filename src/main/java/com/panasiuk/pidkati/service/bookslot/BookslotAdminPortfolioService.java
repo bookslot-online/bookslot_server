@@ -9,7 +9,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -58,6 +60,10 @@ public class BookslotAdminPortfolioService {
         BookslotPortfolioAsset existing = portfolioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "portfolio_not_found"));
         workspaceGuard.assertCanAccessWorkspace(existing.getWorkspaceId());
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("id", id);
+        snapshot.put("workspaceId", existing.getWorkspaceId());
+        snapshot.put("path", existing.getAssetPath());
         auditService.recordDelete(
                 workspaceGuard.requireCurrentUser().getLogin(),
                 "unknown",
@@ -65,7 +71,7 @@ public class BookslotAdminPortfolioService {
                 "portfolio",
                 id,
                 existing.getWorkspaceId(),
-                null);
+                BookslotSecurityAuditService.compactSnapshot(snapshot));
         portfolioRepository.deleteById(id);
     }
 

@@ -297,6 +297,11 @@ public class BookslotReservationService {
         BookslotReservation reservation = reservationRepository.findById(reservationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "reservation_not_found"));
         workspaceGuard.assertCanAccessWorkspace(reservation.getWorkspaceId());
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("id", reservationId);
+        snapshot.put("workspaceId", reservation.getWorkspaceId());
+        snapshot.put("startsAt", reservation.getStartsAt());
+        snapshot.put("status", reservation.getStatus());
         auditService.recordDelete(
                 workspaceGuard.requireCurrentUser().getLogin(),
                 "unknown",
@@ -304,7 +309,7 @@ public class BookslotReservationService {
                 "reservation",
                 reservationId,
                 reservation.getWorkspaceId(),
-                null);
+                BookslotSecurityAuditService.compactSnapshot(snapshot));
         reservationRepository.deleteById(reservationId);
     }
 

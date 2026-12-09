@@ -131,6 +131,10 @@ public class BookslotAdminTreatmentService {
         BookslotTreatment existing = treatmentRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "treatment_not_found"));
         workspaceGuard.assertCanAccessWorkspace(existing.getWorkspaceId());
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("id", id);
+        snapshot.put("workspaceId", existing.getWorkspaceId());
+        snapshot.put("titles", existing.getTitlesByLocale());
         auditService.recordDelete(
                 workspaceGuard.requireCurrentUser().getLogin(),
                 "unknown",
@@ -138,7 +142,7 @@ public class BookslotAdminTreatmentService {
                 "treatment",
                 id,
                 existing.getWorkspaceId(),
-                null);
+                BookslotSecurityAuditService.compactSnapshot(snapshot));
         treatmentRepository.deleteById(id);
     }
 

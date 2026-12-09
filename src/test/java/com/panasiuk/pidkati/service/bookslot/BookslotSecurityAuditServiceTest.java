@@ -11,8 +11,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -40,6 +43,17 @@ class BookslotSecurityAuditServiceTest {
         verify(repo).save(cap.capture());
         assertEquals("maria", cap.getValue().getActorLogin());
         assertEquals("t1", cap.getValue().getResourceId());
+    }
+
+    @Test
+    void compactSnapshot_writesIdAndWorkspace() {
+        String json = BookslotSecurityAuditService.compactSnapshot(Map.of(
+                "id", "t1",
+                "workspaceId", "ws_a",
+                "titles", Map.of("en", "Manicure")));
+        assertTrue(json.contains("t1"));
+        assertTrue(json.contains("ws_a"));
+        assertTrue(json.contains("Manicure"));
     }
 
     @Test
