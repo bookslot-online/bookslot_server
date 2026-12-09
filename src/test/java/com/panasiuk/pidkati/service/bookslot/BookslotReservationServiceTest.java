@@ -376,4 +376,16 @@ class BookslotReservationServiceTest {
         verify(workspaceGuard).assertCanAccessWorkspace("ws_oksananails");
         verify(reservationRepository).deleteById("rsv_1");
     }
+
+    @Test
+    void delete_skipsRepositoryWhenWorkspaceForbidden() {
+        BookslotReservation existing = new BookslotReservation().setId("t1").setWorkspaceId("ws_other");
+        when(reservationRepository.findById("t1")).thenReturn(Optional.of(existing));
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "workspace_forbidden"))
+                .when(workspaceGuard).assertCanAccessWorkspace("ws_other");
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.delete("t1"));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        verify(reservationRepository, never()).deleteById("t1");
+    }
 }

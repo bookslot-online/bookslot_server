@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -126,6 +127,18 @@ class BookslotPatronServiceTest {
         when(patronRepository.findById("ptr_1")).thenReturn(Optional.of(patron));
         service.delete("ptr_1");
         verify(patronRepository).deleteById("ptr_1");
+    }
+
+    @Test
+    void delete_skipsRepositoryWhenWorkspaceForbidden() {
+        BookslotPatron existing = new BookslotPatron().setId("t1").setWorkspaceId("ws_other");
+        when(patronRepository.findById("t1")).thenReturn(Optional.of(existing));
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "workspace_forbidden"))
+                .when(workspaceGuard).assertCanAccessWorkspace("ws_other");
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.delete("t1"));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        verify(patronRepository, never()).deleteById("t1");
     }
 
     @Test

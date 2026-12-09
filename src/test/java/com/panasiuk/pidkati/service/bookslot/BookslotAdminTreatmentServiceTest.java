@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -152,6 +153,18 @@ class BookslotAdminTreatmentServiceTest {
         ArgumentCaptor<BookslotTreatment> captor = ArgumentCaptor.forClass(BookslotTreatment.class);
         verify(treatmentRepository).save(captor.capture());
         assertEquals(12.0, captor.getValue().getResultAssetLayouts().get(0).getFocusX());
+    }
+
+    @Test
+    void delete_skipsRepositoryWhenWorkspaceForbidden() {
+        BookslotTreatment existing = new BookslotTreatment().setId("t1").setWorkspaceId("ws_other");
+        when(treatmentRepository.findById("t1")).thenReturn(Optional.of(existing));
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "workspace_forbidden"))
+                .when(workspaceGuard).assertCanAccessWorkspace("ws_other");
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.delete("t1"));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        verify(treatmentRepository, never()).deleteById("t1");
     }
 
     @Test
