@@ -1,0 +1,62 @@
+package com.panasiuk.pidkati.config.security;
+
+import org.springframework.util.AntPathMatcher;
+
+public final class PublicEndpointPolicy {
+
+    private static final AntPathMatcher MATCHER = new AntPathMatcher();
+
+    public static final String[] ANONYMOUS_PATHS = {
+            "/api/auth/**",
+            "/api/log",
+            "/actuator/health",
+            "/error",
+            "/api/v1/stripe/webhook"
+    };
+
+    public static final String[] GET_PUBLIC_PATHS = {
+            "/api/v1/shop/products",
+            "/api/v1/shop/products/**",
+            "/api/v1/shop/reviews",
+            "/api/v1/shop/reviews/**",
+            "/api/v1/bookslot/public/host-labels/*/available",
+            "/api/v1/bookslot/public/**"
+    };
+
+    public static final String[] POST_PUBLIC_PATHS = {
+            "/api/v1/bookslot/public/reservations:request",
+            "/api/v1/bookslot/public/privacy-deletion-requests",
+            "/api/v1/bookslot/public/content-reports"
+    };
+
+    private PublicEndpointPolicy() {
+    }
+
+    public static boolean isPublic(String method, String path) {
+        if (method != null && "OPTIONS".equalsIgnoreCase(method)) {
+            return true;
+        }
+        if (matchesAny(ANONYMOUS_PATHS, path)) {
+            return true;
+        }
+        if (method != null && "GET".equalsIgnoreCase(method) && matchesAny(GET_PUBLIC_PATHS, path)) {
+            return true;
+        }
+        if (method != null && "POST".equalsIgnoreCase(method) && matchesAny(POST_PUBLIC_PATHS, path)) {
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean matchesAny(String[] patterns, String path) {
+        if (path == null) {
+            return false;
+        }
+        for (String pattern : patterns) {
+            if (MATCHER.match(pattern, path)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

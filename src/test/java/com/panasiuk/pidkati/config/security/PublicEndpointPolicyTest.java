@@ -1,0 +1,32 @@
+package com.panasiuk.pidkati.config.security;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PublicEndpointPolicyTest {
+
+    @Test
+    void adminMutationsAreNotPublic() {
+        assertFalse(PublicEndpointPolicy.isPublic("DELETE", "/api/v1/bookslot/admin/treatments/t1"));
+        assertFalse(PublicEndpointPolicy.isPublic("POST", "/api/v1/bookslot/admin/treatments"));
+        assertFalse(PublicEndpointPolicy.isPublic("PATCH", "/api/v1/bookslot/admin/workspaces/ws_x"));
+        assertFalse(PublicEndpointPolicy.isPublic("DELETE", "/api/v1/users/me"));
+        assertFalse(PublicEndpointPolicy.isPublic("GET", "/api/v1/bookslot/admin/treatments"));
+    }
+
+    @Test
+    void intendedAnonymousSurfaceIsPublic() {
+        assertTrue(PublicEndpointPolicy.isPublic("OPTIONS", "/api/v1/bookslot/admin/treatments"));
+        assertTrue(PublicEndpointPolicy.isPublic("POST", "/api/auth/login"));
+        assertTrue(PublicEndpointPolicy.isPublic("GET", "/actuator/health"));
+        assertTrue(PublicEndpointPolicy.isPublic("POST", "/api/v1/stripe/webhook"));
+        assertTrue(PublicEndpointPolicy.isPublic("GET", "/api/v1/bookslot/public/storefront"));
+        assertTrue(PublicEndpointPolicy.isPublic("POST", "/api/v1/bookslot/public/reservations:request"));
+        assertTrue(PublicEndpointPolicy.isPublic("POST", "/api/v1/bookslot/public/privacy-deletion-requests"));
+        assertTrue(PublicEndpointPolicy.isPublic("POST", "/api/v1/bookslot/public/content-reports"));
+        assertFalse(PublicEndpointPolicy.isPublic("POST", "/api/v1/bookslot/public/treatments"));
+        assertFalse(PublicEndpointPolicy.isPublic("DELETE", "/api/v1/bookslot/public/reservations/r1"));
+    }
+}
