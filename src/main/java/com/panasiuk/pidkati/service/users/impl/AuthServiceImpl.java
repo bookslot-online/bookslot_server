@@ -208,6 +208,12 @@ public class AuthServiceImpl implements AuthService {
                     .setUser(null)
                     .setError("EMAIL_TAKEN");
         }
+        if (req.getTermsAcceptedAt() == null) {
+            return new AuthResponseDTO()
+                    .setAccessToken(null)
+                    .setUser(null)
+                    .setError("TERMS_REQUIRED");
+        }
 
         boolean phoneBlank = req.getPhone() == null || req.getPhone().isBlank();
         String phone = phoneBlank ? null : phoneNumberNormalizer.normalize(req.getPhone());
@@ -259,6 +265,7 @@ public class AuthServiceImpl implements AuthService {
         }
         user.setParameters(params);
         user.setExpirationDate((java.time.LocalDateTime) null);
+        user.setTermsAcceptedAt(req.getTermsAcceptedAt());
         UserPasswordCredentials.enable(user);
 
         user = userRepository.save(user);

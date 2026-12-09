@@ -8,6 +8,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
+import java.time.Instant;
+
 /**
  * DTO for user registration request.
  */
@@ -43,4 +45,7 @@ public class RegisterRequestDTO {
 
     /** One-time token from POST /api/auth/phone-verification/verify */
     private String phoneVerificationToken;
+
+    /** Instant the registrant accepted Terms and Privacy. Required. */
+    private Instant termsAcceptedAt;
 }

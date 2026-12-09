@@ -17,6 +17,7 @@ import org.springframework.data.domain.Persistable;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -105,5 +106,7 @@ public class User implements Persistable<String> {
 	private LocalDateTime expirationDate;
 
     private UserMfaSettings mfa;
+
+	private Instant termsAcceptedAt;
 
 }

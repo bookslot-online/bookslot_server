@@ -33,6 +33,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -114,7 +115,8 @@ class AuthServiceImplTest {
             .setLastName("Doe")
             .setPhone(VERIFIED_PHONE)
             .setEmailVerificationToken(EMAIL_TOKEN)
-            .setPhoneVerificationToken(PHONE_TOKEN);
+            .setPhoneVerificationToken(PHONE_TOKEN)
+            .setTermsAcceptedAt(Instant.parse("2026-12-09T12:00:00Z"));
     }
 
     @BeforeEach
@@ -229,6 +231,19 @@ class AuthServiceImplTest {
     @TestFactory
     Stream<DynamicTest> testRegister() {
         return Stream.of(
+            dynamicTest("register_withoutTermsAcceptedAt_returnsTermsRequired", () -> {
+                RegisterRequestDTO req = baseRegisterRequest().setTermsAcceptedAt(null);
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                when(userRepository.findById("newuser")).thenReturn(Optional.empty());
+                when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
+
+                AuthResponseDTO response = authService.register(req, request);
+
+                assertEquals("TERMS_REQUIRED", response.getError());
+                assertNull(response.getAccessToken());
+                assertNull(response.getUser());
+                verify(userRepository, never()).save(any());
+            }),
             dynamicTest("register new user successfully", () -> {
                 RegisterRequestDTO req = baseRegisterRequest()
                         .setLocale("en-US")
@@ -252,6 +267,7 @@ class AuthServiceImplTest {
                     User user = invocation.getArgument(0);
                     assertTrue(user.getRoles().contains("USER"));
                     assertTrue(user.getRoles().contains("SALON_OWNER"));
+                    assertEquals(req.getTermsAcceptedAt(), user.getTermsAcceptedAt());
                     return savedUser;
                 });
                 
@@ -354,7 +370,8 @@ class AuthServiceImplTest {
                         .setPassword(VALID_PASSWORD)
                         .setFirstName("John")
                         .setLastName("Doe")
-                        .setPhone(VERIFIED_PHONE);
+                        .setPhone(VERIFIED_PHONE)
+                        .setTermsAcceptedAt(Instant.parse("2026-12-09T12:00:00Z"));
                 when(phoneNumberNormalizer.normalize(VERIFIED_PHONE)).thenReturn(VERIFIED_PHONE);
 
                 HttpServletRequest request = mock(HttpServletRequest.class);
