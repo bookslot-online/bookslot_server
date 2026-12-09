@@ -1,16 +1,109 @@
-# Local/dev secrets come from the environment. Do not embed live credentials.
+# Local/dev overlay. Secrets come from the environment — do not embed live credentials.
 USER_ANON_SECRET: ${USER_ANON_SECRET:dev-only-change-me}
 
 spring:
   ai:
     openai:
       api-key: ${OPENAI_API_KEY:}
+  security:
+    user:
+      name: admin
+      password: ${ADMIN_PASSWORD:secret123}
+  data:
+    # Local Mongo: Compass uses the same URI (localhost:27017, no TLS).
+    # Cloud in dev: set DEV_MONGODB_URI (full connection string). DB name: MONGODB_DATABASE (default beauty).
+    # Shop catalog auto-seed: only when profile `shop` is active (e.g. SPRING_PROFILES_ACTIVE=dev,shop).
+    mongodb:
+      uri: ${DEV_MONGODB_URI:mongodb://localhost:27017/?directConnection=true&tls=false&ssl=false&serverSelectionTimeoutMS=15000}
+      database: ${MONGODB_DATABASE:beauty}
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 2000ms
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
   mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${SMTP_USERNAME:}
     password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+bookslot:
+  register:
+    verification-required: false
+  seed:
+    staff-login: ${BOOKSLOT_STAFF_LOGIN:bookslot_owner}
+    staff-password: ${BOOKSLOT_STAFF_PASSWORD:demo123}
 
 app:
   cors:
     allow-dev-tunnels: true
+  jwt:
+    secret: ${JWT_SECRET:dev-only-change-me}
+    access-ttl-seconds: 36000
   email:
     from: noreply@bookslot.online
     fromName: Bookslot
+  mfa:
+    issuer: ${MFA_ISSUER:SUSHIBOSS}
+    email-subject: ${MFA_EMAIL_SUBJECT:}
+  login:
+    max-failed-attempts: 8
+    lockout-seconds: 900
+  # SMS: twilio-verify = real OTP via Twilio Verify. logging = code only in logs.
+  phone-verification:
+    sms-provider: ${PHONE_SMS_PROVIDER:twilio-verify}
+    sms-sender-id: ${PHONE_SMS_SENDER_ID:Bookslot}
+    twilio:
+      account-sid: ${TWILIO_ACCOUNT_SID:}
+      auth-token: ${TWILIO_AUTH_TOKEN:}
+      from-number: ${TWILIO_FROM_NUMBER:}
+      verify-service-sid: ${TWILIO_VERIFY_SERVICE_SID:}
+      verify-template-sid: ${TWILIO_VERIFY_TEMPLATE_SID:}
+  phone-order-invite:
+    token-ttl-seconds: ${PHONE_ORDER_INVITE_TTL_SECONDS:604800}
+stripe:
+  secret-key: ${STRIPE_SECRET_KEY:}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+
+shop:
+  stripe:
+    success-url: http://localhost:3000/shop/order-complete?session_id={CHECKOUT_SESSION_ID}
+    cancel-url: http://localhost:3000/
+    currency: czk
+  booking:
+    pending-ttl-minutes: 30
+    idempotency-ttl-minutes: 30
+    sweeper-interval-ms: 60000
+
+# AI configuration (com.panasiuk.pidkati.ai)
+com:
+  panasiuk:
+    pidkati:
+      ai:
+        chat-success-score-configuration-id: "69b69402aeeefe89e8bbdf0d"
+        adviser-direct-reply-configuration-id: "69b6b056aeeefe89e8bbdf0e"
+        woman-question-generation-configuration-id: "69bef394475f6ade536eeb35"
+        practice-chat-configuration-id: "69c054b3955fcc144570a0ea"
+        adviser-chat-configuration-id: "68c3c80febdd578875ce91aa"
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+oauth:
+  frontend-url: http://localhost:3000
+  google:
+    client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
+    client-secret: ${GOOGLE_OAUTH_CLIENT_SECRET:}
+    redirect-uri: http://localhost:9999/api/auth/oauth/google/callback
+  apple:
+    client-id: ${APPLE_OAUTH_CLIENT_ID:}
+    team-id: ${APPLE_OAUTH_TEAM_ID:}
+    key-id: ${APPLE_OAUTH_KEY_ID:}
+    private-key: ${APPLE_OAUTH_PRIVATE_KEY:}
+    redirect-uri: ${APPLE_OAUTH_REDIRECT_URI:http://localhost:9999/api/auth/oauth/apple/callback}

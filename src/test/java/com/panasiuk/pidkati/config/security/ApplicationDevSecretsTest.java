@@ -18,5 +18,12 @@ class ApplicationDevSecretsTest {
         assertTrue(yml.contains("${OPENAI_API_KEY"));
         assertTrue(yml.contains("${SMTP_PASSWORD"));
         assertTrue(yml.contains("${USER_ANON_SECRET"));
+        assertTrue(yml.contains("allow-dev-tunnels: true"));
+        assertTrue(yml.contains("jwt:"));
+        assertTrue(yml.contains("mongodb:"));
+        assertTrue(yml.contains("stripe:"));
+        assertTrue(yml.contains("mail:"));
+        assertTrue(yml.contains("${JWT_SECRET"));
+        assertTrue(yml.contains("${ADMIN_PASSWORD:secret123}"));
     }
 }
