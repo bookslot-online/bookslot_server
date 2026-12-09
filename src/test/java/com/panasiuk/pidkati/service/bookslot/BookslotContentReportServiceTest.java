@@ -4,6 +4,7 @@ import com.panasiuk.pidkati.dto.bookslot.ContentReportRequestDto;
 import com.panasiuk.pidkati.model.bookslot.BookslotContentReport;
 import com.panasiuk.pidkati.repository.bookslot.BookslotContentReportRepository;
 import com.panasiuk.pidkati.service.email.EmailService;
+import com.panasiuk.pidkati.service.email.dto.EmailRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,6 +19,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -56,6 +58,51 @@ class BookslotContentReportServiceTest {
             assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         }
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    void submit_rejectsWhenHostLabelAndUrlAreBothBlank() {
+        ContentReportRequestDto missingBoth = valid().setHostLabel(" ").setUrl("");
+        ContentReportRequestDto missingNulls = valid().setHostLabel(null).setUrl(null);
+
+        for (ContentReportRequestDto body : new ContentReportRequestDto[]{missingBoth, missingNulls}) {
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.submit(body, "1.1.1.1"));
+            assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        }
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void submit_persistsWhenOnlyHostLabelIsPresent() {
+        when(repository.save(any())).thenAnswer(inv -> ((BookslotContentReport) inv.getArgument(0)).setId("rep_host"));
+
+        var result = service.submit(valid().setUrl("  "), "1.1.1.1");
+        assertEquals("rep_host", result.getId());
+        ArgumentCaptor<BookslotContentReport> saved = ArgumentCaptor.forClass(BookslotContentReport.class);
+        verify(repository).save(saved.capture());
+        assertEquals("velvetnails", saved.getValue().getHostLabel());
+    }
+
+    @Test
+    void submit_persistsWhenOnlyUrlIsPresent() {
+        when(repository.save(any())).thenAnswer(inv -> ((BookslotContentReport) inv.getArgument(0)).setId("rep_url"));
+
+        var result = service.submit(valid().setHostLabel(null), "1.1.1.1");
+        assertEquals("rep_url", result.getId());
+        ArgumentCaptor<BookslotContentReport> saved = ArgumentCaptor.forClass(BookslotContentReport.class);
+        verify(repository).save(saved.capture());
+        assertEquals("https://velvetnails.bookslot.online/", saved.getValue().getUrl());
+    }
+
+    @Test
+    void submit_escapesScriptInDetailsHtmlContent() throws Exception {
+        when(repository.save(any())).thenAnswer(inv -> ((BookslotContentReport) inv.getArgument(0)).setId("rep_xss"));
+
+        service.submit(valid().setDetails("</pre><script>alert(1)</script>"), "1.1.1.1");
+
+        ArgumentCaptor<EmailRequest> email = ArgumentCaptor.forClass(EmailRequest.class);
+        verify(emailService).sendEmail(email.capture());
+        assertFalse(email.getValue().htmlContent().contains("</pre><script>"));
     }
 
     @Test

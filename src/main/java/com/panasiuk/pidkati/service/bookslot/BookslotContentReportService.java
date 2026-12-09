@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.HtmlUtils;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -42,7 +43,8 @@ public class BookslotContentReportService {
                 || isBlank(body.getEmail())
                 || isBlank(body.getDetails())
                 || isBlank(body.getKind())
-                || !KINDS.contains(body.getKind().trim())) {
+                || !KINDS.contains(body.getKind().trim())
+                || (isBlank(body.getHostLabel()) && isBlank(body.getUrl()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "report_required_fields");
         }
         rateLimiter.check(clientIp);
@@ -81,7 +83,7 @@ public class BookslotContentReportService {
             emailService.sendEmail(EmailRequest.of(
                     SUPPORT_TO,
                     "Bookslot content report",
-                    "<pre>" + text + "</pre>",
+                    "<pre>" + HtmlUtils.htmlEscape(text) + "</pre>",
                     text));
         } catch (Exception e) {
             log.warn("Content report email failed; record {} still stored", saved.getId(), e);

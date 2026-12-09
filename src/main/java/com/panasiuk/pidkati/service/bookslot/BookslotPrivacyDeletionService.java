@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.HtmlUtils;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -72,7 +73,7 @@ public class BookslotPrivacyDeletionService {
             emailService.sendEmail(EmailRequest.of(
                     SUPPORT_TO,
                     "Bookslot guest deletion request",
-                    "<pre>" + text + "</pre>",
+                    "<pre>" + HtmlUtils.htmlEscape(text) + "</pre>",
                     text));
         } catch (Exception e) {
             log.warn("Privacy deletion email failed; record {} still stored", saved.getId(), e);

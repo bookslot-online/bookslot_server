@@ -1,5 +1,6 @@
 package com.panasiuk.pidkati.service.users.impl;
 
+import com.panasiuk.pidkati.model.bookslot.BookslotClaimStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotPatronRepository;
@@ -187,6 +188,24 @@ class AccountDeletionPurgeServiceImplTest {
             .setId("ws_x")
             .setOwnerUserId("other");
         when(workspaceRepository.findById("ws_x")).thenReturn(Optional.of(otherOwners));
+
+        service.purgePermanently(user);
+
+        verify(reservationRepository, never()).deleteByWorkspaceId("ws_x");
+        verify(workspaceRepository, never()).deleteById("ws_x");
+    }
+
+    @Test
+    void purgePermanently_skipsParameterBoundUnclaimedWorkspace() {
+        User user = new User()
+            .setLogin("owner1")
+            .setRoles(List.of("USER"))
+            .setParameters(Map.of("workspaceId", "ws_x"));
+        when(workspaceRepository.findByOwnerUserId("owner1")).thenReturn(List.of());
+        BookslotWorkspace unclaimed = new BookslotWorkspace()
+            .setId("ws_x")
+            .setClaimStatus(BookslotClaimStatus.UNCLAIMED);
+        when(workspaceRepository.findById("ws_x")).thenReturn(Optional.of(unclaimed));
 
         service.purgePermanently(user);
 

@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -84,6 +85,21 @@ class BookslotPrivacyDeletionServiceTest {
         verify(emailService).sendEmail(email.capture());
         assertEquals("support@bookslot.online", email.getValue().to());
         assertNotNull(email.getValue().subject());
+    }
+
+    @Test
+    void submit_escapesScriptInMessageHtmlContent() throws Exception {
+        when(repository.save(any())).thenAnswer(inv -> ((BookslotPrivacyDeletionRequest) inv.getArgument(0)).setId("del_xss"));
+
+        service.submit(
+                new PrivacyDeletionRequestDto()
+                        .setPhone("+38050")
+                        .setMessage("</pre><script>alert(1)</script>"),
+                "1.1.1.1");
+
+        ArgumentCaptor<EmailRequest> email = ArgumentCaptor.forClass(EmailRequest.class);
+        verify(emailService).sendEmail(email.capture());
+        assertFalse(email.getValue().htmlContent().contains("</pre><script>"));
     }
 
     @Test
