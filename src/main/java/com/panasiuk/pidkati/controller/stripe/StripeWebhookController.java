@@ -2,9 +2,9 @@ package com.panasiuk.pidkati.controller.stripe;
 
 import com.panasiuk.pidkati.config.StripeConfig;
 import com.panasiuk.pidkati.service.stripe.StripeWebhookService;
+import com.panasiuk.pidkati.service.stripe.StripeWebhookSignatureVerifier;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
-import com.stripe.net.Webhook;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -19,6 +19,7 @@ public class StripeWebhookController {
 
     private final StripeConfig stripeConfig;
     private final StripeWebhookService webhookService;
+    private final StripeWebhookSignatureVerifier signatureVerifier;
 
     @PostMapping
     public ResponseEntity<String> handleWebhook(
@@ -31,7 +32,7 @@ public class StripeWebhookController {
             // CRITICAL SECURITY: Verify that the request is actually from Stripe
             // This uses HMAC-SHA256 signature verification with the webhook secret
             // If signature doesn't match, SignatureVerificationException is thrown
-            event = Webhook.constructEvent(payload, sigHeader, stripeConfig.getWebhookSecret());
+            event = signatureVerifier.verify(payload, sigHeader, stripeConfig.getWebhookSecret());
             log.debug("Webhook signature verified successfully for event: {}", event.getType());
         } catch (SignatureVerificationException e) {
             // This means someone tried to send a fake webhook or signature is invalid
