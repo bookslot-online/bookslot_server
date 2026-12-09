@@ -1,19 +1,25 @@
 package com.panasiuk.pidkati.controller.bookslot;
 
+import com.panasiuk.pidkati.common.utils.DeviceUtils;
 import com.panasiuk.pidkati.dto.bookslot.ClaimWorkspaceRequest;
+import com.panasiuk.pidkati.dto.bookslot.ContentReportRequestDto;
 import com.panasiuk.pidkati.dto.bookslot.CreateReservationRequestDto;
 import com.panasiuk.pidkati.dto.bookslot.HostLabelAvailabilityDto;
 import com.panasiuk.pidkati.dto.bookslot.OnboardingWorkspaceResponse;
+import com.panasiuk.pidkati.dto.bookslot.PrivacyDeletionRequestDto;
 import com.panasiuk.pidkati.dto.bookslot.PublicAvailabilityDto;
 import com.panasiuk.pidkati.dto.bookslot.PublicClaimDto;
+import com.panasiuk.pidkati.dto.bookslot.PublicIntakeAckDto;
 import com.panasiuk.pidkati.dto.bookslot.ReservationPublicDto;
 import com.panasiuk.pidkati.dto.bookslot.StorefrontPublicDto;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentPublicDto;
 import com.panasiuk.pidkati.dto.bookslot.WorkspacePublicDto;
 import com.panasiuk.pidkati.service.bookslot.BookslotAvailabilityService;
 import com.panasiuk.pidkati.service.bookslot.BookslotClaimService;
+import com.panasiuk.pidkati.service.bookslot.BookslotContentReportService;
 import com.panasiuk.pidkati.service.bookslot.BookslotHostLabelService;
 import com.panasiuk.pidkati.service.bookslot.BookslotPortfolioUploadService;
+import com.panasiuk.pidkati.service.bookslot.BookslotPrivacyDeletionService;
 import com.panasiuk.pidkati.service.bookslot.BookslotReservationService;
 import com.panasiuk.pidkati.service.bookslot.BookslotStorefrontService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -44,6 +50,9 @@ public class BookslotPublicRestController {
     private final BookslotHostLabelService hostLabelService;
     private final BookslotPortfolioUploadService portfolioUploadService;
     private final BookslotClaimService claimService;
+    private final BookslotPrivacyDeletionService privacyDeletionService;
+    private final BookslotContentReportService contentReportService;
+    private final DeviceUtils deviceUtils;
 
     @GetMapping("/host-labels/{label}/available")
     public HostLabelAvailabilityDto hostLabelAvailable(@PathVariable String label) {
@@ -105,5 +114,19 @@ public class BookslotPublicRestController {
             @RequestBody ClaimWorkspaceRequest body,
             HttpServletRequest request) {
         return claimService.claim(body == null ? null : body.getToken(), request);
+    }
+
+    @PostMapping("/privacy-deletion-requests")
+    public PublicIntakeAckDto privacyDeletionRequest(
+            @RequestBody PrivacyDeletionRequestDto body,
+            HttpServletRequest request) {
+        return privacyDeletionService.submit(body, deviceUtils.getClientIpAddress(request));
+    }
+
+    @PostMapping("/content-reports")
+    public PublicIntakeAckDto contentReport(
+            @RequestBody ContentReportRequestDto body,
+            HttpServletRequest request) {
+        return contentReportService.submit(body, deviceUtils.getClientIpAddress(request));
     }
 }

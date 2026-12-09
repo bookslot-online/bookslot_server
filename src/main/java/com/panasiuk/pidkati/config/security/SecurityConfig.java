@@ -47,6 +47,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/bookslot/public/host-labels/*/available").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/bookslot/public/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/bookslot/public/reservations:request").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/bookslot/public/privacy-deletion-requests").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/bookslot/public/content-reports").permitAll()
                         .requestMatchers("/api/v1/**").authenticated()
                         .anyRequest().authenticated()
                 )
