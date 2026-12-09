@@ -15,6 +15,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -67,7 +68,8 @@ public class BookslotSeedRunner implements ApplicationRunner {
                         new WeeklyHourBlock().setDayOfWeek(5).setOpensAt("09:00").setClosesAt("18:00"),
                         new WeeklyHourBlock().setDayOfWeek(6).setClosed(true),
                         new WeeklyHourBlock().setDayOfWeek(7).setClosed(true)))
-                .setPublished(true);
+                .setPublished(true)
+                .setContentResponsibilityAcceptedAt(Instant.parse("2026-12-09T00:00:00Z"));
     }
 
     private void applyDemoBranding(BookslotWorkspace workspace) {
@@ -89,6 +91,9 @@ public class BookslotSeedRunner implements ApplicationRunner {
                 .setTelegramHandle(DEMO_HOST_LABEL)
                 .setXHandle(DEMO_HOST_LABEL)
                 .setLogoAssetPath(DEMO_LOGO);
+        if (workspace.getContentResponsibilityAcceptedAt() == null) {
+            workspace.setContentResponsibilityAcceptedAt(Instant.parse("2026-12-09T00:00:00Z"));
+        }
     }
 
     private void seedDemoPatronsIfMissing() {

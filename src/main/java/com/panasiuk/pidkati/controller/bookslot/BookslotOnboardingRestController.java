@@ -1,6 +1,7 @@
 package com.panasiuk.pidkati.controller.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.CreateOnboardingWorkspaceRequest;
+import com.panasiuk.pidkati.dto.bookslot.OnboardingPublishRequest;
 import com.panasiuk.pidkati.dto.bookslot.OnboardingPublishResponse;
 import com.panasiuk.pidkati.dto.bookslot.OnboardingWorkspaceResponse;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -41,7 +43,10 @@ public class BookslotOnboardingRestController {
     }
 
     @PostMapping("/{id:[^:]+}:publish")
-    public OnboardingPublishResponse publish(@PathVariable("id") String id) {
-        return onboardingService.publish(id);
+    public OnboardingPublishResponse publish(
+            @PathVariable("id") String id,
+            @RequestBody(required = false) OnboardingPublishRequest body) {
+        Instant acceptedAt = body == null ? null : body.getContentResponsibilityAcceptedAt();
+        return onboardingService.publish(id, acceptedAt);
     }
 }

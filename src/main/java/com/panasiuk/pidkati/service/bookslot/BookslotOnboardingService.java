@@ -28,6 +28,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -153,14 +154,18 @@ public class BookslotOnboardingService {
         return saved;
     }
 
-    public OnboardingPublishResponse publish(String workspaceId) {
+    public OnboardingPublishResponse publish(String workspaceId, Instant contentResponsibilityAcceptedAt) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
         BookslotWorkspace workspace = rejectIfPublished(ensureWorkspace(workspaceId));
+        if (contentResponsibilityAcceptedAt == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "content_responsibility_required");
+        }
         List<BookslotTreatment> treatments = treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc(workspaceId);
         boolean hasValid = treatments.stream().anyMatch(this::hasTitleAndPrice);
         if (!hasValid) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "treatments_required");
         }
+        workspace.setContentResponsibilityAcceptedAt(contentResponsibilityAcceptedAt);
         workspace.setPublished(true);
         workspaceRepository.save(workspace);
         billingService.startTrialIfAbsent(workspace);

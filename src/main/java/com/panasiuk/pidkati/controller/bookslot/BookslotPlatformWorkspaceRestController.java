@@ -2,6 +2,7 @@ package com.panasiuk.pidkati.controller.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.CreatePlatformWorkspaceRequest;
 import com.panasiuk.pidkati.dto.bookslot.IssueClaimTokenResponse;
+import com.panasiuk.pidkati.dto.bookslot.OnboardingPublishRequest;
 import com.panasiuk.pidkati.dto.bookslot.OnboardingPublishResponse;
 import com.panasiuk.pidkati.dto.bookslot.PlatformWorkspaceDto;
 import com.panasiuk.pidkati.service.bookslot.BookslotPlatformWorkspaceService;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -40,7 +42,10 @@ public class BookslotPlatformWorkspaceRestController {
     }
 
     @PostMapping("/{id:[^:]+}:publish")
-    public OnboardingPublishResponse publish(@PathVariable("id") String id) {
-        return platformWorkspaceService.publish(id);
+    public OnboardingPublishResponse publish(
+            @PathVariable("id") String id,
+            @RequestBody(required = false) OnboardingPublishRequest body) {
+        Instant acceptedAt = body == null ? null : body.getContentResponsibilityAcceptedAt();
+        return platformWorkspaceService.publish(id, acceptedAt);
     }
 }

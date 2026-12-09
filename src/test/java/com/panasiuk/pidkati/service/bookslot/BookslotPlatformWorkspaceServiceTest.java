@@ -141,4 +141,23 @@ class BookslotPlatformWorkspaceServiceTest {
                 service.issueToken("ws_marianails"));
         assertEquals("already_claimed", ex.getReason());
     }
+
+    @Test
+    void publish_withoutResponsibility_returns400() {
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setId("ws_marianails")
+                .setHostLabel("marianails")
+                .setPublished(false)
+                .setClaimStatus(BookslotClaimStatus.UNCLAIMED);
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(workspace));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.publish("ws_marianails", null));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("content_responsibility_required", ex.getReason());
+        assertFalse(workspace.isPublished());
+        verify(workspaceRepository, never()).save(any(BookslotWorkspace.class));
+        verify(treatmentRepository, never()).save(any());
+    }
 }

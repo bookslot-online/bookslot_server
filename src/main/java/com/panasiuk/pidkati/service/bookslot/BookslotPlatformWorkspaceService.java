@@ -118,17 +118,21 @@ public class BookslotPlatformWorkspaceService {
                 .setHostLabel(workspace.getHostLabel());
     }
 
-    public OnboardingPublishResponse publish(String workspaceId) {
+    public OnboardingPublishResponse publish(String workspaceId, Instant contentResponsibilityAcceptedAt) {
         requirePlatformAdmin();
         BookslotWorkspace workspace = loadUnclaimed(workspaceId);
         if (workspace.isPublished()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "already_published");
+        }
+        if (contentResponsibilityAcceptedAt == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "content_responsibility_required");
         }
         List<BookslotTreatment> treatments = treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc(workspaceId);
         boolean hasValid = treatments.stream().anyMatch(this::hasTitleAndPrice);
         if (!hasValid) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "treatments_required");
         }
+        workspace.setContentResponsibilityAcceptedAt(contentResponsibilityAcceptedAt);
         workspace.setPublished(true);
         workspaceRepository.save(workspace);
         for (BookslotTreatment treatment : treatments) {

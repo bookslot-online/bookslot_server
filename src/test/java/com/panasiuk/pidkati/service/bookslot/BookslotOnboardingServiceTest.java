@@ -28,6 +28,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -51,6 +52,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class BookslotOnboardingServiceTest {
+
+    private static final Instant ACCEPTED_AT = Instant.parse("2026-12-09T12:00:00Z");
 
     @Mock
     private BookslotWorkspaceRepository workspaceRepository;
@@ -295,14 +298,34 @@ class BookslotOnboardingServiceTest {
         when(workspaceRepository.save(any(BookslotWorkspace.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(treatmentRepository.save(any(BookslotTreatment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        var response = service.publish("ws_marianails");
+        var response = service.publish("ws_marianails", ACCEPTED_AT);
 
         assertTrue(response.isPublished());
         assertTrue(workspace.isPublished());
+        assertEquals(ACCEPTED_AT, workspace.getContentResponsibilityAcceptedAt());
         ArgumentCaptor<BookslotTreatment> captor = ArgumentCaptor.forClass(BookslotTreatment.class);
         verify(treatmentRepository).save(captor.capture());
         assertTrue(captor.getValue().isPublished());
         verify(billingService).startTrialIfAbsent(workspace);
+    }
+
+    @Test
+    void publish_withoutResponsibility_returns400() {
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setId("ws_marianails")
+                .setHostLabel("marianails")
+                .setPublished(false);
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(workspace));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.publish("ws_marianails", null));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("content_responsibility_required", ex.getReason());
+        assertFalse(workspace.isPublished());
+        verify(workspaceRepository, never()).save(any(BookslotWorkspace.class));
+        verify(treatmentRepository, never()).save(any(BookslotTreatment.class));
+        verify(billingService, never()).startTrialIfAbsent(any());
     }
 
     @Test
@@ -336,7 +359,7 @@ class BookslotOnboardingServiceTest {
                         .setPublished(true)));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                service.publish("ws_marianails"));
+                service.publish("ws_marianails", ACCEPTED_AT));
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
         assertEquals("already_published", ex.getReason());
@@ -352,7 +375,7 @@ class BookslotOnboardingServiceTest {
         when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws_marianails")).thenReturn(List.of());
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                service.publish("ws_marianails"));
+                service.publish("ws_marianails", ACCEPTED_AT));
 
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         assertEquals("treatments_required", ex.getReason());
