@@ -5,6 +5,7 @@ import com.panasiuk.pidkati.dto.bookslot.TreatmentCategoryRewriteDto;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
+import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.i18n.AppLocales;
@@ -53,6 +54,8 @@ class BookslotAdminTreatmentServiceTest {
     private OwnerCopyTranslator translator;
     @Mock
     private WorkspaceTranslateAllService workspaceTranslateAllService;
+    @Mock
+    private BookslotSecurityAuditService auditService;
 
     private BookslotAdminTreatmentService service;
 
@@ -64,7 +67,8 @@ class BookslotAdminTreatmentServiceTest {
                 workspaceGuard,
                 uploadService,
                 new OwnerCopyTranslationService(translator),
-                workspaceTranslateAllService);
+                workspaceTranslateAllService,
+                auditService);
     }
 
     @Test
@@ -168,6 +172,20 @@ class BookslotAdminTreatmentServiceTest {
     }
 
     @Test
+    void delete_skipsRepositoryWhenRateLimited() {
+        BookslotTreatment existing = new BookslotTreatment().setId("t1").setWorkspaceId("ws");
+        when(treatmentRepository.findById("t1")).thenReturn(Optional.of(existing));
+        when(workspaceGuard.requireCurrentUser()).thenReturn(new User().setLogin("maria"));
+        doThrow(new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "rate_limited"))
+                .when(auditService)
+                .recordDelete("maria", "unknown", "DELETE_TREATMENT", "treatment", "t1", "ws", null);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.delete("t1"));
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, ex.getStatusCode());
+        verify(treatmentRepository, never()).deleteById("t1");
+    }
+
+    @Test
     void rewriteCategory_renamesMatchingTreatments() {
         BookslotTreatment hands = treatment("1", Map.of("uk", "Манікюр", "en", "Манікюр"));
         BookslotTreatment other = treatment("2", Map.of("en", "Pedicure"));
@@ -228,7 +246,8 @@ class BookslotAdminTreatmentServiceTest {
                 workspaceGuard,
                 uploadService,
                 translationService,
-                workspaceTranslateAllService);
+                workspaceTranslateAllService,
+                auditService);
         BookslotTreatment hands = treatment("1", Map.of("uk", "Манікюр", "en", "Манікюр"));
         when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws"))
                 .thenReturn(List.of(hands));

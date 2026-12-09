@@ -5,6 +5,7 @@ import com.panasiuk.pidkati.model.bookslot.BookslotPatron;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotPatronRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
@@ -41,13 +42,15 @@ class BookslotPatronServiceTest {
     private BookslotWorkspaceRepository workspaceRepository;
     @Mock
     private BookslotWorkspaceGuard workspaceGuard;
+    @Mock
+    private BookslotSecurityAuditService auditService;
 
     private BookslotPatronService service;
 
     @BeforeEach
     void setUp() {
         service = new BookslotPatronService(
-                patronRepository, reservationRepository, workspaceRepository, workspaceGuard);
+                patronRepository, reservationRepository, workspaceRepository, workspaceGuard, auditService);
     }
 
     @Test
@@ -125,6 +128,7 @@ class BookslotPatronServiceTest {
     void delete_removesPatron() {
         BookslotPatron patron = new BookslotPatron().setId("ptr_1").setWorkspaceId("ws");
         when(patronRepository.findById("ptr_1")).thenReturn(Optional.of(patron));
+        when(workspaceGuard.requireCurrentUser()).thenReturn(new User().setLogin("maria"));
         service.delete("ptr_1");
         verify(patronRepository).deleteById("ptr_1");
     }

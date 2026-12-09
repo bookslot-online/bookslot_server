@@ -19,6 +19,7 @@ public class BookslotAdminPortfolioService {
     private final BookslotPortfolioAssetRepository portfolioRepository;
     private final BookslotWorkspaceRepository workspaceRepository;
     private final BookslotWorkspaceGuard workspaceGuard;
+    private final BookslotSecurityAuditService auditService;
 
     public List<PortfolioAssetAdminDto> list(String workspaceId) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
@@ -57,6 +58,14 @@ public class BookslotAdminPortfolioService {
         BookslotPortfolioAsset existing = portfolioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "portfolio_not_found"));
         workspaceGuard.assertCanAccessWorkspace(existing.getWorkspaceId());
+        auditService.recordDelete(
+                workspaceGuard.requireCurrentUser().getLogin(),
+                "unknown",
+                "DELETE_PORTFOLIO",
+                "portfolio",
+                id,
+                existing.getWorkspaceId(),
+                null);
         portfolioRepository.deleteById(id);
     }
 

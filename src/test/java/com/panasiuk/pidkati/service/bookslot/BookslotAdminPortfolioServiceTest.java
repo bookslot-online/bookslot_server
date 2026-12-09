@@ -29,6 +29,8 @@ class BookslotAdminPortfolioServiceTest {
     private BookslotWorkspaceRepository workspaceRepository;
     @Mock
     private BookslotWorkspaceGuard workspaceGuard;
+    @Mock
+    private BookslotSecurityAuditService auditService;
 
     private BookslotAdminPortfolioService service;
 
@@ -37,7 +39,8 @@ class BookslotAdminPortfolioServiceTest {
         service = new BookslotAdminPortfolioService(
                 portfolioRepository,
                 workspaceRepository,
-                workspaceGuard);
+                workspaceGuard,
+                auditService);
     }
 
     @Test

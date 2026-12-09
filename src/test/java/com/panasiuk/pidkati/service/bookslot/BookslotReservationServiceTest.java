@@ -8,6 +8,7 @@ import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
@@ -61,6 +62,8 @@ class BookslotReservationServiceTest {
     private BookslotBillingService billingService;
     @Mock
     private BookslotNewBookingNotifier newBookingNotifier;
+    @Mock
+    private BookslotSecurityAuditService auditService;
 
     private BookslotReservationService service;
 
@@ -81,7 +84,8 @@ class BookslotReservationServiceTest {
                 phoneNumberNormalizer,
                 billingService,
                 newBookingNotifier,
-                notifyExecutor);
+                notifyExecutor,
+                auditService);
     }
 
     @Test
@@ -370,6 +374,7 @@ class BookslotReservationServiceTest {
                 .thenReturn(Optional.of(new BookslotReservation()
                         .setId("rsv_1")
                         .setWorkspaceId("ws_oksananails")));
+        when(workspaceGuard.requireCurrentUser()).thenReturn(new User().setLogin("maria"));
 
         service.delete("rsv_1");
 

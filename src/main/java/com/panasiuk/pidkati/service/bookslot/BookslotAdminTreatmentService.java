@@ -35,6 +35,7 @@ public class BookslotAdminTreatmentService {
     private final BookslotPortfolioUploadService uploadService;
     private final OwnerCopyTranslationService ownerCopyTranslationService;
     private final WorkspaceTranslateAllService workspaceTranslateAllService;
+    private final BookslotSecurityAuditService auditService;
 
     public List<TreatmentAdminDto> list(String workspaceId) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
@@ -130,6 +131,14 @@ public class BookslotAdminTreatmentService {
         BookslotTreatment existing = treatmentRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "treatment_not_found"));
         workspaceGuard.assertCanAccessWorkspace(existing.getWorkspaceId());
+        auditService.recordDelete(
+                workspaceGuard.requireCurrentUser().getLogin(),
+                "unknown",
+                "DELETE_TREATMENT",
+                "treatment",
+                id,
+                existing.getWorkspaceId(),
+                null);
         treatmentRepository.deleteById(id);
     }
 

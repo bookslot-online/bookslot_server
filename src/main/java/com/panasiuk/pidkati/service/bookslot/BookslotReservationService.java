@@ -46,6 +46,7 @@ public class BookslotReservationService {
     private final BookslotBillingService billingService;
     private final BookslotNewBookingNotifier newBookingNotifier;
     private final TaskExecutor bookingNotifyExecutor;
+    private final BookslotSecurityAuditService auditService;
 
     public BookslotReservationService(
             BookslotReservationRepository reservationRepository,
@@ -57,7 +58,8 @@ public class BookslotReservationService {
             PhoneNumberNormalizer phoneNumberNormalizer,
             BookslotBillingService billingService,
             BookslotNewBookingNotifier newBookingNotifier,
-            @Qualifier(BookslotNotifyExecutorConfig.EXECUTOR_NAME) TaskExecutor bookingNotifyExecutor) {
+            @Qualifier(BookslotNotifyExecutorConfig.EXECUTOR_NAME) TaskExecutor bookingNotifyExecutor,
+            BookslotSecurityAuditService auditService) {
         this.reservationRepository = reservationRepository;
         this.treatmentRepository = treatmentRepository;
         this.workspaceRepository = workspaceRepository;
@@ -68,6 +70,7 @@ public class BookslotReservationService {
         this.billingService = billingService;
         this.newBookingNotifier = newBookingNotifier;
         this.bookingNotifyExecutor = bookingNotifyExecutor;
+        this.auditService = auditService;
     }
 
     public ReservationPublicDto requestReservation(CreateReservationRequestDto request) {
@@ -294,6 +297,14 @@ public class BookslotReservationService {
         BookslotReservation reservation = reservationRepository.findById(reservationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "reservation_not_found"));
         workspaceGuard.assertCanAccessWorkspace(reservation.getWorkspaceId());
+        auditService.recordDelete(
+                workspaceGuard.requireCurrentUser().getLogin(),
+                "unknown",
+                "DELETE_RESERVATION",
+                "reservation",
+                reservationId,
+                reservation.getWorkspaceId(),
+                null);
         reservationRepository.deleteById(reservationId);
     }
 

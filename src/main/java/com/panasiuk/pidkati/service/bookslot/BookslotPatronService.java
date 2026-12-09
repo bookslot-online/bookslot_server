@@ -28,6 +28,7 @@ public class BookslotPatronService {
     private final BookslotReservationRepository reservationRepository;
     private final BookslotWorkspaceRepository workspaceRepository;
     private final BookslotWorkspaceGuard workspaceGuard;
+    private final BookslotSecurityAuditService auditService;
 
     public List<PatronAdminDto> list(String workspaceId) {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
@@ -124,6 +125,14 @@ public class BookslotPatronService {
         BookslotPatron patron = patronRepository.findById(patronId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "patron_not_found"));
         workspaceGuard.assertCanAccessWorkspace(patron.getWorkspaceId());
+        auditService.recordDelete(
+                workspaceGuard.requireCurrentUser().getLogin(),
+                "unknown",
+                "DELETE_PATRON",
+                "patron",
+                patronId,
+                patron.getWorkspaceId(),
+                null);
         patronRepository.deleteById(patronId);
     }
 
