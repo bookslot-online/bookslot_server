@@ -1,5 +1,6 @@
 package com.panasiuk.pidkati.service.users.impl;
 
+import com.panasiuk.pidkati.model.bookslot.BookslotClaimStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotPatronRepository;
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -104,7 +106,11 @@ public class AccountDeletionPurgeServiceImpl implements AccountDeletionPurgeServ
                 }
             }
         }
-        workspaceIds.addAll(workspaceIdsFromUserParameters(user));
+        for (String parameterWorkspaceId : workspaceIdsFromUserParameters(user)) {
+            if (mayPurgeParameterBoundWorkspace(parameterWorkspaceId, user.getLogin())) {
+                workspaceIds.add(parameterWorkspaceId);
+            }
+        }
         for (String workspaceId : workspaceIds) {
             treatmentRepository.deleteByWorkspaceId(workspaceId);
             reservationRepository.deleteByWorkspaceId(workspaceId);
@@ -117,6 +123,19 @@ public class AccountDeletionPurgeServiceImpl implements AccountDeletionPurgeServ
             translationJobRepository.deleteByWorkspaceId(workspaceId);
             workspaceRepository.deleteById(workspaceId);
         }
+    }
+
+    private boolean mayPurgeParameterBoundWorkspace(String workspaceId, String login) {
+        Optional<BookslotWorkspace> found = workspaceRepository.findById(workspaceId);
+        if (found.isEmpty()) {
+            return false;
+        }
+        BookslotWorkspace workspace = found.get();
+        if (BookslotClaimStatus.isUnclaimed(workspace.getClaimStatus())) {
+            return false;
+        }
+        String ownerUserId = workspace.getOwnerUserId();
+        return StringUtils.isBlank(ownerUserId) || login.equals(ownerUserId);
     }
 
     private static List<String> workspaceIdsFromUserParameters(User user) {

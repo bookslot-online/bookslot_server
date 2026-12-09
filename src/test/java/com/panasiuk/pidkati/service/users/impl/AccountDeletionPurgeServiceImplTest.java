@@ -26,6 +26,7 @@ import org.mockito.InOrder;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.mockito.Mockito.*;
 
@@ -165,11 +166,31 @@ class AccountDeletionPurgeServiceImplTest {
             .setRoles(List.of("USER"))
             .setParameters(Map.of("workspaceId", "ws_x"));
         when(workspaceRepository.findByOwnerUserId("owner1")).thenReturn(List.of());
+        BookslotWorkspace legacyUnowned = new BookslotWorkspace().setId("ws_x");
+        when(workspaceRepository.findById("ws_x")).thenReturn(Optional.of(legacyUnowned));
 
         service.purgePermanently(user);
 
         verify(reservationRepository).deleteByWorkspaceId("ws_x");
         verify(patronRepository).deleteByWorkspaceId("ws_x");
         verify(workspaceRepository).deleteById("ws_x");
+    }
+
+    @Test
+    void purgePermanently_skipsParameterWorkspaceOwnedBySomeoneElse() {
+        User user = new User()
+            .setLogin("owner1")
+            .setRoles(List.of("USER"))
+            .setParameters(Map.of("workspaceId", "ws_x"));
+        when(workspaceRepository.findByOwnerUserId("owner1")).thenReturn(List.of());
+        BookslotWorkspace otherOwners = new BookslotWorkspace()
+            .setId("ws_x")
+            .setOwnerUserId("other");
+        when(workspaceRepository.findById("ws_x")).thenReturn(Optional.of(otherOwners));
+
+        service.purgePermanently(user);
+
+        verify(reservationRepository, never()).deleteByWorkspaceId("ws_x");
+        verify(workspaceRepository, never()).deleteById("ws_x");
     }
 }
