@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.panasiuk.pidkati.model.bookslot.BookslotSecurityAuditEvent;
 import com.panasiuk.pidkati.repository.bookslot.BookslotSecurityAuditRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -24,6 +25,7 @@ public class BookslotSecurityAuditService {
     private final KeyedHourlyRateLimiter limiter;
     private final Clock clock;
 
+    @Autowired
     public BookslotSecurityAuditService(BookslotSecurityAuditRepository repo, Clock clock) {
         this(repo, new KeyedHourlyRateLimiter(clock, MAX_DELETES_PER_HOUR), clock);
     }
