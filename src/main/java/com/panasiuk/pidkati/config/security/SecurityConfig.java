@@ -1,6 +1,7 @@
 package com.panasiuk.pidkati.config.security;
 
 import com.panasiuk.pidkati.security.jwt.JwtAuthenticationFilter;
+import com.panasiuk.pidkati.security.ratelimit.AuthAbuseFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -24,10 +25,12 @@ import java.util.Arrays;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final AuthAbuseFilter authAbuseFilter;
 
     @Autowired
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, AuthAbuseFilter authAbuseFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.authAbuseFilter = authAbuseFilter;
     }
 
     @Bean
@@ -52,6 +55,7 @@ public class SecurityConfig {
                     res.getWriter().write("{\"error\":\"unauthorized\"}");
                 }));
 
+        http.addFilterBefore(authAbuseFilter, JwtAuthenticationFilter.class);
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
@@ -63,7 +67,7 @@ public class SecurityConfig {
         cfg.setAllowedOriginPatterns(BookslotCorsOrigins.patterns(allowDevTunnels));
         cfg.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With", "Idempotency-Key"));
-        cfg.setExposedHeaders(Arrays.asList("Authorization", "Content-Type"));
+        cfg.setExposedHeaders(Arrays.asList("Authorization", "Content-Type", "Retry-After"));
         cfg.setAllowCredentials(true);
         cfg.setMaxAge(3600L);
 

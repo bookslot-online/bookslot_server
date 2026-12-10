@@ -79,11 +79,6 @@ public class OAuthController {
         @RequestParam(value = "next", required = false) String next,
         HttpServletRequest request
     ) {
-        try {
-            loginAttemptThrottleService.assertAllowed(request);
-        } catch (AuthLoginLockedException e) {
-            return redirectToLoginWithError(request, "login_locked", e.getRetryAfterSeconds());
-        }
         OAuthProvider oauthProvider = OAuthProvider.fromId(provider);
         String sanitizedNext = sanitizeNext(next);
         String state = generateToken();
@@ -119,7 +114,6 @@ public class OAuthController {
 
         String error = params.get("error");
         if (error != null && !error.isBlank()) {
-            loginAttemptThrottleService.recordFailure(request);
             return redirectToLogin(request);
         }
 
@@ -131,12 +125,12 @@ public class OAuthController {
 
         if (expectedState == null || !expectedState.equals(state)) {
             log.warn("OAuth state mismatch for provider {}. Expected {}, got {}", oauthProvider.getId(), expectedState, state);
-            loginAttemptThrottleService.recordFailure(request);
             return redirectToLogin(request);
         }
 
+        OAuthUserInfo userInfo = null;
         try {
-            OAuthUserInfo userInfo = getProviderClient(oauthProvider)
+            userInfo = getProviderClient(oauthProvider)
                 .exchangeCodeForUserInfo(code, getRedirectUri(oauthProvider), nonce);
             Object result = oAuthLoginService.login(userInfo, request);
 
@@ -189,14 +183,14 @@ public class OAuthController {
                 return redirectToLoginWithError(request, "mfa_support_required", null);
             }
             log.error("OAuth MFA unexpected: {}", e.getReason(), e);
-            loginAttemptThrottleService.recordFailure(request);
+            recordOAuthLoginFailure(request, userInfo);
             return redirectToLogin(request);
         } catch (IllegalStateException e) {
-            loginAttemptThrottleService.recordFailure(request);
+            recordOAuthLoginFailure(request, userInfo);
             return redirectToLogin(request);
         } catch (Exception e) {
             log.error("OAuth callback failed for provider {}", oauthProvider, e);
-            loginAttemptThrottleService.recordFailure(request);
+            recordOAuthLoginFailure(request, userInfo);
             return redirectToLogin(request);
         }
     }
@@ -245,6 +239,13 @@ public class OAuthController {
         return provider == OAuthProvider.GOOGLE
             ? oauthProperties.getGoogle().getRedirectUri()
             : oauthProperties.getApple().getRedirectUri();
+    }
+
+    private void recordOAuthLoginFailure(HttpServletRequest request, OAuthUserInfo userInfo) {
+        if (userInfo == null || userInfo.getEmail() == null || userInfo.getEmail().isBlank()) {
+            return;
+        }
+        loginAttemptThrottleService.recordFailure(request, userInfo.getEmail());
     }
 
     private ResponseEntity<Void> redirectToLogin(HttpServletRequest request) {

@@ -84,6 +84,16 @@ class GlobalExceptionHandlerTest {
         public void throwTranslationFailed() {
             throw new TranslationFailedException("TRANSLATION_FAILED: HTTP 429");
         }
+
+        @org.springframework.web.bind.annotation.GetMapping("/test/auth-login-locked")
+        public void throwAuthLoginLocked() {
+            throw new AuthLoginLockedException(899);
+        }
+
+        @org.springframework.web.bind.annotation.GetMapping("/test/mfa-credential-locked")
+        public void throwMfaCredentialLocked() {
+            throw new MfaCredentialLockedException(12);
+        }
     }
 
     @TestFactory
@@ -159,6 +169,27 @@ class GlobalExceptionHandlerTest {
                 mockMvc.perform(get("/test/translation-failed"))
                     .andExpect(status().isBadGateway())
                     .andExpect(jsonPath("$.errorCode").value("TRANSLATION_FAILED"));
+            })
+        );
+    }
+
+    @TestFactory
+    Stream<DynamicTest> testHandleAuthLocks() {
+        return Stream.of(
+            dynamicTest("Login lock is 429 AUTH_LOGIN_LOCKED with Retry-After", () -> {
+                mockMvc.perform(get("/test/auth-login-locked"))
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(header().string("Retry-After", "899"))
+                    .andExpect(jsonPath("$.errorCode").value("AUTH_LOGIN_LOCKED"))
+                    .andExpect(jsonPath("$.retryAfterSeconds").value(899))
+                    .andExpect(jsonPath("$.message").value("Too many login attempts. Try again later."));
+            }),
+            dynamicTest("MFA lock is 429 MFA_CREDENTIAL_LOCKED with Retry-After", () -> {
+                mockMvc.perform(get("/test/mfa-credential-locked"))
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(header().string("Retry-After", "12"))
+                    .andExpect(jsonPath("$.errorCode").value("MFA_CREDENTIAL_LOCKED"))
+                    .andExpect(jsonPath("$.retryAfterSeconds").value(12));
             })
         );
     }

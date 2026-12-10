@@ -5,6 +5,7 @@ import com.panasiuk.pidkati.dto.users.AuthErrorResponseDTO;
 import com.stripe.exception.StripeException;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -32,24 +33,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MfaCredentialLockedException.class)
     public ResponseEntity<ErrorResponse> handleMfaCredentialLocked(MfaCredentialLockedException e) {
-        log.warn("MFA credential temporarily locked: retryAfterSeconds={}", e.getRetryAfterSeconds());
-        ErrorResponse body = new ErrorResponse(
-            e.getMessage(),
-            "MFA_CREDENTIAL_LOCKED",
-            e.getRetryAfterSeconds()
-        );
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(body);
+        log.debug("MFA credential temporarily locked: retryAfterSeconds={}", e.getRetryAfterSeconds());
+        return tooManyRequests("MFA_CREDENTIAL_LOCKED", e.getMessage(), e.getRetryAfterSeconds());
     }
 
     @ExceptionHandler(AuthLoginLockedException.class)
     public ResponseEntity<ErrorResponse> handleAuthLoginLocked(AuthLoginLockedException e) {
-        log.warn("Login temporarily locked: retryAfterSeconds={}", e.getRetryAfterSeconds());
-        ErrorResponse body = new ErrorResponse(
-            e.getMessage(),
-            "AUTH_LOGIN_LOCKED",
-            e.getRetryAfterSeconds()
-        );
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(body);
+        log.debug("Login temporarily locked: retryAfterSeconds={}", e.getRetryAfterSeconds());
+        return tooManyRequests("AUTH_LOGIN_LOCKED", e.getMessage(), e.getRetryAfterSeconds());
     }
 
     /**
@@ -57,24 +48,14 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(ResendCooldownException.class)
     public ResponseEntity<ErrorResponse> handleResendCooldown(ResendCooldownException e) {
-        log.warn("Verification resend cooldown: retryAfterSeconds={}", e.getRetryAfterSeconds());
-        ErrorResponse body = new ErrorResponse(
-            e.getMessage(),
-            "RESEND_COOLDOWN",
-            e.getRetryAfterSeconds()
-        );
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(body);
+        log.debug("Verification resend cooldown: retryAfterSeconds={}", e.getRetryAfterSeconds());
+        return tooManyRequests("RESEND_COOLDOWN", e.getMessage(), e.getRetryAfterSeconds());
     }
 
     @ExceptionHandler(EmailSendRateLimitException.class)
     public ResponseEntity<ErrorResponse> handleEmailSendRateLimit(EmailSendRateLimitException e) {
-        log.warn("Email send rate limit: retryAfterSeconds={}", e.getRetryAfterSeconds());
-        ErrorResponse body = new ErrorResponse(
-            e.getMessage(),
-            "EMAIL_SEND_RATE_LIMIT",
-            e.getRetryAfterSeconds()
-        );
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(body);
+        log.debug("Email send rate limit: retryAfterSeconds={}", e.getRetryAfterSeconds());
+        return tooManyRequests("EMAIL_SEND_RATE_LIMIT", e.getMessage(), e.getRetryAfterSeconds());
     }
 
     @ExceptionHandler(IllegalStateException.class)
@@ -200,6 +181,13 @@ public class GlobalExceptionHandler {
             "INVALID_REQUEST"
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
+    private static ResponseEntity<ErrorResponse> tooManyRequests(String errorCode, String message, long retryAfterSeconds) {
+        ErrorResponse body = new ErrorResponse(message, errorCode, retryAfterSeconds);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+            .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds))
+            .body(body);
     }
 
     @Data

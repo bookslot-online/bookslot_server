@@ -14,9 +14,19 @@ public class LoginSecurityProperties {
     private boolean enabled = true;
 
     /**
-     * Failed password or OAuth callback failures from the same client IP before lockout.
+     * Failed password or OAuth logins for the same identifier (email/phone/login) from the same client IP before lockout.
      */
     private int maxFailedAttempts = 8;
 
     private int lockoutSeconds = 900;
+
+    /**
+     * Hard cap on POST /api/auth/login and MFA verify from one IP, including already-locked clients.
+     */
+    private int maxLoginPostsPerMinute = 12;
+
+    /**
+     * Cap on other POST /api/auth/** (register, password reset, verification send).
+     */
+    private int maxAuthPostsPerMinute = 40;
 }

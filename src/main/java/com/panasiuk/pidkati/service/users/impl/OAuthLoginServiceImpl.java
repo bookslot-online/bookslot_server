@@ -54,11 +54,12 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
     
     @Override
     public Object login(OAuthUserInfo userInfo, HttpServletRequest request) {
-        loginAttemptThrottleService.assertAllowed(request);
+        String identifier = userInfo != null && userInfo.getEmail() != null ? userInfo.getEmail() : "";
+        loginAttemptThrottleService.assertAllowed(request, identifier);
         try {
             validateUserInfo(userInfo);
         } catch (IllegalArgumentException e) {
-            loginAttemptThrottleService.recordFailure(request);
+            loginAttemptThrottleService.recordFailure(request, identifier);
             throw e;
         }
         String email = userInfo.getEmail().trim().toLowerCase(Locale.ROOT);
@@ -85,13 +86,13 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         boolean isNewUser = existing.isEmpty();
         if (isMfaRequired(user)) {
             Object challenge = mfaChallengeService.createChallenge(user, isNewUser);
-            loginAttemptThrottleService.clearOnSuccess(request);
+            loginAttemptThrottleService.clearOnSuccess(request, email);
             return challenge;
         }
 
         AuthSessionContext context = authSessionService.resolveContext(request);
         AuthResponseDTO session = authSessionService.createSession(user, context).setNewUser(isNewUser);
-        loginAttemptThrottleService.clearOnSuccess(request);
+        loginAttemptThrottleService.clearOnSuccess(request, email);
         return session;
     }
 

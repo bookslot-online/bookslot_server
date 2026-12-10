@@ -311,7 +311,8 @@ public class AuthServiceImpl implements AuthService {
             throw new IllegalArgumentException("HTTP request cannot be null");
         }
 
-        loginAttemptThrottleService.assertAllowed(request);
+        String identifier = loginThrottleIdentifier(req);
+        loginAttemptThrottleService.assertAllowed(request, identifier);
 
         Optional<User> userOpt;
         if (req.getEmail() != null && !req.getEmail().isBlank()) {
@@ -326,22 +327,22 @@ public class AuthServiceImpl implements AuthService {
         }
 
         if (userOpt.isEmpty()) {
-            loginAttemptThrottleService.recordFailure(request);
+            loginAttemptThrottleService.recordFailure(request, identifier);
             return null; // Will be handled as 401
         }
 
         User user = userOpt.get();
         if (!user.isActive() && !accountDeletionService.isPendingDeletion(user)) {
-            loginAttemptThrottleService.recordFailure(request);
+            loginAttemptThrottleService.recordFailure(request, identifier);
             return null; // Will be handled as 403
         }
 
         if (!passwordEncoder.matches(req.getPassword(), user.getPassword())) {
-            loginAttemptThrottleService.recordFailure(request);
+            loginAttemptThrottleService.recordFailure(request, identifier);
             return null; // Will be handled as 401
         }
 
-        loginAttemptThrottleService.clearOnSuccess(request);
+        loginAttemptThrottleService.clearOnSuccess(request, identifier);
         accountDeletionService.restoreIfPendingDeletion(user);
 
         // Generate device ID and check session limit
@@ -375,6 +376,19 @@ public class AuthServiceImpl implements AuthService {
         }
 
         return authSessionService.createSession(user, context);
+    }
+
+    private String loginThrottleIdentifier(LoginRequestDTO req) {
+        if (req.getEmail() != null && !req.getEmail().isBlank()) {
+            return req.getEmail().trim().toLowerCase(Locale.ROOT);
+        }
+        if (req.getPhone() != null && !req.getPhone().isBlank()) {
+            return phoneNumberNormalizer.normalize(req.getPhone().trim());
+        }
+        if (req.getLogin() != null && !req.getLogin().isBlank()) {
+            return req.getLogin().trim();
+        }
+        return "";
     }
 
     private boolean isMfaRequired(User user) {

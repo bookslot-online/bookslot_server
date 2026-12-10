@@ -8,7 +8,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.Instant;
 
 /**
- * Tracks failed password / OAuth login attempts per client IP for temporary lockout.
+ * Tracks failed password / OAuth login attempts per identifier (email/phone/login) AND client IP.
  */
 @Data
 @Accessors(chain = true)
