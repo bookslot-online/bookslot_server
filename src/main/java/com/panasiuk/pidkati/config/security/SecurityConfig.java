@@ -55,8 +55,9 @@ public class SecurityConfig {
                     res.getWriter().write("{\"error\":\"unauthorized\"}");
                 }));
 
-        http.addFilterBefore(authAbuseFilter, JwtAuthenticationFilter.class);
+        // Register JWT first so it gets a Spring Security order; AuthAbuse can then run before it.
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(authAbuseFilter, JwtAuthenticationFilter.class);
         return http.build();
     }
 
