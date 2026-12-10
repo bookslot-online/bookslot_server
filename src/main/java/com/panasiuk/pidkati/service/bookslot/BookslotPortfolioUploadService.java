@@ -12,16 +12,11 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class BookslotPortfolioUploadService {
-
-    private static final Set<String> ALLOWED = Set.of(
-            "image/jpeg", "image/png", "image/webp", "image/gif",
-            "video/mp4", "video/webm", "video/quicktime");
 
     private final BookslotAdminPortfolioService portfolioService;
     private final BookslotWorkspaceGuard workspaceGuard;
@@ -32,10 +27,7 @@ public class BookslotPortfolioUploadService {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "file_required");
         }
-        String contentType = file.getContentType() == null ? "" : file.getContentType();
-        if (!ALLOWED.contains(contentType)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unsupported_media");
-        }
+        String contentType = BookslotPortfolioMediaTypes.resolve(file.getContentType(), file.getOriginalFilename());
         BookslotPortfolioMediaLimits.assertWithinLimit(file, contentType);
         if (workspaceId == null || !workspaceId.matches("[A-Za-z0-9_-]{1,80}")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "workspace_required");
