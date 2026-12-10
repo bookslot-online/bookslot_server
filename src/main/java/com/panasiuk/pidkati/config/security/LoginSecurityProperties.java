@@ -19,14 +19,5 @@ public class LoginSecurityProperties {
     private int maxFailedAttempts = 8;
 
     private int lockoutSeconds = 900;
-
-    /**
-     * Hard cap on POST /api/auth/login and MFA verify from one IP, including already-locked clients.
-     */
-    private int maxLoginPostsPerMinute = 12;
-
-    /**
-     * Cap on other POST /api/auth/** (register, password reset, verification send).
-     */
-    private int maxAuthPostsPerMinute = 40;
 }
+

@@ -2,6 +2,8 @@ package com.panasiuk.pidkati.service.phone.impl;
 
 import com.panasiuk.pidkati.config.phone.PhoneVerificationProperties;
 import com.panasiuk.pidkati.dto.phone.PhoneVerificationSendResponseDTO;
+import com.panasiuk.pidkati.exception.PhoneSendRateLimitException;
+import com.panasiuk.pidkati.exception.ResendCooldownException;
 import com.panasiuk.pidkati.dto.phone.PhoneVerificationVerifyResponseDTO;
 import com.panasiuk.pidkati.model.phone.PhoneVerificationChallenge;
 import com.panasiuk.pidkati.model.phone.PhoneVerificationPurpose;
@@ -174,14 +176,14 @@ public class PhoneVerificationServiceImpl implements PhoneVerificationService {
                 }
                 long secondsSince = ChronoUnit.SECONDS.between(latest.getCodeSentAt(), now);
                 if (secondsSince < properties.getResendCooldownSeconds()) {
-                    throw new IllegalStateException("Resend cooldown active");
+                    throw new ResendCooldownException(properties.getResendCooldownSeconds() - secondsSince);
                 }
             });
 
         Instant hourAgo = now.minus(1, ChronoUnit.HOURS);
         long recentSends = challengeRepository.countByPhoneAndCodeSentAtAfter(phone, hourAgo);
         if (recentSends >= properties.getMaxSendPerHour()) {
-            throw new IllegalStateException("Too many send requests");
+            throw new PhoneSendRateLimitException(3600);
         }
     }
 

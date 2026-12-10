@@ -58,6 +58,18 @@ public class GlobalExceptionHandler {
         return tooManyRequests("EMAIL_SEND_RATE_LIMIT", e.getMessage(), e.getRetryAfterSeconds());
     }
 
+    @ExceptionHandler(PhoneSendRateLimitException.class)
+    public ResponseEntity<ErrorResponse> handlePhoneSendRateLimit(PhoneSendRateLimitException e) {
+        log.debug("Phone send rate limit: retryAfterSeconds={}", e.getRetryAfterSeconds());
+        return tooManyRequests("PHONE_SEND_RATE_LIMIT", e.getMessage(), e.getRetryAfterSeconds());
+    }
+
+    @ExceptionHandler(RateLimitedException.class)
+    public ResponseEntity<ErrorResponse> handleRateLimited(RateLimitedException e) {
+        log.debug("Keyed hourly rate limit: retryAfterSeconds={}", e.getRetryAfterSeconds());
+        return tooManyRequests("RATE_LIMITED", e.getMessage(), e.getRetryAfterSeconds());
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ErrorResponse> handleIllegalStateException(IllegalStateException e) {
         if (e.getCause() != null) {

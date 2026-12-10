@@ -94,6 +94,16 @@ class GlobalExceptionHandlerTest {
         public void throwMfaCredentialLocked() {
             throw new MfaCredentialLockedException(12);
         }
+
+        @org.springframework.web.bind.annotation.GetMapping("/test/phone-send-rate-limit")
+        public void throwPhoneSendRateLimit() {
+            throw new PhoneSendRateLimitException(3600);
+        }
+
+        @org.springframework.web.bind.annotation.GetMapping("/test/rate-limited")
+        public void throwRateLimited() {
+            throw new RateLimitedException(1800);
+        }
     }
 
     @TestFactory
@@ -190,6 +200,20 @@ class GlobalExceptionHandlerTest {
                     .andExpect(header().string("Retry-After", "12"))
                     .andExpect(jsonPath("$.errorCode").value("MFA_CREDENTIAL_LOCKED"))
                     .andExpect(jsonPath("$.retryAfterSeconds").value(12));
+            }),
+            dynamicTest("Phone send rate limit is 429 PHONE_SEND_RATE_LIMIT with Retry-After", () -> {
+                mockMvc.perform(get("/test/phone-send-rate-limit"))
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(header().string("Retry-After", "3600"))
+                    .andExpect(jsonPath("$.errorCode").value("PHONE_SEND_RATE_LIMIT"))
+                    .andExpect(jsonPath("$.retryAfterSeconds").value(3600));
+            }),
+            dynamicTest("Hourly limiter is 429 RATE_LIMITED with Retry-After", () -> {
+                mockMvc.perform(get("/test/rate-limited"))
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(header().string("Retry-After", "1800"))
+                    .andExpect(jsonPath("$.errorCode").value("RATE_LIMITED"))
+                    .andExpect(jsonPath("$.retryAfterSeconds").value(1800));
             })
         );
     }

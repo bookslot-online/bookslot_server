@@ -1,11 +1,11 @@
 package com.panasiuk.pidkati.service.bookslot;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import com.panasiuk.pidkati.exception.RateLimitedException;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,7 +28,9 @@ class KeyedHourlyRateLimiter {
         synchronized (hits) {
             hits.removeIf(at -> at.isBefore(cutoff));
             if (hits.size() >= maxPerHour) {
-                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "rate_limited");
+                Instant oldest = hits.get(0);
+                long retryAfterSeconds = ChronoUnit.SECONDS.between(now, oldest.plus(1, ChronoUnit.HOURS));
+                throw new RateLimitedException(retryAfterSeconds);
             }
             hits.add(now);
         }

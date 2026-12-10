@@ -43,6 +43,7 @@ import static org.mockito.Mockito.when;
 class BookslotClaimServiceTest {
 
     private static final Instant T0 = Instant.parse("2026-11-28T10:00:00Z");
+    private static final Instant ACCEPTED_AT = Instant.parse("2026-11-28T10:00:01Z");
     private static final String RAW = "aa".repeat(32);
 
     @Mock
@@ -126,11 +127,12 @@ class BookslotClaimServiceTest {
         session.setAccessToken("jwt-new");
         when(authSessionService.createSession(prospect, ctx)).thenReturn(session);
 
-        OnboardingWorkspaceResponse response = service.claim(RAW, httpRequest);
+        OnboardingWorkspaceResponse response = service.claim(RAW, ACCEPTED_AT, httpRequest);
 
         assertEquals("jwt-new", response.getAccessToken());
         assertEquals(BookslotClaimStatus.CLAIMED, workspace.getClaimStatus());
         assertEquals("maria", workspace.getOwnerUserId());
+        assertEquals(ACCEPTED_AT, workspace.getContentResponsibilityAcceptedAt());
         assertEquals("ws_marianails", prospect.getParameters().get("workspaceId"));
         assertTrue(prospect.getRoles().contains("SALON_OWNER"));
         assertNull(claim.getIssuedToken());
@@ -162,7 +164,7 @@ class BookslotClaimServiceTest {
         when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(workspace));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                service.claim(RAW, httpRequest));
+                service.claim(RAW, ACCEPTED_AT, httpRequest));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         assertEquals("token_invalid", ex.getReason());
         verify(workspaceRepository, never()).save(any());
@@ -194,7 +196,7 @@ class BookslotClaimServiceTest {
         when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(workspace));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                service.claim(RAW, httpRequest));
+                service.claim(RAW, ACCEPTED_AT, httpRequest));
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
         assertEquals("already_claimed", ex.getReason());
         assertEquals("first-winner", workspace.getOwnerUserId());
@@ -218,7 +220,7 @@ class BookslotClaimServiceTest {
         session.setAccessToken("jwt-again");
         when(authSessionService.createSession(prospect, ctx)).thenReturn(session);
 
-        OnboardingWorkspaceResponse response = service.claim(RAW, httpRequest);
+        OnboardingWorkspaceResponse response = service.claim(RAW, ACCEPTED_AT, httpRequest);
 
         assertEquals("jwt-again", response.getAccessToken());
         assertEquals("maria", workspace.getOwnerUserId());
@@ -244,7 +246,7 @@ class BookslotClaimServiceTest {
         when(claimRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                service.claim(RAW, httpRequest));
+                service.claim(RAW, ACCEPTED_AT, httpRequest));
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
         assertEquals("already_claimed", ex.getReason());
         assertEquals("first-winner", claimedByOther.getOwnerUserId());
@@ -262,9 +264,26 @@ class BookslotClaimServiceTest {
         when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(workspace));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                service.claim(RAW, httpRequest));
+                service.claim(RAW, ACCEPTED_AT, httpRequest));
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
         assertEquals("workspace_already_exists", ex.getReason());
+        verify(billingService, never()).startTrialIfAbsent(any());
+    }
+
+    @Test
+    void claim_withoutResponsibility_returns400() {
+        when(workspaceGuard.requireCurrentUser()).thenReturn(prospect);
+        when(workspaceGuard.isPlatformAdmin(prospect)).thenReturn(false);
+        when(workspaceGuard.workspaceIdFromUser(prospect)).thenReturn(null);
+        when(claimRepository.findByTokenHash(BookslotClaimTokens.sha256Hex(RAW))).thenReturn(Optional.of(claim));
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(workspace));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.claim(RAW, null, httpRequest));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("content_responsibility_required", ex.getReason());
+        assertNull(claim.getConsumedAt());
+        verify(workspaceRepository, never()).save(any());
         verify(billingService, never()).startTrialIfAbsent(any());
     }
 
@@ -273,7 +292,7 @@ class BookslotClaimServiceTest {
         when(workspaceGuard.requireCurrentUser()).thenReturn(prospect);
         when(workspaceGuard.isPlatformAdmin(prospect)).thenReturn(true);
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                service.claim(RAW, httpRequest));
+                service.claim(RAW, ACCEPTED_AT, httpRequest));
         assertEquals("claim_forbidden_for_admin", ex.getReason());
     }
 

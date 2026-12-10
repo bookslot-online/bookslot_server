@@ -1,7 +1,7 @@
 package com.panasiuk.pidkati.security.ratelimit;
 
 import com.panasiuk.pidkati.common.utils.DeviceUtils;
-import com.panasiuk.pidkati.config.security.LoginSecurityProperties;
+import com.panasiuk.pidkati.config.security.AppRateLimitProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,25 +15,56 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Drops auth POST floods in-memory before controllers, Mongo, or password hashing.
+ * Drops API floods in-memory before controllers, Mongo, or password hashing.
  */
 @Component
 @Profile("!test")
 @Slf4j
 public class AuthAbuseFilter extends OncePerRequestFilter {
 
+    enum Bucket {
+        SKIP,
+        LOGIN,
+        AUTH_POST,
+        AUTH_GET,
+        PUBLIC_POST,
+        PUBLIC_AVAILABILITY,
+        PUBLIC_GET,
+        AUTH_GET_API,
+        AUTH_WRITE
+    }
+
+    private static final String AUTH_ERROR = "AUTH_RATE_LIMITED";
+    private static final String GENERIC_ERROR = "RATE_LIMITED";
+
     private final DeviceUtils deviceUtils;
-    private final LoginSecurityProperties properties;
+    private final AppRateLimitProperties properties;
     private final KeyedMinuteRateLimiter loginLimiter;
     private final KeyedMinuteRateLimiter authPostLimiter;
+    private final KeyedMinuteRateLimiter authGetLimiter;
+    private final KeyedMinuteRateLimiter publicAvailabilityLimiter;
+    private final KeyedMinuteRateLimiter publicGetLimiter;
+    private final KeyedMinuteRateLimiter publicPostLimiter;
+    private final KeyedMinuteRateLimiter authenticatedGetLimiter;
+    private final KeyedMinuteRateLimiter authenticatedWriteLimiter;
+    private final KeyedMinuteRateLimiter uploadLimiter;
+    private final AtomicLong shedCount = new AtomicLong();
 
-    public AuthAbuseFilter(DeviceUtils deviceUtils, LoginSecurityProperties properties, Clock clock) {
+    public AuthAbuseFilter(DeviceUtils deviceUtils, AppRateLimitProperties properties, Clock clock) {
         this.deviceUtils = deviceUtils;
         this.properties = properties;
         this.loginLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxLoginPostsPerMinute());
         this.authPostLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxAuthPostsPerMinute());
+        this.authGetLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxAuthGetsPerMinute());
+        this.publicAvailabilityLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxPublicAvailabilityGetsPerMinute());
+        this.publicGetLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxPublicGetsPerMinute());
+        this.publicPostLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxPublicPostsPerMinute());
+        this.authenticatedGetLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxAuthenticatedGetsPerMinute());
+        this.authenticatedWriteLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxAuthenticatedWritesPerMinute());
+        this.uploadLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxUploadsPerMinute());
     }
 
     @Override
@@ -42,38 +73,132 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
         HttpServletResponse response,
         FilterChain filterChain
     ) throws ServletException, IOException {
-        if (!properties.isEnabled() || !"POST".equalsIgnoreCase(request.getMethod())) {
+        if (!properties.isEnabled()) {
             filterChain.doFilter(request, response);
             return;
         }
-        String path = request.getRequestURI();
-        if (path == null || !path.contains("/api/auth")) {
+        Bucket bucket = classify(request);
+        if (bucket == Bucket.SKIP) {
             filterChain.doFilter(request, response);
             return;
         }
         String ip = deviceUtils.getClientIpAddress(request);
         String key = ip != null && !ip.isBlank() ? ip : "unknown";
-        KeyedMinuteRateLimiter limiter = isLoginLike(path) ? loginLimiter : authPostLimiter;
-        KeyedMinuteRateLimiter.Decision decision = limiter.tryAcquire(key);
+
+        KeyedMinuteRateLimiter.Decision decision = limiterFor(bucket).tryAcquire(key);
         if (!decision.allowed()) {
-            log.debug("Auth POST rate limited: path={} retryAfterSeconds={}", path, decision.retryAfterSeconds());
-            writeTooManyRequests(response, decision.retryAfterSeconds());
+            shed(request, response, errorCodeFor(bucket), decision.retryAfterSeconds());
             return;
+        }
+        if (bucket != Bucket.LOGIN && isMultipart(request)) {
+            KeyedMinuteRateLimiter.Decision upload = uploadLimiter.tryAcquire(key);
+            if (!upload.allowed()) {
+                shed(request, response, GENERIC_ERROR, upload.retryAfterSeconds());
+                return;
+            }
         }
         filterChain.doFilter(request, response);
     }
 
-    private static boolean isLoginLike(String path) {
-        return path.endsWith("/api/auth/login") || path.contains("/api/auth/mfa/");
+    Bucket classify(HttpServletRequest req) {
+        String path = requestPath(req);
+        if (path.isEmpty() || !path.contains("/api/")) {
+            return Bucket.SKIP;
+        }
+        if (path.equals("/api/v1/stripe/webhook")) {
+            return Bucket.SKIP;
+        }
+        String method = req.getMethod() == null ? "" : req.getMethod();
+        boolean post = "POST".equalsIgnoreCase(method);
+        boolean get = "GET".equalsIgnoreCase(method);
+        boolean write = post
+            || "PUT".equalsIgnoreCase(method)
+            || "PATCH".equalsIgnoreCase(method)
+            || "DELETE".equalsIgnoreCase(method);
+
+        if (post && (path.equals("/api/auth/login") || path.startsWith("/api/auth/mfa/"))) {
+            return Bucket.LOGIN;
+        }
+        if (post && path.startsWith("/api/auth")) {
+            return Bucket.AUTH_POST;
+        }
+        if (get && (path.startsWith("/api/auth/check-availability") || path.startsWith("/api/auth/oauth/"))) {
+            return Bucket.AUTH_GET;
+        }
+        if (get && path.startsWith("/api/v1/bookslot/public/availability")) {
+            return Bucket.PUBLIC_AVAILABILITY;
+        }
+        if (get && path.startsWith("/api/v1/bookslot/public/")) {
+            return Bucket.PUBLIC_GET;
+        }
+        if (post && path.startsWith("/api/v1/bookslot/public/")) {
+            return Bucket.PUBLIC_POST;
+        }
+        if (get && path.startsWith("/api/v1/")) {
+            return Bucket.AUTH_GET_API;
+        }
+        if (write && path.startsWith("/api/v1/")) {
+            return Bucket.AUTH_WRITE;
+        }
+        return Bucket.SKIP;
     }
 
-    private static void writeTooManyRequests(HttpServletResponse response, long retryAfterSeconds) throws IOException {
+    private static String requestPath(HttpServletRequest req) {
+        String path = req.getRequestURI();
+        if (path == null) {
+            return "";
+        }
+        int query = path.indexOf('?');
+        return query >= 0 ? path.substring(0, query) : path;
+    }
+
+    private KeyedMinuteRateLimiter limiterFor(Bucket bucket) {
+        return switch (bucket) {
+            case LOGIN -> loginLimiter;
+            case AUTH_POST -> authPostLimiter;
+            case AUTH_GET -> authGetLimiter;
+            case PUBLIC_POST -> publicPostLimiter;
+            case PUBLIC_AVAILABILITY -> publicAvailabilityLimiter;
+            case PUBLIC_GET -> publicGetLimiter;
+            case AUTH_GET_API -> authenticatedGetLimiter;
+            case AUTH_WRITE -> authenticatedWriteLimiter;
+            case SKIP -> throw new IllegalStateException("SKIP has no limiter");
+        };
+    }
+
+    private static String errorCodeFor(Bucket bucket) {
+        return switch (bucket) {
+            case LOGIN, AUTH_POST, AUTH_GET -> AUTH_ERROR;
+            default -> GENERIC_ERROR;
+        };
+    }
+
+    private static boolean isMultipart(HttpServletRequest request) {
+        String contentType = request.getContentType();
+        return contentType != null && contentType.regionMatches(true, 0, "multipart/", 0, "multipart/".length());
+    }
+
+    private void shed(HttpServletRequest request, HttpServletResponse response, String errorCode, long retryAfterSeconds)
+        throws IOException {
+        log.debug("API rate limited: path={} errorCode={} retryAfterSeconds={}",
+            request.getRequestURI(), errorCode, retryAfterSeconds);
+        long count = shedCount.incrementAndGet();
+        if (count % 100 == 0) {
+            log.warn("API rate-limit shed count={}", count);
+        }
+        writeTooManyRequests(response, errorCode, retryAfterSeconds);
+    }
+
+    private static void writeTooManyRequests(HttpServletResponse response, String errorCode, long retryAfterSeconds)
+        throws IOException {
         response.setStatus(429);
         response.setCharacterEncoding("UTF-8");
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
         response.getWriter().write(
-            "{\"message\":\"Too many requests. Try again later.\",\"errorCode\":\"AUTH_RATE_LIMITED\",\"retryAfterSeconds\":"
+            "{\"message\":\"Too many requests. Try again later.\",\"errorCode\":\""
+                + errorCode
+                + "\",\"retryAfterSeconds\":"
                 + retryAfterSeconds
                 + "}"
         );

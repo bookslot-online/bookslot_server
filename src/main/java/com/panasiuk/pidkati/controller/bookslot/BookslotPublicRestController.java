@@ -113,7 +113,10 @@ public class BookslotPublicRestController {
     public OnboardingWorkspaceResponse claimWorkspace(
             @RequestBody ClaimWorkspaceRequest body,
             HttpServletRequest request) {
-        return claimService.claim(body == null ? null : body.getToken(), request);
+        return claimService.claim(
+                body == null ? null : body.getToken(),
+                body == null ? null : body.getContentResponsibilityAcceptedAt(),
+                request);
     }
 
     @PostMapping("/privacy-deletion-requests")

@@ -87,7 +87,7 @@ public class BookslotWorkspace {
     private List<WeeklyHourBlock> weeklyHours = new ArrayList<>();
     /** Unpublished until onboarding :publish (or seed) sets this true. */
     private boolean published = false;
-    /** Instant the owner accepted they are the publisher of this site. Required to publish. */
+    /** Instant the owner accepted they are the publisher of this site (self-serve publish or claim). */
     private Instant contentResponsibilityAcceptedAt;
     /** Null = self-serve / legacy. UNCLAIMED = sales-provisioned, CLAIMED = bound to owner. */
     private String claimStatus;

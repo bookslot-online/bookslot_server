@@ -4,6 +4,7 @@ import com.panasiuk.pidkati.dto.bookslot.CreatePlatformWorkspaceRequest;
 import com.panasiuk.pidkati.dto.bookslot.IssueClaimTokenResponse;
 import com.panasiuk.pidkati.dto.bookslot.PlatformWorkspaceDto;
 import com.panasiuk.pidkati.model.bookslot.BookslotClaimStatus;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspaceClaim;
 import com.panasiuk.pidkati.model.users.User;
@@ -23,6 +24,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -143,21 +145,29 @@ class BookslotPlatformWorkspaceServiceTest {
     }
 
     @Test
-    void publish_withoutResponsibility_returns400() {
+    void publish_doesNotRequireOwnerResponsibility() {
         BookslotWorkspace workspace = new BookslotWorkspace()
                 .setId("ws_marianails")
                 .setHostLabel("marianails")
                 .setPublished(false)
                 .setClaimStatus(BookslotClaimStatus.UNCLAIMED);
         when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(workspace));
+        BookslotTreatment treatment = new BookslotTreatment()
+                .setId("trt_1")
+                .setWorkspaceId("ws_marianails")
+                .setTitlesByLocale(Map.of("en", "Gel"))
+                .setPriceMinorUnits(65000)
+                .setPublished(false);
+        when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws_marianails")).thenReturn(List.of(treatment));
+        when(workspaceRepository.save(any(BookslotWorkspace.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(treatmentRepository.save(any(BookslotTreatment.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
-                service.publish("ws_marianails", null));
+        var response = service.publish("ws_marianails");
 
-        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
-        assertEquals("content_responsibility_required", ex.getReason());
-        assertFalse(workspace.isPublished());
-        verify(workspaceRepository, never()).save(any(BookslotWorkspace.class));
-        verify(treatmentRepository, never()).save(any());
+        assertTrue(response.isPublished());
+        assertTrue(workspace.isPublished());
+        assertNull(workspace.getContentResponsibilityAcceptedAt());
+        verify(treatmentRepository).save(treatment);
+        assertTrue(treatment.isPublished());
     }
 }

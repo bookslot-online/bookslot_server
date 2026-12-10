@@ -1,7 +1,9 @@
 package com.panasiuk.pidkati.common.utils.impl;
 
 import com.panasiuk.pidkati.common.utils.DeviceUtils;
+import com.panasiuk.pidkati.config.security.ClientIpProperties;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -19,6 +21,20 @@ public class DeviceUtilsImpl implements DeviceUtils {
 
     private static final String UNKNOWN_DEVICE = "Unknown Device";
     private static final String UNKNOWN_BROWSER = "Unknown Browser";
+
+    private ClientIpProperties clientIpProperties;
+
+    public DeviceUtilsImpl() {
+    }
+
+    public DeviceUtilsImpl(ClientIpProperties clientIpProperties) {
+        this.clientIpProperties = clientIpProperties;
+    }
+
+    @Autowired(required = false)
+    void setClientIpProperties(ClientIpProperties clientIpProperties) {
+        this.clientIpProperties = clientIpProperties;
+    }
 
     @Override
     public String generateDeviceId(HttpServletRequest request) {
@@ -55,17 +71,38 @@ public class DeviceUtilsImpl implements DeviceUtils {
 
     @Override
     public String getClientIpAddress(HttpServletRequest request) {
+        if (trustCloudflareHeaders()) {
+            String cf = firstHeader(request, "CF-Connecting-IP");
+            if (cf != null) {
+                return cf;
+            }
+            String trueClient = firstHeader(request, "True-Client-IP");
+            if (trueClient != null) {
+                return trueClient;
+            }
+            String realIp = firstHeader(request, "X-Real-IP");
+            if (realIp != null) {
+                return realIp;
+            }
+        }
         String xForwardedFor = request.getHeader("X-Forwarded-For");
         if (StringUtils.hasText(xForwardedFor)) {
-            return xForwardedFor.split(",")[0].trim();
+            String[] hops = xForwardedFor.split(",");
+            return hops[hops.length - 1].trim();
         }
-        
-        String xRealIp = request.getHeader("X-Real-IP");
-        if (StringUtils.hasText(xRealIp)) {
-            return xRealIp;
-        }
-        
         return request.getRemoteAddr();
+    }
+
+    private boolean trustCloudflareHeaders() {
+        return clientIpProperties != null && clientIpProperties.isTrustCloudflareHeaders();
+    }
+
+    private static String firstHeader(HttpServletRequest request, String name) {
+        String value = request.getHeader(name);
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        return value.split(",")[0].trim();
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.panasiuk.pidkati.common.utils;
 
 import com.panasiuk.pidkati.common.utils.impl.DeviceUtilsImpl;
+import com.panasiuk.pidkati.config.security.ClientIpProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -178,27 +179,48 @@ class DeviceUtilsImplTest {
 
     @TestFactory
     Stream<DynamicTest> testGetClientIpAddress() {
+        DeviceUtilsImpl untrusted = ipUtils(false);
+        DeviceUtilsImpl trusted = ipUtils(true);
         return Stream.of(
             dynamicTest("return X-Forwarded-For header value", () -> {
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(request.getHeader("X-Forwarded-For")).thenReturn("192.168.1.1");
                 
-                String ip = deviceUtils.getClientIpAddress(request);
+                String ip = untrusted.getClientIpAddress(request);
                 assertEquals("192.168.1.1", ip);
             }),
-            dynamicTest("return first IP from X-Forwarded-For when multiple", () -> {
+            dynamicTest("prefer CF-Connecting-IP over spoofed X-Forwarded-For when trusted", () -> {
                 HttpServletRequest request = mock(HttpServletRequest.class);
-                when(request.getHeader("X-Forwarded-For")).thenReturn("192.168.1.1, 10.0.0.1");
-                
-                String ip = deviceUtils.getClientIpAddress(request);
-                assertEquals("192.168.1.1", ip);
+                when(request.getHeader("CF-Connecting-IP")).thenReturn("203.0.113.9");
+                when(request.getHeader("X-Forwarded-For")).thenReturn("1.1.1.1, 203.0.113.9");
+                assertEquals("203.0.113.9", trusted.getClientIpAddress(request));
             }),
-            dynamicTest("return X-Real-IP when X-Forwarded-For is not present", () -> {
+            dynamicTest("prefer X-Real-IP over spoofed first X-Forwarded-For hop when trusted", () -> {
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                when(request.getHeader("CF-Connecting-IP")).thenReturn(null);
+                when(request.getHeader("X-Real-IP")).thenReturn("198.51.100.20");
+                when(request.getHeader("X-Forwarded-For")).thenReturn("1.1.1.1, 198.51.100.20");
+                assertEquals("198.51.100.20", trusted.getClientIpAddress(request));
+            }),
+            dynamicTest("use rightmost X-Forwarded-For hop when no CF or X-Real-IP", () -> {
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                when(request.getHeader("CF-Connecting-IP")).thenReturn(null);
+                when(request.getHeader("X-Real-IP")).thenReturn(null);
+                when(request.getHeader("X-Forwarded-For")).thenReturn("1.1.1.1, 198.51.100.7");
+                assertEquals("198.51.100.7", untrusted.getClientIpAddress(request));
+            }),
+            dynamicTest("ignore spoofed CF-Connecting-IP when trustCloudflareHeaders is false", () -> {
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                when(request.getHeader("CF-Connecting-IP")).thenReturn("203.0.113.9");
+                when(request.getHeader("X-Forwarded-For")).thenReturn("1.1.1.1, 198.51.100.7");
+                assertEquals("198.51.100.7", untrusted.getClientIpAddress(request));
+            }),
+            dynamicTest("return X-Real-IP when X-Forwarded-For is not present and trusted", () -> {
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(request.getHeader("X-Forwarded-For")).thenReturn(null);
                 when(request.getHeader("X-Real-IP")).thenReturn("10.0.0.1");
                 
-                String ip = deviceUtils.getClientIpAddress(request);
+                String ip = trusted.getClientIpAddress(request);
                 assertEquals("10.0.0.1", ip);
             }),
             dynamicTest("return remote address when headers are not present", () -> {
@@ -207,17 +229,23 @@ class DeviceUtilsImplTest {
                 when(request.getHeader("X-Real-IP")).thenReturn(null);
                 when(request.getRemoteAddr()).thenReturn("127.0.0.1");
                 
-                String ip = deviceUtils.getClientIpAddress(request);
+                String ip = untrusted.getClientIpAddress(request);
                 assertEquals("127.0.0.1", ip);
             }),
             dynamicTest("trim whitespace from X-Forwarded-For", () -> {
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(request.getHeader("X-Forwarded-For")).thenReturn("  192.168.1.1  ");
                 
-                String ip = deviceUtils.getClientIpAddress(request);
+                String ip = untrusted.getClientIpAddress(request);
                 assertEquals("192.168.1.1", ip);
             })
         );
+    }
+
+    private static DeviceUtilsImpl ipUtils(boolean trustCloudflareHeaders) {
+        ClientIpProperties props = new ClientIpProperties();
+        props.setTrustCloudflareHeaders(trustCloudflareHeaders);
+        return new DeviceUtilsImpl(props);
     }
 }
 

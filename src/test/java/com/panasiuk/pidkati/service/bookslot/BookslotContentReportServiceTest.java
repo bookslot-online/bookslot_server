@@ -1,6 +1,7 @@
 package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.ContentReportRequestDto;
+import com.panasiuk.pidkati.exception.RateLimitedException;
 import com.panasiuk.pidkati.model.bookslot.BookslotContentReport;
 import com.panasiuk.pidkati.repository.bookslot.BookslotContentReportRepository;
 import com.panasiuk.pidkati.service.email.EmailService;
@@ -128,9 +129,8 @@ class BookslotContentReportServiceTest {
         for (int i = 0; i < 10; i++) {
             service.submit(body, "10.0.0.8");
         }
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.submit(body, "10.0.0.8"));
-        assertEquals(HttpStatus.TOO_MANY_REQUESTS, ex.getStatusCode());
-        assertEquals("rate_limited", ex.getReason());
+        RateLimitedException ex = assertThrows(RateLimitedException.class, () -> service.submit(body, "10.0.0.8"));
+        assertEquals(3600, ex.getRetryAfterSeconds());
     }
 
     private static ContentReportRequestDto valid() {

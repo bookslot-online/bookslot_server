@@ -57,7 +57,10 @@ public class BookslotClaimService {
         return dto;
     }
 
-    public OnboardingWorkspaceResponse claim(String rawToken, HttpServletRequest httpRequest) {
+    public OnboardingWorkspaceResponse claim(
+            String rawToken,
+            Instant contentResponsibilityAcceptedAt,
+            HttpServletRequest httpRequest) {
         User user = workspaceGuard.requireCurrentUser();
         if (workspaceGuard.isPlatformAdmin(user)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "claim_forbidden_for_admin");
@@ -81,6 +84,10 @@ public class BookslotClaimService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "workspace_already_exists");
         }
 
+        if (contentResponsibilityAcceptedAt == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "content_responsibility_required");
+        }
+
         Instant now = Instant.now(clock);
         lookup.claim.setConsumedAt(now);
         lookup.claim.setIssuedToken(null);
@@ -101,6 +108,7 @@ public class BookslotClaimService {
         workspace.setClaimStatus(BookslotClaimStatus.CLAIMED);
         workspace.setClaimedAt(now);
         workspace.setOwnerUserId(user.getLogin());
+        workspace.setContentResponsibilityAcceptedAt(contentResponsibilityAcceptedAt);
         workspaceRepository.save(workspace);
 
         Map<String, Object> params = user.getParameters() == null

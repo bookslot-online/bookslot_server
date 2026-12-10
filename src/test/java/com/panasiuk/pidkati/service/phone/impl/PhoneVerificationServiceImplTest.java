@@ -1,6 +1,8 @@
 package com.panasiuk.pidkati.service.phone.impl;
 
 import com.panasiuk.pidkati.config.phone.PhoneVerificationProperties;
+import com.panasiuk.pidkati.exception.PhoneSendRateLimitException;
+import com.panasiuk.pidkati.exception.ResendCooldownException;
 import com.panasiuk.pidkati.model.phone.PhoneVerificationChallenge;
 import com.panasiuk.pidkati.model.phone.PhoneVerificationPurpose;
 import com.panasiuk.pidkati.repository.phone.PhoneVerificationChallengeRepository;
@@ -51,6 +53,7 @@ class PhoneVerificationServiceImplTest {
         properties.setTokenTtlSeconds(900);
         properties.setMaxAttempts(5);
         properties.setResendCooldownSeconds(60);
+        properties.setMaxSendPerHour(5);
 
         service = new PhoneVerificationServiceImpl(
             challengeRepository,
@@ -78,6 +81,39 @@ class PhoneVerificationServiceImplTest {
 
         assertNotNull(response.getChallengeId());
         verify(smsSender).sendVerificationCode(eq(PHONE), anyString(), eq("uk-UA"));
+    }
+
+    @Test
+    void sendCodeThrowsResendCooldownWhenTooSoon() {
+        PhoneVerificationChallenge latest = new PhoneVerificationChallenge()
+            .setPhone(PHONE)
+            .setPurpose(PhoneVerificationPurpose.REGISTER)
+            .setCodeSentAt(NOW.minusSeconds(10));
+        when(userRepository.existsByPhone(PHONE)).thenReturn(false);
+        when(challengeRepository.findFirstByPhoneAndPurposeOrderByCodeSentAtDesc(PHONE, PhoneVerificationPurpose.REGISTER))
+            .thenReturn(Optional.of(latest));
+
+        ResendCooldownException ex = assertThrows(
+            ResendCooldownException.class,
+            () -> service.sendCode(PHONE, PhoneVerificationPurpose.REGISTER, null, "uk-UA")
+        );
+        assertEquals(50, ex.getRetryAfterSeconds());
+        verify(smsSender, never()).sendVerificationCode(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void sendCodeThrowsPhoneSendRateLimitWhenHourlyCapReached() {
+        when(userRepository.existsByPhone(PHONE)).thenReturn(false);
+        when(challengeRepository.findFirstByPhoneAndPurposeOrderByCodeSentAtDesc(PHONE, PhoneVerificationPurpose.REGISTER))
+            .thenReturn(Optional.empty());
+        when(challengeRepository.countByPhoneAndCodeSentAtAfter(eq(PHONE), any(Instant.class))).thenReturn(5L);
+
+        PhoneSendRateLimitException ex = assertThrows(
+            PhoneSendRateLimitException.class,
+            () -> service.sendCode(PHONE, PhoneVerificationPurpose.REGISTER, null, "uk-UA")
+        );
+        assertEquals(3600, ex.getRetryAfterSeconds());
+        verify(smsSender, never()).sendVerificationCode(anyString(), anyString(), anyString());
     }
 
     @Test

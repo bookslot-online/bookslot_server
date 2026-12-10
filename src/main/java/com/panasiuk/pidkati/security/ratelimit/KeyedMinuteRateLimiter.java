@@ -5,8 +5,10 @@ import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Fixed one-minute window per key. Used to shed auth floods before they reach Mongo / bcrypt.
+ * Fixed one-minute window per key. In-memory and per JVM: counters are not shared across
+ * instances. Redis (or another shared store) is required for multi-instance deployments.
  */
+
 public final class KeyedMinuteRateLimiter {
 
     public record Decision(boolean allowed, long retryAfterSeconds) {
