@@ -71,7 +71,7 @@ public class BookslotWorkspace {
     private String accentForegroundHexLight;
     /** Optional label color on accent buttons in dark mode. */
     private String accentForegroundHexDark;
-    /** nothing | glass | plaque — readability of hero copy on media. */
+    /** nothing | glass | clear | plaque — readability of hero copy on media. */
     private String heroTextMode;
     /** s | m | l — scale for the whole hero copy block. */
     private String heroTextSize;

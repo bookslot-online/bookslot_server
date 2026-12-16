@@ -7,6 +7,7 @@ public final class BookslotHeroTextStyle {
 
     public static final String MODE_NOTHING = "nothing";
     public static final String MODE_GLASS = "glass";
+    public static final String MODE_CLEAR = "clear";
     public static final String MODE_PLAQUE = "plaque";
     public static final String SIZE_S = "s";
     public static final String SIZE_M = "m";
@@ -16,7 +17,7 @@ public final class BookslotHeroTextStyle {
     public static final double DEFAULT_COPY_X = 8.0;
     public static final double DEFAULT_COPY_Y = 82.0;
 
-    private static final Set<String> MODES = Set.of(MODE_NOTHING, MODE_GLASS, MODE_PLAQUE);
+    private static final Set<String> MODES = Set.of(MODE_NOTHING, MODE_GLASS, MODE_CLEAR, MODE_PLAQUE);
     private static final Set<String> SIZES = Set.of(SIZE_S, SIZE_M, SIZE_L);
     private static final Set<String> LEGACY_GLASS = Set.of("auto", "light", "dark");
 
