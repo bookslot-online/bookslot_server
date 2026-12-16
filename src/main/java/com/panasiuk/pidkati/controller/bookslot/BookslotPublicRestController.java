@@ -77,6 +77,7 @@ public class BookslotPublicRestController {
         MediaType type = MediaType.IMAGE_JPEG;
         if (filename.endsWith(".png")) type = MediaType.IMAGE_PNG;
         if (filename.endsWith(".webp")) type = MediaType.parseMediaType("image/webp");
+        if (filename.endsWith(".svg")) type = MediaType.parseMediaType("image/svg+xml");
         if (filename.endsWith(".gif")) type = MediaType.IMAGE_GIF;
         if (filename.endsWith(".mp4")) type = MediaType.parseMediaType("video/mp4");
         if (filename.endsWith(".webm")) type = MediaType.parseMediaType("video/webm");

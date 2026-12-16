@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Pedicure placeholder">
+  <rect width="640" height="640" fill="#eef3ef"/>
+  <rect x="80" y="80" width="480" height="480" rx="40" fill="#c5d4cc"/>
+  <ellipse cx="250" cy="340" rx="90" ry="140" fill="#9aada4"/>
+  <ellipse cx="390" cy="340" rx="90" ry="140" fill="#7e978c"/>
+  <circle cx="250" cy="200" r="36" fill="#f6efe6"/>
+  <circle cx="390" cy="200" r="36" fill="#f6efe6"/>
+  <rect x="200" y="500" width="240" height="16" rx="8" fill="#3d4a44" opacity="0.4"/>
+</svg>

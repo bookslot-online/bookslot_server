@@ -64,7 +64,7 @@ public class BookslotPortfolioUploadService {
         if (workspaceId == null || !workspaceId.matches("[A-Za-z0-9_-]{1,80}")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "workspace_required");
         }
-        if (!filename.matches("pf_[a-zA-Z0-9]{6,16}\\.(jpg|jpeg|png|webp|gif|mp4|webm|mov)")) {
+        if (!BookslotPortfolioFilenames.isPublicFilename(filename)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid_filename");
         }
         return objectStorage.get(workspaceId + "/" + filename);

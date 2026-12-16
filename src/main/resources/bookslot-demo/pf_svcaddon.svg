@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Add-on placeholder">
+  <rect width="640" height="640" fill="#1a1a2e"/>
+  <rect x="80" y="80" width="480" height="480" rx="40" fill="#2a2a4a"/>
+  <polygon points="320,150 470,320 320,490 170,320" fill="#e8d5a3"/>
+  <polygon points="320,210 410,320 320,430 230,320" fill="#fffdf9" opacity="0.85"/>
+  <circle cx="320" cy="320" r="18" fill="#c9a27a"/>
+  <rect x="220" y="500" width="200" height="16" rx="8" fill="#f6efe6" opacity="0.35"/>
+</svg>

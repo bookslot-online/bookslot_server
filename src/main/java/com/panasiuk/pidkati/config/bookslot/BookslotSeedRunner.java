@@ -10,6 +10,7 @@ import com.panasiuk.pidkati.model.bookslot.WeeklyHourBlock;
 import com.panasiuk.pidkati.repository.bookslot.BookslotPortfolioAssetRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.service.bookslot.storage.BookslotObjectStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -38,9 +39,26 @@ public class BookslotSeedRunner implements ApplicationRunner {
     private final BookslotTreatmentRepository treatmentRepository;
     private final BookslotPortfolioAssetRepository portfolioRepository;
     private final BookslotPatronRepository patronRepository;
+    private final BookslotObjectStorage objectStorage;
+
+    private String PHOTO_HERO_STUDIO;
+    private String PHOTO_HERO_HANDS;
+    private String PHOTO_HERO_SPA;
+    private String PHOTO_HERO_ART;
+    private String PHOTO_HERO_EVENING;
+    private String IMG_MANICURE;
+    private String IMG_FRENCH;
+    private String IMG_SPA;
+    private String IMG_PEDICURE;
+    private String IMG_GEL;
+    private String IMG_EXTENSIONS;
+    private String IMG_NAIL_ART;
+    private String IMG_ADDON;
+    private String IMG_KIDS;
 
     @Override
     public void run(ApplicationArguments args) {
+        loadDemoMedia();
         BookslotWorkspace workspace = workspaceRepository.findById(DEMO_WORKSPACE_ID)
                 .or(() -> workspaceRepository.findByHostLabel(DEMO_HOST_LABEL))
                 .or(() -> workspaceRepository.findByHostLabel("oksananails"))
@@ -121,12 +139,30 @@ public class BookslotSeedRunner implements ApplicationRunner {
                         .setPhoneE164("+420602987654")));
     }
 
-    private static final String PHOTO_HERO_STUDIO = "/assets/demo/hero-studio.webp";
-    private static final String PHOTO_HERO_HANDS = "/assets/demo/hero-hands.webp";
-    private static final String PHOTO_HERO_SPA = "/assets/demo/hero-spa.webp";
-    private static final String PHOTO_HERO_ART = "/assets/demo/hero-art.webp";
-    private static final String PHOTO_HERO_EVENING = "/assets/demo/hero-evening.webp";
-    private static final String D = "/assets/demo/";
+    private void loadDemoMedia() {
+        PHOTO_HERO_STUDIO = webp("pf_herostudio.webp");
+        PHOTO_HERO_HANDS = webp("pf_herohands.webp");
+        PHOTO_HERO_SPA = webp("pf_herospa.webp");
+        PHOTO_HERO_ART = webp("pf_heroart.webp");
+        PHOTO_HERO_EVENING = webp("pf_heroevening.webp");
+        IMG_MANICURE = svg("pf_svcmanicure.svg");
+        IMG_FRENCH = svg("pf_svcfrench.svg");
+        IMG_SPA = svg("pf_svcspa.svg");
+        IMG_PEDICURE = svg("pf_svcpedicure.svg");
+        IMG_GEL = svg("pf_svcgel.svg");
+        IMG_EXTENSIONS = svg("pf_svcextensions.svg");
+        IMG_NAIL_ART = svg("pf_svcnailart.svg");
+        IMG_ADDON = svg("pf_svcaddon.svg");
+        IMG_KIDS = svg("pf_svckids.svg");
+    }
+
+    private String webp(String filename) {
+        return BookslotDemoMedia.storeClasspath(objectStorage, DEMO_WORKSPACE_ID, filename, "image/webp");
+    }
+
+    private String svg(String filename) {
+        return BookslotDemoMedia.storeClasspath(objectStorage, DEMO_WORKSPACE_ID, filename, "image/svg+xml");
+    }
 
     private void attachDemoServiceCatalog() {
         String workspaceId = DEMO_WORKSPACE_ID;
@@ -153,57 +189,17 @@ public class BookslotSeedRunner implements ApplicationRunner {
         }
     }
 
-    private static final String IMG_MANICURE = D + "svc-manicure.svg";
-    private static final String IMG_FRENCH = D + "svc-french.svg";
-    private static final String IMG_SPA = D + "svc-spa.svg";
-    private static final String IMG_PEDICURE = D + "svc-pedicure.svg";
-    private static final String IMG_GEL = D + "svc-gel.svg";
-    private static final String IMG_EXTENSIONS = D + "svc-extensions.svg";
-    private static final String IMG_NAIL_ART = D + "svc-nail-art.svg";
-    private static final String IMG_ADDON = D + "svc-addon.svg";
-    private static final String IMG_KIDS = D + "svc-kids.svg";
-
-    private static String photo(String file) {
-        String stem = file.replace(".jpg", "").replace(".svg", "");
-        String mapped = switch (stem) {
-            case "velvet-mark", "velvet-logo", "velvet-wordmark" -> "velvet-mark.svg";
-            case "hero-studio" -> "hero-studio.webp";
-            case "hero-working", "hero-hands" -> "hero-hands.webp";
-            case "hero-waiting", "hero-spa" -> "hero-spa.webp";
-            case "hero-tools", "hero-art" -> "hero-art.webp";
-            case "hero-detail-work", "hero-evening" -> "hero-evening.webp";
-            case "hero-french", "svc-french-manicure", "svc-french-manicure-2", "svc-french" -> "svc-french.svg";
-            case "hero-pedicure", "svc-pedicure", "svc-pedicure-2", "svc-gel-pedicure",
-                 "svc-express-pedicure", "svc-french-pedicure", "svc-kids-pedicure" -> "svc-pedicure.svg";
-            case "hero-chrome", "svc-gel", "svc-gel-2" -> "svc-gel.svg";
-            case "svc-gel-extensions", "svc-gel-extensions-2", "svc-acrylic-extensions",
-                 "svc-acrylic-extensions-2", "svc-soft-overlay", "svc-fill-in",
-                 "svc-shorten-reshape", "svc-single-extension-repair", "svc-builder-gel",
-                 "svc-builder-gel-2", "svc-extensions" -> "svc-extensions.svg";
-            case "svc-nail-art", "svc-nail-art-2", "svc-french-chrome", "svc-french-chrome-2",
-                 "svc-full-chrome", "svc-full-chrome-2", "svc-cateye", "svc-cateye-2",
-                 "svc-stamping", "svc-3d-charms", "svc-airbrush-ombre", "svc-minimalist-lines",
-                 "svc-seasonal-autumn", "svc-seasonal-autumn-2" -> "svc-nail-art.svg";
-            case "svc-rhinestones", "svc-rhinestones-2", "svc-chrome-powder", "svc-matte-top",
-                 "svc-addon" -> "svc-addon.svg";
-            case "svc-spa-manicure", "svc-spa-manicure-2", "svc-hands-feet", "svc-bridal",
-                 "svc-bridal-2", "svc-date-night", "svc-date-night-2", "svc-spa" -> "svc-spa.svg";
-            case "svc-kids-mini", "svc-kids-sparkle", "svc-kids-art", "svc-kids" -> "svc-kids.svg";
-            case "svc-manicure", "svc-manicure-2" -> "svc-manicure.svg";
-            default -> "svc-manicure.svg";
-        };
-        return D + mapped;
-    }
-
     private static List<String> photos(String... files) {
         LinkedHashSet<String> paths = new LinkedHashSet<>();
         for (String file : files) {
-            paths.add(file.startsWith("/") ? file : photo(file));
+            if (file != null && !file.isBlank()) {
+                paths.add(file);
+            }
         }
         return new ArrayList<>(paths);
     }
 
-    private static List<DemoService> demoServices() {
+    private List<DemoService> demoServices() {
         return List.of(
                 new DemoService("trt_manicure", "Hands", "Manicure", "Classic cuticle care, shape, and polish", 45000, 45,
                         IMG_MANICURE, photos(IMG_MANICURE, IMG_FRENCH, IMG_SPA)),
@@ -282,7 +278,7 @@ public class BookslotSeedRunner implements ApplicationRunner {
         }
     }
 
-    private static List<String> demoHeroSlides() {
+    private List<String> demoHeroSlides() {
         return photos(
                 PHOTO_HERO_STUDIO,
                 PHOTO_HERO_HANDS,
@@ -334,7 +330,7 @@ public class BookslotSeedRunner implements ApplicationRunner {
             BookslotPortfolioAsset asset = portfolioRepository.findById(item.id()).orElseGet(BookslotPortfolioAsset::new);
             asset.setId(item.id())
                     .setWorkspaceId(workspaceId)
-                    .setAssetPath(item.file().startsWith("/") ? item.file() : photo(item.file()))
+                    .setAssetPath(item.file())
                     .setCaptionsByLocale(Map.of("en", item.captionEn(), "uk", item.captionUk(), "cs", item.captionEn()))
                     .setSortIndex(++sort)
                     .setPublished(true);
