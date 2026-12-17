@@ -81,7 +81,9 @@ class BookslotAdminTreatmentServiceTest {
 
         TreatmentAdminDto saved = service.create(new TreatmentAdminDto()
                 .setWorkspaceId("ws")
-                .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "Манікюр", "en", "Manicure"))));
+                .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "Манікюр", "en", "Manicure")))
+                .setPriceMinorUnits(45000)
+                .setDurationMinutes(45));
 
         assertEquals("Манікюр", saved.getTitlesByLocale().get("uk"));
         assertEquals("Manicure", saved.getTitlesByLocale().get("en"));
@@ -129,6 +131,29 @@ class BookslotAdminTreatmentServiceTest {
     }
 
     @Test
+    void create_rootPriceAndDurationPersistsNestedFixedPricing() {
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(new BookslotWorkspace().setId("ws")));
+        when(treatmentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        TreatmentAdminDto saved = service.create(new TreatmentAdminDto()
+                .setWorkspaceId("ws")
+                .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "Photo")))
+                .setPriceMinorUnits(45000)
+                .setDurationMinutes(45));
+
+        assertEquals(BookslotPricingMode.FIXED, saved.getPricing().getMode());
+        assertEquals(45000L, saved.getPriceMinorUnits());
+        assertEquals(45, saved.getDurationMinutes());
+        ArgumentCaptor<BookslotTreatment> cap = ArgumentCaptor.forClass(BookslotTreatment.class);
+        verify(treatmentRepository).save(cap.capture());
+        assertEquals(BookslotPricingMode.FIXED, cap.getValue().getPricing().getMode());
+        assertEquals(45000L, cap.getValue().getPricing().getAmountMinorUnits());
+        assertEquals(45, cap.getValue().getPricing().getDurationMinutes());
+        assertEquals(45000L, cap.getValue().getPriceMinorUnits());
+        assertEquals(45, cap.getValue().getDurationMinutes());
+    }
+
+    @Test
     void create_withSourceLocalePersistsThenQueuesTranslation() {
         when(workspaceRepository.findById("ws")).thenReturn(Optional.of(new BookslotWorkspace().setId("ws")));
         when(treatmentRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> inv.getArgument(0));
@@ -138,7 +163,9 @@ class BookslotAdminTreatmentServiceTest {
                 .setSourceLocale("uk")
                 .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "Family photo session")))
                 .setDescriptionsByLocale(new LinkedHashMap<>(Map.of("uk", "Тепла сімейна фотосесія")))
-                .setCategoriesByLocale(new LinkedHashMap<>(Map.of("uk", "Фотосесія"))));
+                .setCategoriesByLocale(new LinkedHashMap<>(Map.of("uk", "Фотосесія")))
+                .setPriceMinorUnits(45000)
+                .setDurationMinutes(45));
 
         assertEquals("Family photo session", saved.getTitlesByLocale().get("uk"));
         assertEquals("Фотосесія", saved.getCategoriesByLocale().get("uk"));
@@ -163,7 +190,9 @@ class BookslotAdminTreatmentServiceTest {
                 .setWorkspaceId("ws")
                 .setSourceLocale("uk")
                 .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "New")))
-                .setManualLocalesByField(new LinkedHashMap<>(Map.of("title", List.of("de")))));
+                .setManualLocalesByField(new LinkedHashMap<>(Map.of("title", List.of("de"))))
+                .setPriceMinorUnits(45000)
+                .setDurationMinutes(45));
 
         assertEquals("New", saved.getTitlesByLocale().get("uk"));
         assertEquals("Manuell", saved.getTitlesByLocale().get("de"));
@@ -192,7 +221,9 @@ class BookslotAdminTreatmentServiceTest {
                 .setResultAssetPaths(List.of("/a.jpg", "/b.jpg"))
                 .setResultAssetLayouts(List.of(
                         new HeroSlideLayout().setFit("cover").setFocusX(12.0).setFocusY(88.0),
-                        new HeroSlideLayout().setFit("cover").setFocusX(50.0).setFocusY(50.0))));
+                        new HeroSlideLayout().setFit("cover").setFocusX(50.0).setFocusY(50.0)))
+                .setPriceMinorUnits(45000)
+                .setDurationMinutes(45));
 
         assertEquals(12.0, saved.getResultAssetLayouts().get(0).getFocusX());
         assertEquals(88.0, saved.getResultAssetLayouts().get(0).getFocusY());

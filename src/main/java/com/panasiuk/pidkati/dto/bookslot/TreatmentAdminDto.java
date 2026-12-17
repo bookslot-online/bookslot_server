@@ -89,11 +89,7 @@ public class TreatmentAdminDto {
         BookslotTreatmentPricing resolved = pricing != null && pricing.getMode() != null
                 ? pricing
                 : BookslotTreatmentPricing.resolve(entity);
-        try {
-            BookslotTreatmentPricing.applyMirrors(entity, resolved);
-        } catch (IllegalArgumentException ignored) {
-            entity.setPricing(resolved);
-        }
+        BookslotTreatmentPricing.applyMirrors(entity, resolved);
         return entity;
     }
 

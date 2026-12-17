@@ -297,8 +297,7 @@ public class BookslotAdminTreatmentService {
     }
 
     private static void applyPricing(TreatmentAdminDto dto) {
-        boolean nested = dto.getPricing() != null && dto.getPricing().getMode() != null;
-        BookslotTreatmentPricing candidate = nested
+        BookslotTreatmentPricing candidate = dto.getPricing() != null && dto.getPricing().getMode() != null
                 ? dto.getPricing()
                 : new BookslotTreatmentPricing()
                         .setMode(BookslotPricingMode.FIXED)
@@ -308,10 +307,7 @@ public class BookslotAdminTreatmentService {
             BookslotTreatmentPricing.validate(candidate);
             dto.setPricing(candidate);
         } catch (IllegalArgumentException ex) {
-            if (nested) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
-            }
-            dto.setPricing(candidate);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
         }
     }
 
