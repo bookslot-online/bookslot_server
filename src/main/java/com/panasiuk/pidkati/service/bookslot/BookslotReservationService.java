@@ -254,7 +254,7 @@ public class BookslotReservationService {
         int durationMinutes;
         long priceMinorUnits;
         try {
-            durationMinutes = BookslotTreatmentPricing.bookedDuration(pricing, dto.getDurationMinutes());
+            durationMinutes = adminBookedDuration(pricing, dto.getDurationMinutes());
             priceMinorUnits = BookslotTreatmentPricing.quoteMinorUnits(pricing, durationMinutes);
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
@@ -314,6 +314,19 @@ public class BookslotReservationService {
                 reservation.getWorkspaceId(),
                 BookslotSecurityAuditService.compactSnapshot(snapshot));
         reservationRepository.deleteById(reservationId);
+    }
+
+    /** Admin FIXED: omit/0 → catalog; 15..720 override; else duration_invalid. HOURLY unchanged. */
+    private static int adminBookedDuration(BookslotTreatmentPricing pricing, Integer requested) {
+        if (BookslotTreatmentPricing.isHourly(pricing)
+                || requested == null
+                || requested == 0) {
+            return BookslotTreatmentPricing.bookedDuration(pricing, requested);
+        }
+        if (requested < 15 || requested > BookslotTreatmentPricing.MAX_BOOKABLE_MINUTES) {
+            throw new IllegalArgumentException("duration_invalid");
+        }
+        return requested;
     }
 
     private static ReservationTreatmentSnapshot snapshotFor(

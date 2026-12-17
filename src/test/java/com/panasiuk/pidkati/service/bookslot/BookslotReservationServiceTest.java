@@ -543,6 +543,39 @@ class BookslotReservationServiceTest {
     }
 
     @Test
+    void createAdminReservation_fixedUsesExplicitDurationOverride() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setDefaultCurrency("CZK")));
+        when(treatmentRepository.findById("trt_gel"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_gel")
+                        .setWorkspaceId("ws_oksananails")
+                        .setTitlesByLocale(Map.of("uk", "Гель"))
+                        .setPriceMinorUnits(65000)
+                        .setDurationMinutes(60)));
+        when(patronService.get("ptr_1")).thenReturn(new PatronAdminDto()
+                .setId("ptr_1")
+                .setWorkspaceId("ws_oksananails")
+                .setGivenName("Olena")
+                .setFamilyName("Koval")
+                .setPhoneE164("+420111222333")
+                .setLocale("uk"));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var dto = service.createAdminReservation(new CreateAdminReservationDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setPatronId("ptr_1")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setDurationMinutes(90));
+
+        assertEquals(90, dto.getTreatmentSnapshot().getDurationMinutes());
+        assertEquals(65000L, dto.getTreatmentSnapshot().getPriceMinorUnits());
+        assertEquals(BookslotPricingMode.FIXED, dto.getTreatmentSnapshot().getPricingMode());
+        verify(reservationPolicy).assertNoOverlap("ws_oksananails", Instant.parse("2026-12-01T10:00:00Z"), 90);
+    }
+
+    @Test
     void delete_removesReservation() {
         when(reservationRepository.findById("rsv_1"))
                 .thenReturn(Optional.of(new BookslotReservation()
