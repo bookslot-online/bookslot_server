@@ -8,6 +8,7 @@ import lombok.experimental.Accessors;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -19,6 +20,7 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode
 @Accessors(chain = true)
 @Document(collection = "bookslot_reservations")
+@CompoundIndex(name = "workspace_startsAt", def = "{ 'workspaceId': 1, 'startsAt': 1 }")
 public class BookslotReservation {
 
     @Id

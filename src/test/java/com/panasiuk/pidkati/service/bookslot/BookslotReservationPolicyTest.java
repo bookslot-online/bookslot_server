@@ -113,6 +113,45 @@ class BookslotReservationPolicyTest {
     }
 
     @Test
+    void assertNoOverlap_bufferBlocksFollowingHour() {
+        ZoneId zone = ZoneId.of("Europe/Prague");
+        Instant at13 = LocalDate.now(zone).plusDays(1).atTime(13, 0).atZone(zone).toInstant();
+        BookslotReservation existing = new BookslotReservation()
+                .setWorkspaceId("ws1")
+                .setStatus(BookslotReservationStatus.CONFIRMED)
+                .setStartsAt(at13)
+                .setTreatmentSnapshot(new ReservationTreatmentSnapshot()
+                        .setDurationMinutes(60)
+                        .setBufferMinutes(60));
+        when(reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(eq("ws1"), any(), any()))
+                .thenReturn(List.of(existing));
+
+        Instant at14 = at13.plusSeconds(3600);
+        var ex = assertThrows(ResponseStatusException.class,
+                () -> policy.assertNoOverlap("ws1", at14, 60, 0));
+        assertEquals("slot_conflict", ex.getReason());
+
+        Instant at15 = at13.plusSeconds(7200);
+        assertDoesNotThrow(() -> policy.assertNoOverlap("ws1", at15, 60, 0));
+    }
+
+    @Test
+    void assertWithinOpeningHours_allowsBufferPastClose() {
+        ZoneId zone = ZoneId.of("Europe/Prague");
+        LocalDate day = LocalDate.now(zone).plusDays(2);
+        int dow = day.getDayOfWeek().getValue();
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setIanaTimeZone("Europe/Prague")
+                .setWeeklyHours(List.of(new WeeklyHourBlock()
+                        .setDayOfWeek(dow)
+                        .setOpensAt("09:00")
+                        .setClosesAt("17:00")
+                        .setClosed(false)));
+        Instant at16 = day.atTime(16, 0).atZone(zone).toInstant();
+        assertDoesNotThrow(() -> policy.assertWithinOpeningHours(workspace, at16, 60));
+    }
+
+    @Test
     void assertWithinLeadDays_rejectsBeyondHorizon() {
         BookslotWorkspace workspace =
                 new BookslotWorkspace().setId("ws1").setIanaTimeZone("Europe/Prague");

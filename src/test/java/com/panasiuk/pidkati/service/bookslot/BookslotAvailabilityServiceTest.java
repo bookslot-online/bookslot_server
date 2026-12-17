@@ -61,4 +61,29 @@ class BookslotAvailabilityServiceTest {
 
         assertTrue(service.slotsForDay(workspace, day, zone, 45, List.of(), Instant.now()).isEmpty());
     }
+
+    @Test
+    void slotsForDay_hidesStartsInsideExistingBuffer() {
+        ZoneId zone = ZoneId.of("Europe/Prague");
+        LocalDate day = LocalDate.now(zone).plusDays(3);
+        Instant busy = day.atTime(13, 0).atZone(zone).toInstant();
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setIanaTimeZone("Europe/Prague")
+                .setWeeklyHours(List.of(new WeeklyHourBlock()
+                        .setDayOfWeek(day.getDayOfWeek().getValue())
+                        .setOpensAt("12:00")
+                        .setClosesAt("16:00")
+                        .setClosed(false)));
+        BookslotReservation existing = new BookslotReservation()
+                .setStatus(BookslotReservationStatus.CONFIRMED)
+                .setStartsAt(busy)
+                .setTreatmentSnapshot(new ReservationTreatmentSnapshot()
+                        .setDurationMinutes(60)
+                        .setBufferMinutes(60));
+        List<String> times = service.slotsForDay(workspace, day, zone, 60, 120, List.of(existing), Instant.now())
+                .stream().map(PublicSlotDto::getLocalTime).toList();
+        assertTrue(!times.contains("13:00"));
+        assertTrue(!times.contains("14:00"));
+        assertTrue(times.contains("15:00"));
+    }
 }
