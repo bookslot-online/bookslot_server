@@ -2,7 +2,9 @@ package com.panasiuk.pidkati.config.bookslot;
 
 import com.panasiuk.pidkati.model.bookslot.BookslotPatron;
 import com.panasiuk.pidkati.model.bookslot.BookslotPortfolioAsset;
+import com.panasiuk.pidkati.model.bookslot.BookslotPricingMode;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatmentPricing;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.repository.bookslot.BookslotPatronRepository;
@@ -260,6 +262,10 @@ public class BookslotSeedRunner implements ApplicationRunner {
                 .setCategoriesByLocale(sameText(category))
                 .setSortIndex(sortIndex)
                 .setPublished(true);
+        BookslotTreatmentPricing.applyMirrors(treatment, new BookslotTreatmentPricing()
+                .setMode(BookslotPricingMode.FIXED)
+                .setAmountMinorUnits(price)
+                .setDurationMinutes(minutes));
         treatmentRepository.save(treatment);
     }
 

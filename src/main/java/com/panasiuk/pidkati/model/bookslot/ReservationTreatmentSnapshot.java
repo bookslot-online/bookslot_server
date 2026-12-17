@@ -17,4 +17,6 @@ public class ReservationTreatmentSnapshot {
     private String currency;
     private int durationMinutes;
     private int bufferMinutes;
+    private BookslotPricingMode pricingMode;
+    private long hourlyRateMinorUnits;
 }

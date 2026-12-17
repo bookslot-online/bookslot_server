@@ -131,6 +131,7 @@ public class BookslotOnboardingService {
             if (dto.getSortIndex() == 0) {
                 dto.setSortIndex(++index);
             }
+            BookslotAdminTreatmentService.applyPricing(dto);
             BookslotTreatment entity = dto.toEntity();
             if (sourceLocale != null) {
                 dto.setSourceLocale(sourceLocale);

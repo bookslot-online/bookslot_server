@@ -32,6 +32,7 @@ public class BookslotTreatment {
     /** ISO 4217 override; null/blank inherits the workspace default. */
     private String currency;
     private int durationMinutes;
+    private BookslotTreatmentPricing pricing;
     private int bufferMinutes;
     private List<BookingQuestion> bookingQuestions = new ArrayList<>();
     private String coverAssetPath;

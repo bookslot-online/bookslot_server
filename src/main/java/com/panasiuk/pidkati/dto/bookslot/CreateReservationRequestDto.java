@@ -13,6 +13,7 @@ public class CreateReservationRequestDto {
     private String workspaceId;
     private String treatmentId;
     private String startsAt;
+    private Integer durationMinutes;
     private String guestGivenName;
     private String guestFamilyName;
     private String guestPhone;

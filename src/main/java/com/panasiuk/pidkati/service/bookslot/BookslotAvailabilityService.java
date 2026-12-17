@@ -4,6 +4,7 @@ import com.panasiuk.pidkati.dto.bookslot.PublicAvailabilityDto;
 import com.panasiuk.pidkati.dto.bookslot.PublicSlotDto;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatmentPricing;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.bookslot.WeeklyHourBlock;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
@@ -36,7 +37,20 @@ public class BookslotAvailabilityService {
     private final BookslotReservationRepository reservationRepository;
     private final BookslotReservationPolicy reservationPolicy;
 
+    static int resolveSlotDuration(BookslotTreatment treatment, Integer requested) {
+        try {
+            return BookslotTreatmentPricing.bookedDuration(BookslotTreatmentPricing.resolve(treatment), requested);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+    }
+
     public PublicAvailabilityDto slots(String workspaceId, String treatmentId, LocalDate from, LocalDate to) {
+        return slots(workspaceId, treatmentId, from, to, null);
+    }
+
+    public PublicAvailabilityDto slots(String workspaceId, String treatmentId, LocalDate from, LocalDate to,
+                                       Integer durationMinutes) {
         if (from == null || to == null || to.isBefore(from) || to.isAfter(from.plusDays(45))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "date_range_invalid");
         }
@@ -54,7 +68,7 @@ public class BookslotAvailabilityService {
                 reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(
                         workspaceId, rangeStart.minus(24, ChronoUnit.HOURS), rangeEnd);
 
-        int duration = treatment.getDurationMinutes();
+        int duration = resolveSlotDuration(treatment, durationMinutes);
         int occupied = BookslotSlotOccupancy.occupiedMinutes(duration, treatment.getBufferMinutes());
         Instant now = Instant.now();
         Map<String, List<PublicSlotDto>> byDate = new LinkedHashMap<>();
