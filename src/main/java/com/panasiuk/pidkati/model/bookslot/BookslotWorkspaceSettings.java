@@ -23,8 +23,8 @@ public class BookslotWorkspaceSettings {
     /** Inclusive calendar days from today; 0 = today only. */
     public static final int DEFAULT_BOOKING_LEAD_DAYS = 14;
     public static final int MIN_BOOKING_LEAD_DAYS = 0;
-    /** Matches public availability max range (`from` + 45 days). */
-    public static final int MAX_BOOKING_LEAD_DAYS = 45;
+    /** 8 weeks; matches public availability max range. */
+    public static final int MAX_BOOKING_LEAD_DAYS = 56;
 
     private Integer bookingLeadDays = DEFAULT_BOOKING_LEAD_DAYS;
     private Integer reminderHoursBefore = 24;

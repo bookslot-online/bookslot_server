@@ -6,6 +6,7 @@ import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatmentPricing;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspaceSettings;
 import com.panasiuk.pidkati.model.bookslot.WeeklyHourBlock;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
@@ -51,7 +52,8 @@ public class BookslotAvailabilityService {
 
     public PublicAvailabilityDto slots(String workspaceId, String treatmentId, LocalDate from, LocalDate to,
                                        Integer durationMinutes) {
-        if (from == null || to == null || to.isBefore(from) || to.isAfter(from.plusDays(45))) {
+        if (from == null || to == null || to.isBefore(from)
+                || to.isAfter(from.plusDays(BookslotWorkspaceSettings.MAX_BOOKING_LEAD_DAYS))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "date_range_invalid");
         }
         BookslotWorkspace workspace = workspaceRepository.findById(workspaceId)
