@@ -28,7 +28,9 @@ public class BookslotWorkspaceSettingsService {
         workspaceGuard.assertCanAccessWorkspace(workspaceId);
         BookslotWorkspaceSettings settings = repository.findById(workspaceId)
                 .orElseGet(() -> new BookslotWorkspaceSettings().setWorkspaceId(workspaceId));
-        if (patch.getBookingLeadDays() != null) settings.setBookingLeadDays(patch.getBookingLeadDays());
+        if (patch.getBookingLeadDays() != null) {
+            settings.setBookingLeadDays(BookslotWorkspaceSettings.resolveLeadDays(patch.getBookingLeadDays()));
+        }
         if (patch.getReminderHoursBefore() != null) settings.setReminderHoursBefore(patch.getReminderHoursBefore());
         if (patch.getAllowGuestCancel() != null) settings.setAllowGuestCancel(patch.getAllowGuestCancel());
         if (patch.getWinBackDays() != null) settings.setWinBackDays(patch.getWinBackDays());

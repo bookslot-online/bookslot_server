@@ -71,8 +71,13 @@ public class BookslotAvailabilityService {
         int duration = resolveSlotDuration(treatment, durationMinutes);
         int occupied = BookslotSlotOccupancy.occupiedMinutes(duration, treatment.getBufferMinutes());
         Instant now = Instant.now();
+        LocalDate lastBookable = reservationPolicy.lastBookableDay(workspace);
         Map<String, List<PublicSlotDto>> byDate = new LinkedHashMap<>();
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
+            if (day.isAfter(lastBookable)) {
+                byDate.put(day.toString(), List.of());
+                continue;
+            }
             byDate.put(day.toString(), slotsForDay(workspace, day, zone, duration, occupied, existing, now));
         }
         return new PublicAvailabilityDto().setSlotsByDate(byDate);

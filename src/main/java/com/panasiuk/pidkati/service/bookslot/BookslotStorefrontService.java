@@ -5,6 +5,7 @@ import com.panasiuk.pidkati.dto.bookslot.StorefrontPublicDto;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentPublicDto;
 import com.panasiuk.pidkati.dto.bookslot.WorkspacePublicDto;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspaceSettings;
 import com.panasiuk.pidkati.repository.bookslot.BookslotPortfolioAssetRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
@@ -48,8 +49,8 @@ public class BookslotStorefrontService {
                 .toList();
 
         int bookingLeadDays = settingsRepository.findById(workspaceId)
-                .map(s -> s.getBookingLeadDays() != null ? s.getBookingLeadDays() : 14)
-                .orElse(14);
+                .map(s -> BookslotWorkspaceSettings.resolveLeadDays(s.getBookingLeadDays()))
+                .orElse(BookslotWorkspaceSettings.DEFAULT_BOOKING_LEAD_DAYS);
 
         return new StorefrontPublicDto()
                 .setWorkspace(toPublicDto(workspace))

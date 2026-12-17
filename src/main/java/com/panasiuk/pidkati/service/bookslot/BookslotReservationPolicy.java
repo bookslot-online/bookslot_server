@@ -3,6 +3,7 @@ package com.panasiuk.pidkati.service.bookslot;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspaceSettings;
 import com.panasiuk.pidkati.model.bookslot.WeeklyHourBlock;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceSettingsRepository;
@@ -41,15 +42,21 @@ public class BookslotReservationPolicy {
         assertNoOverlap(workspace.getId(), startsAt, durationMinutes, bufferMinutes);
     }
 
-    void assertWithinLeadDays(BookslotWorkspace workspace, Instant startsAt) {
-        int leadDays = settingsRepository.findById(workspace.getId())
-                .map(s -> s.getBookingLeadDays() != null ? s.getBookingLeadDays() : 14)
-                .orElse(14);
+    int resolvedLeadDays(BookslotWorkspace workspace) {
+        return settingsRepository.findById(workspace.getId())
+                .map(s -> BookslotWorkspaceSettings.resolveLeadDays(s.getBookingLeadDays()))
+                .orElse(BookslotWorkspaceSettings.DEFAULT_BOOKING_LEAD_DAYS);
+    }
+
+    LocalDate lastBookableDay(BookslotWorkspace workspace) {
         ZoneId zone = ZoneId.of(workspace.getIanaTimeZone() != null ? workspace.getIanaTimeZone() : "Europe/Prague");
-        LocalDate today = LocalDate.now(zone);
-        LocalDate lastDay = today.plusDays(leadDays);
+        return LocalDate.now(zone).plusDays(resolvedLeadDays(workspace));
+    }
+
+    void assertWithinLeadDays(BookslotWorkspace workspace, Instant startsAt) {
+        ZoneId zone = ZoneId.of(workspace.getIanaTimeZone() != null ? workspace.getIanaTimeZone() : "Europe/Prague");
         LocalDate bookingDay = startsAt.atZone(zone).toLocalDate();
-        if (bookingDay.isAfter(lastDay)) {
+        if (bookingDay.isAfter(lastBookableDay(workspace))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "booking_beyond_lead_days");
         }
     }

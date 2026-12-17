@@ -8,11 +8,13 @@ import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatmentPricing;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspaceSettings;
 import com.panasiuk.pidkati.model.bookslot.ReservationTreatmentSnapshot;
 import com.panasiuk.pidkati.model.bookslot.WeeklyHourBlock;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceSettingsRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -149,7 +151,7 @@ class BookslotAvailabilityServiceTest {
                 });
 
         BookslotAvailabilityService availability = new BookslotAvailabilityService(
-                workspaceRepository, treatmentRepository, reservationRepository, policy);
+                workspaceRepository, treatmentRepository, reservationRepository, policyWithDefaultLead());
         PublicAvailabilityDto dto = availability.slots("ws1", "t1", nextDay, nextDay);
         List<String> times = dto.getSlotsByDate().get(nextDay.toString()).stream()
                 .map(PublicSlotDto::getLocalTime)
@@ -179,6 +181,48 @@ class BookslotAvailabilityServiceTest {
     }
 
     @Test
+    void slots_returnsEmptyBeyondLeadDays() {
+        ZoneId zone = ZoneId.of("Europe/Prague");
+        LocalDate today = LocalDate.now(zone);
+        LocalDate beyond = today.plusDays(8);
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setId("ws1")
+                .setPublished(true)
+                .setIanaTimeZone("Europe/Prague")
+                .setWeeklyHours(List.of(new WeeklyHourBlock()
+                        .setDayOfWeek(beyond.getDayOfWeek().getValue())
+                        .setOpensAt("09:00")
+                        .setClosesAt("17:00")
+                        .setClosed(false)));
+        BookslotTreatment treatment = new BookslotTreatment()
+                .setId("t1")
+                .setWorkspaceId("ws1")
+                .setPublished(true)
+                .setPriceMinorUnits(65000)
+                .setDurationMinutes(60);
+
+        BookslotWorkspaceRepository workspaceRepository = mock(BookslotWorkspaceRepository.class);
+        BookslotTreatmentRepository treatmentRepository = mock(BookslotTreatmentRepository.class);
+        BookslotReservationRepository reservationRepository = mock(BookslotReservationRepository.class);
+        BookslotWorkspaceSettingsRepository settingsRepository = mock(BookslotWorkspaceSettingsRepository.class);
+        when(workspaceRepository.findById("ws1")).thenReturn(Optional.of(workspace));
+        when(treatmentRepository.findById("t1")).thenReturn(Optional.of(treatment));
+        when(reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(
+                        eq("ws1"), any(), any()))
+                .thenReturn(List.of());
+        when(settingsRepository.findById("ws1"))
+                .thenReturn(Optional.of(new BookslotWorkspaceSettings().setBookingLeadDays(7)));
+
+        BookslotAvailabilityService availability = new BookslotAvailabilityService(
+                workspaceRepository,
+                treatmentRepository,
+                reservationRepository,
+                new BookslotReservationPolicy(reservationRepository, settingsRepository));
+        PublicAvailabilityDto dto = availability.slots("ws1", "t1", beyond, beyond);
+        assertTrue(dto.getSlotsByDate().get(beyond.toString()).isEmpty());
+    }
+
+    @Test
     void resolveSlotDuration_hourlyRequiresParam() {
         BookslotTreatment t = new BookslotTreatment().setPricing(new BookslotTreatmentPricing()
                 .setMode(BookslotPricingMode.HOURLY)
@@ -189,5 +233,11 @@ class BookslotAvailabilityServiceTest {
                 () -> BookslotAvailabilityService.resolveSlotDuration(t, null));
         assertEquals("duration_required", missing.getReason());
         assertEquals(90, BookslotAvailabilityService.resolveSlotDuration(t, 90));
+    }
+
+    private static BookslotReservationPolicy policyWithDefaultLead() {
+        BookslotWorkspaceSettingsRepository settings = mock(BookslotWorkspaceSettingsRepository.class);
+        when(settings.findById(any())).thenReturn(Optional.empty());
+        return new BookslotReservationPolicy(null, settings);
     }
 }
