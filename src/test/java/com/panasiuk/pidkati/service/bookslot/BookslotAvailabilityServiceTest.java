@@ -1,20 +1,30 @@
 package com.panasiuk.pidkati.service.bookslot;
 
+import com.panasiuk.pidkati.dto.bookslot.PublicAvailabilityDto;
 import com.panasiuk.pidkati.dto.bookslot.PublicSlotDto;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.bookslot.ReservationTreatmentSnapshot;
 import com.panasiuk.pidkati.model.bookslot.WeeklyHourBlock;
+import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class BookslotAvailabilityServiceTest {
 
@@ -85,5 +95,63 @@ class BookslotAvailabilityServiceTest {
         assertTrue(!times.contains("13:00"));
         assertTrue(!times.contains("14:00"));
         assertTrue(times.contains("15:00"));
+    }
+
+    @Test
+    void slots_excludesMorningStartsBlockedByPreviousEveningMaxOccupancy() {
+        ZoneId zone = ZoneId.of("Europe/Prague");
+        LocalDate eveningDay = LocalDate.now(zone).plusDays(3);
+        LocalDate nextDay = eveningDay.plusDays(1);
+        Instant eveningStart = eveningDay.atTime(22, 0).atZone(zone).toInstant();
+
+        BookslotWorkspace workspace = new BookslotWorkspace()
+                .setId("ws1")
+                .setPublished(true)
+                .setIanaTimeZone("Europe/Prague")
+                .setWeeklyHours(List.of(new WeeklyHourBlock()
+                        .setDayOfWeek(nextDay.getDayOfWeek().getValue())
+                        .setOpensAt("09:00")
+                        .setClosesAt("16:00")
+                        .setClosed(false)));
+        BookslotTreatment treatment = new BookslotTreatment()
+                .setId("t1")
+                .setWorkspaceId("ws1")
+                .setPublished(true)
+                .setDurationMinutes(60)
+                .setBufferMinutes(0);
+        BookslotReservation overnight = new BookslotReservation()
+                .setWorkspaceId("ws1")
+                .setStatus(BookslotReservationStatus.CONFIRMED)
+                .setStartsAt(eveningStart)
+                .setTreatmentSnapshot(new ReservationTreatmentSnapshot()
+                        .setDurationMinutes(60)
+                        .setBufferMinutes(12 * 60));
+
+        BookslotWorkspaceRepository workspaceRepository = mock(BookslotWorkspaceRepository.class);
+        BookslotTreatmentRepository treatmentRepository = mock(BookslotTreatmentRepository.class);
+        BookslotReservationRepository reservationRepository = mock(BookslotReservationRepository.class);
+        when(workspaceRepository.findById("ws1")).thenReturn(Optional.of(workspace));
+        when(treatmentRepository.findById("t1")).thenReturn(Optional.of(treatment));
+        when(reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(
+                        eq("ws1"), any(), any()))
+                .thenAnswer(invocation -> {
+                    Instant from = invocation.getArgument(1);
+                    Instant to = invocation.getArgument(2);
+                    if (!overnight.getStartsAt().isBefore(from) && !overnight.getStartsAt().isAfter(to)) {
+                        return List.of(overnight);
+                    }
+                    return List.of();
+                });
+
+        BookslotAvailabilityService availability = new BookslotAvailabilityService(
+                workspaceRepository, treatmentRepository, reservationRepository, policy);
+        PublicAvailabilityDto dto = availability.slots("ws1", "t1", nextDay, nextDay);
+        List<String> times = dto.getSlotsByDate().get(nextDay.toString()).stream()
+                .map(PublicSlotDto::getLocalTime)
+                .toList();
+
+        assertTrue(!times.contains("09:00"));
+        assertTrue(!times.contains("10:45"));
+        assertTrue(times.contains("11:00"));
     }
 }

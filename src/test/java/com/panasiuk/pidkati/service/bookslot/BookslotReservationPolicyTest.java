@@ -19,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -133,6 +134,34 @@ class BookslotReservationPolicyTest {
 
         Instant at15 = at13.plusSeconds(7200);
         assertDoesNotThrow(() -> policy.assertNoOverlap("ws1", at15, 60, 0));
+    }
+
+    @Test
+    void assertNoOverlap_looksBack24HoursForMaxOccupancy() {
+        Instant startsAt = Instant.parse("2030-06-15T12:00:00Z");
+        Instant existingStart = startsAt.minus(24, ChronoUnit.HOURS).plus(1, ChronoUnit.MINUTES);
+        BookslotReservation existing = new BookslotReservation()
+                .setWorkspaceId("ws1")
+                .setStatus(BookslotReservationStatus.CONFIRMED)
+                .setStartsAt(existingStart)
+                .setTreatmentSnapshot(new ReservationTreatmentSnapshot()
+                        .setDurationMinutes(12 * 60)
+                        .setBufferMinutes(12 * 60));
+        when(reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(
+                        eq("ws1"), any(), any()))
+                .thenAnswer(invocation -> {
+                    Instant from = invocation.getArgument(1);
+                    Instant to = invocation.getArgument(2);
+                    if (!existingStart.isBefore(from) && !existingStart.isAfter(to)) {
+                        return List.of(existing);
+                    }
+                    return List.of();
+                });
+
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class, () -> policy.assertNoOverlap("ws1", startsAt, 60, 0));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("slot_conflict", ex.getReason());
     }
 
     @Test

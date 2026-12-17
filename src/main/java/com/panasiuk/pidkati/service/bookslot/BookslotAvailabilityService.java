@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -50,7 +51,8 @@ public class BookslotAvailabilityService {
         Instant rangeStart = from.atStartOfDay(zone).toInstant();
         Instant rangeEnd = to.plusDays(1).atStartOfDay(zone).toInstant();
         List<BookslotReservation> existing =
-                reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(workspaceId, rangeStart, rangeEnd);
+                reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(
+                        workspaceId, rangeStart.minus(24, ChronoUnit.HOURS), rangeEnd);
 
         int duration = treatment.getDurationMinutes();
         int occupied = BookslotSlotOccupancy.occupiedMinutes(duration, treatment.getBufferMinutes());

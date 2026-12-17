@@ -81,8 +81,8 @@ public class BookslotReservationPolicy {
 
     void assertNoOverlap(String workspaceId, Instant startsAt, int durationMinutes, int bufferMinutes) {
         int occupied = BookslotSlotOccupancy.occupiedMinutes(durationMinutes, bufferMinutes);
-        Instant windowStart = startsAt.minus(12, ChronoUnit.HOURS);
-        Instant windowEnd = startsAt.plus(12, ChronoUnit.HOURS).plusSeconds(occupied * 60L);
+        Instant windowStart = startsAt.minus(24, ChronoUnit.HOURS);
+        Instant windowEnd = startsAt.plusSeconds(occupied * 60L).plus(24, ChronoUnit.HOURS);
         List<BookslotReservation> existing =
                 reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(workspaceId, windowStart, windowEnd);
         if (overlapsExisting(startsAt, occupied, existing)) {
