@@ -95,8 +95,10 @@ public class BookslotPublicRestController {
             @RequestParam String workspaceId,
             @RequestParam String treatmentId,
             @RequestParam String from,
-            @RequestParam String to) {
-        return availabilityService.slots(workspaceId, treatmentId, LocalDate.parse(from), LocalDate.parse(to));
+            @RequestParam String to,
+            @RequestParam(required = false) Integer durationMinutes) {
+        return availabilityService.slots(workspaceId, treatmentId, LocalDate.parse(from), LocalDate.parse(to),
+                durationMinutes);
     }
 
     @PostMapping("/reservations:request")
