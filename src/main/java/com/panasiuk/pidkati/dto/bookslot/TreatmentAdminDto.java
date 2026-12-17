@@ -1,6 +1,7 @@
 package com.panasiuk.pidkati.dto.bookslot;
 
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatmentPricing;
 import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.service.bookslot.BookslotResultAssetLayouts;
 import lombok.Getter;
@@ -24,6 +25,7 @@ public class TreatmentAdminDto {
     private long priceMinorUnits;
     private String currency;
     private int durationMinutes;
+    private BookslotTreatmentPricing pricing;
     private String coverAssetPath;
     private List<String> resultAssetPaths;
     private List<HeroSlideLayout> resultAssetLayouts;
@@ -37,7 +39,7 @@ public class TreatmentAdminDto {
     private Map<String, List<String>> manualLocalesByField;
 
     public static TreatmentAdminDto fromEntity(BookslotTreatment t) {
-        return new TreatmentAdminDto()
+        TreatmentAdminDto dto = new TreatmentAdminDto()
                 .setId(t.getId())
                 .setWorkspaceId(t.getWorkspaceId())
                 .setTitlesByLocale(t.getTitlesByLocale() != null ? new LinkedHashMap<>(t.getTitlesByLocale()) : new LinkedHashMap<>())
@@ -55,10 +57,17 @@ public class TreatmentAdminDto {
                 .setManualLocalesByField(t.getManualLocalesByField() != null
                         ? copyManuals(t.getManualLocalesByField())
                         : new LinkedHashMap<>());
+        BookslotTreatmentPricing resolved = BookslotTreatmentPricing.resolve(t);
+        dto.setPricing(resolved);
+        dto.setPriceMinorUnits(resolved.getAmountMinorUnits());
+        dto.setDurationMinutes(BookslotTreatmentPricing.isHourly(resolved)
+                ? resolved.getMinDurationMinutes()
+                : resolved.getDurationMinutes());
+        return dto;
     }
 
     public BookslotTreatment toEntity() {
-        return new BookslotTreatment()
+        BookslotTreatment entity = new BookslotTreatment()
                 .setId(id)
                 .setWorkspaceId(workspaceId)
                 .setTitlesByLocale(titlesByLocale != null ? new LinkedHashMap<>(titlesByLocale) : new LinkedHashMap<>())
@@ -77,6 +86,15 @@ public class TreatmentAdminDto {
                 .setManualLocalesByField(manualLocalesByField != null
                         ? copyManuals(manualLocalesByField)
                         : new LinkedHashMap<>());
+        BookslotTreatmentPricing resolved = pricing != null && pricing.getMode() != null
+                ? pricing
+                : BookslotTreatmentPricing.resolve(entity);
+        try {
+            BookslotTreatmentPricing.applyMirrors(entity, resolved);
+        } catch (IllegalArgumentException ignored) {
+            entity.setPricing(resolved);
+        }
+        return entity;
     }
 
     private static Map<String, List<String>> copyManuals(Map<String, List<String>> manuals) {

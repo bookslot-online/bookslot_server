@@ -1,6 +1,7 @@
 package com.panasiuk.pidkati.dto.bookslot;
 
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatmentPricing;
 import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.service.bookslot.BookslotCurrency;
 import com.panasiuk.pidkati.service.bookslot.BookslotResultAssetLayouts;
@@ -25,6 +26,7 @@ public class TreatmentPublicDto {
     private long priceMinorUnits;
     private String currency;
     private int durationMinutes;
+    private BookslotTreatmentPricing pricing;
     private String coverAssetPath;
     private List<String> resultAssetPaths;
     private List<HeroSlideLayout> resultAssetLayouts;
@@ -35,7 +37,7 @@ public class TreatmentPublicDto {
     }
 
     public static TreatmentPublicDto fromEntity(BookslotTreatment t, String workspaceDefaultCurrency) {
-        return new TreatmentPublicDto()
+        TreatmentPublicDto dto = new TreatmentPublicDto()
                 .setId(t.getId())
                 .setWorkspaceId(t.getWorkspaceId())
                 .setTitlesByLocale(t.getTitlesByLocale() != null ? new LinkedHashMap<>(t.getTitlesByLocale()) : new LinkedHashMap<>())
@@ -49,5 +51,12 @@ public class TreatmentPublicDto {
                 .setResultAssetLayouts(BookslotResultAssetLayouts.align(
                         t.getResultAssetPaths(), t.getResultAssetLayouts()))
                 .setSortIndex(t.getSortIndex());
+        BookslotTreatmentPricing resolved = BookslotTreatmentPricing.resolve(t);
+        dto.setPricing(resolved);
+        dto.setPriceMinorUnits(resolved.getAmountMinorUnits());
+        dto.setDurationMinutes(BookslotTreatmentPricing.isHourly(resolved)
+                ? resolved.getMinDurationMinutes()
+                : resolved.getDurationMinutes());
+        return dto;
     }
 }

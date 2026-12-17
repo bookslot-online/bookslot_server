@@ -3,7 +3,9 @@ package com.panasiuk.pidkati.service.bookslot;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentCategoryRewriteDto;
 import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
+import com.panasiuk.pidkati.model.bookslot.BookslotPricingMode;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatmentPricing;
 import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
@@ -56,6 +58,7 @@ public class BookslotAdminTreatmentService {
         }
 
         applyCurrency(dto);
+        applyPricing(dto);
         BookslotTreatment entity = dto.toEntity();
         entity.setResultAssetLayouts(BookslotResultAssetLayouts.align(
                 entity.getResultAssetPaths(), dto.getResultAssetLayouts()));
@@ -83,6 +86,7 @@ public class BookslotAdminTreatmentService {
         }
         BookslotWorkspace workspace = loadWorkspace(existing.getWorkspaceId());
         applyCurrency(dto);
+        applyPricing(dto);
         String previousSource = workspace.getContentSourceLocale();
         OwnerCopyTranslationService.CopyPersistResult copy =
                 ownerCopyTranslationService.persistTreatmentSource(existing, dto, workspace);
@@ -289,6 +293,25 @@ public class BookslotAdminTreatmentService {
             dto.setCurrency(BookslotCurrency.optionalOverride(dto.getCurrency()));
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+    }
+
+    private static void applyPricing(TreatmentAdminDto dto) {
+        boolean nested = dto.getPricing() != null && dto.getPricing().getMode() != null;
+        BookslotTreatmentPricing candidate = nested
+                ? dto.getPricing()
+                : new BookslotTreatmentPricing()
+                        .setMode(BookslotPricingMode.FIXED)
+                        .setAmountMinorUnits(dto.getPriceMinorUnits())
+                        .setDurationMinutes(dto.getDurationMinutes());
+        try {
+            BookslotTreatmentPricing.validate(candidate);
+            dto.setPricing(candidate);
+        } catch (IllegalArgumentException ex) {
+            if (nested) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+            }
+            dto.setPricing(candidate);
         }
     }
 

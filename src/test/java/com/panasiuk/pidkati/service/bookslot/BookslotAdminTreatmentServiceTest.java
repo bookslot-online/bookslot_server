@@ -2,7 +2,9 @@ package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentCategoryRewriteDto;
+import com.panasiuk.pidkati.model.bookslot.BookslotPricingMode;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatmentPricing;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.model.users.User;
@@ -85,6 +87,45 @@ class BookslotAdminTreatmentServiceTest {
         assertEquals("Manicure", saved.getTitlesByLocale().get("en"));
         verify(translator, never()).translate(anyString(), anyString(), anyList());
         verify(workspaceTranslateAllService, never()).enqueueTreatments(anyString(), anyList());
+    }
+
+    @Test
+    void create_hourlyPersistsPricingAndMirrors() {
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(new BookslotWorkspace().setId("ws")));
+        when(treatmentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        TreatmentAdminDto saved = service.create(new TreatmentAdminDto()
+                .setWorkspaceId("ws")
+                .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "Photo")))
+                .setPricing(new BookslotTreatmentPricing()
+                        .setMode(BookslotPricingMode.HOURLY)
+                        .setAmountMinorUnits(150000)
+                        .setMinDurationMinutes(60)
+                        .setMaxDurationMinutes(240)));
+
+        assertEquals(BookslotPricingMode.HOURLY, saved.getPricing().getMode());
+        assertEquals(150000L, saved.getPriceMinorUnits());
+        assertEquals(60, saved.getDurationMinutes());
+        ArgumentCaptor<BookslotTreatment> cap = ArgumentCaptor.forClass(BookslotTreatment.class);
+        verify(treatmentRepository).save(cap.capture());
+        assertEquals(60, cap.getValue().getPricing().getMinDurationMinutes());
+    }
+
+    @Test
+    void create_rejectsHourlyWithBadRange() {
+        when(workspaceRepository.findById("ws")).thenReturn(Optional.of(new BookslotWorkspace().setId("ws")));
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                service.create(new TreatmentAdminDto()
+                        .setWorkspaceId("ws")
+                        .setTitlesByLocale(new LinkedHashMap<>(Map.of("uk", "Photo")))
+                        .setPricing(new BookslotTreatmentPricing()
+                                .setMode(BookslotPricingMode.HOURLY)
+                                .setAmountMinorUnits(150000)
+                                .setMinDurationMinutes(45)
+                                .setMaxDurationMinutes(120))));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("pricing_invalid", ex.getReason());
+        verify(treatmentRepository, never()).save(any());
     }
 
     @Test
