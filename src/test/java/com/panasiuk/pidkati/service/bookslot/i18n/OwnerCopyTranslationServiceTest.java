@@ -2,8 +2,11 @@ package com.panasiuk.pidkati.service.bookslot.i18n;
 
 import com.panasiuk.pidkati.dto.bookslot.OwnerCopyLocaleTranslateFieldDto;
 import com.panasiuk.pidkati.dto.bookslot.OwnerCopyLocaleTranslateRequest;
+import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
 import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
 import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
+import com.panasiuk.pidkati.model.bookslot.BookingQuestion;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -111,5 +114,25 @@ class OwnerCopyTranslationServiceTest {
         assertTrue(result.needsTranslation());
         assertEquals(uk, workspace.getTaglineByLocale().get("uk"));
         assertEquals("uk", workspace.getContentSourceLocale());
+    }
+
+    @Test
+    void persistTreatmentSource_copiesSourceLocalePromptOntoQuestion() {
+        BookslotTreatment treatment = new BookslotTreatment().setId("trt_1");
+        BookslotWorkspace workspace = new BookslotWorkspace().setId("ws");
+
+        new OwnerCopyTranslationService(translator).persistTreatmentSource(
+                treatment,
+                new TreatmentAdminDto()
+                        .setSourceLocale("uk")
+                        .setBookingQuestions(List.of(new BookingQuestion()
+                                .setId("q_loc")
+                                .setRequired(true)
+                                .setPromptByLocale(new LinkedHashMap<>(Map.of("uk", "Де зйомка?"))))),
+                workspace);
+
+        assertEquals(1, treatment.getBookingQuestions().size());
+        assertEquals("Де зйомка?", treatment.getBookingQuestions().get(0).getPromptByLocale().get("uk"));
+        assertEquals("q_loc", treatment.getBookingQuestions().get(0).getId());
     }
 }

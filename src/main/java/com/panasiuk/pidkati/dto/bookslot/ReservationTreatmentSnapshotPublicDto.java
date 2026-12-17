@@ -17,6 +17,7 @@ public class ReservationTreatmentSnapshotPublicDto {
     private long priceMinorUnits;
     private String currency;
     private int durationMinutes;
+    private int bufferMinutes;
 
     public static ReservationTreatmentSnapshotPublicDto fromEmbed(ReservationTreatmentSnapshot s) {
         if (s == null) {
@@ -27,6 +28,7 @@ public class ReservationTreatmentSnapshotPublicDto {
                 .setTitlesByLocale(s.getTitlesByLocale() != null ? new LinkedHashMap<>(s.getTitlesByLocale()) : new LinkedHashMap<>())
                 .setPriceMinorUnits(s.getPriceMinorUnits())
                 .setCurrency(s.getCurrency())
-                .setDurationMinutes(s.getDurationMinutes());
+                .setDurationMinutes(s.getDurationMinutes())
+                .setBufferMinutes(s.getBufferMinutes());
     }
 }

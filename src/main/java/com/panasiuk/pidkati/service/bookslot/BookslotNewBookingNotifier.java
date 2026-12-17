@@ -2,6 +2,7 @@ package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.common.utils.ExceptionDiagnostics;
 import com.panasiuk.pidkati.config.OAuthProperties;
+import com.panasiuk.pidkati.model.bookslot.BookingAnswer;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.users.User;
@@ -73,7 +74,17 @@ public class BookslotNewBookingNotifier {
                 ZonedDateTime whenAt = zonedStart(reservation.getStartsAt(), recipient.getZoneId());
                 String when = whenAt.format(WHEN);
                 String workspaceName = localizedTitle(workspace.getTitlesByLocale(), locale);
-                sendEmail(recipient, locale, calendarUrl, service, when, guest, guestPhone, guestInstagram, workspaceName);
+                sendEmail(
+                        recipient,
+                        locale,
+                        calendarUrl,
+                        service,
+                        when,
+                        guest,
+                        guestPhone,
+                        guestInstagram,
+                        workspaceName,
+                        reservation.getBookingAnswers());
             }
 
             String locale = StringUtils.defaultIfBlank(primary.getLocale(), "en");
@@ -132,13 +143,22 @@ public class BookslotNewBookingNotifier {
             String guest,
             String guestPhone,
             String guestInstagramHandle,
-            String workspaceName) {
+            String workspaceName,
+            List<BookingAnswer> answers) {
         if (StringUtils.isBlank(owner.getEmail())) {
             return;
         }
         try {
             EmailContent content = emailTemplateService.generateNewBooking(
-                    locale, calendarUrl, service, when, guest, guestPhone, guestInstagramHandle, workspaceName);
+                    locale,
+                    calendarUrl,
+                    service,
+                    when,
+                    guest,
+                    guestPhone,
+                    guestInstagramHandle,
+                    workspaceName,
+                    answers != null ? answers : List.of());
             emailService.sendEmail(EmailRequest.of(
                     owner.getEmail(),
                     content.subject(),

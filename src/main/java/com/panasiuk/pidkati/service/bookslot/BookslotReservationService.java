@@ -2,15 +2,20 @@ package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.CreateAdminReservationDto;
 import com.panasiuk.pidkati.dto.bookslot.CreateBusyBlockDto;
+import com.panasiuk.pidkati.dto.bookslot.BookingAnswerRequest;
 import com.panasiuk.pidkati.dto.bookslot.CreateReservationRequestDto;
 import com.panasiuk.pidkati.dto.bookslot.PatronAdminDto;
 import com.panasiuk.pidkati.dto.bookslot.ReservationPublicDto;
+import com.panasiuk.pidkati.model.bookslot.BookingAnswer;
+import com.panasiuk.pidkati.model.bookslot.BookingQuestion;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
+import com.panasiuk.pidkati.model.bookslot.BookslotSlotOccupancyTick;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.ReservationTreatmentSnapshot;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotSlotOccupancyRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
@@ -20,6 +25,7 @@ import com.panasiuk.pidkati.config.bookslot.BookslotNotifyExecutorConfig;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -30,7 +36,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -47,6 +55,8 @@ public class BookslotReservationService {
     private final BookslotNewBookingNotifier newBookingNotifier;
     private final TaskExecutor bookingNotifyExecutor;
     private final BookslotSecurityAuditService auditService;
+    private final BookslotWorkspaceBookingLock bookingLock;
+    private final BookslotSlotOccupancyRepository occupancyRepository;
 
     public BookslotReservationService(
             BookslotReservationRepository reservationRepository,
@@ -59,7 +69,9 @@ public class BookslotReservationService {
             BookslotBillingService billingService,
             BookslotNewBookingNotifier newBookingNotifier,
             @Qualifier(BookslotNotifyExecutorConfig.EXECUTOR_NAME) TaskExecutor bookingNotifyExecutor,
-            BookslotSecurityAuditService auditService) {
+            BookslotSecurityAuditService auditService,
+            BookslotWorkspaceBookingLock bookingLock,
+            BookslotSlotOccupancyRepository occupancyRepository) {
         this.reservationRepository = reservationRepository;
         this.treatmentRepository = treatmentRepository;
         this.workspaceRepository = workspaceRepository;
@@ -71,6 +83,8 @@ public class BookslotReservationService {
         this.newBookingNotifier = newBookingNotifier;
         this.bookingNotifyExecutor = bookingNotifyExecutor;
         this.auditService = auditService;
+        this.bookingLock = bookingLock;
+        this.occupancyRepository = occupancyRepository;
     }
 
     public ReservationPublicDto requestReservation(CreateReservationRequestDto request) {
@@ -110,14 +124,13 @@ public class BookslotReservationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "starts_at_invalid");
         }
 
-        reservationPolicy.assertBookable(workspace, startsAt, treatment.getDurationMinutes());
-
         ReservationTreatmentSnapshot snapshot = new ReservationTreatmentSnapshot()
                 .setTreatmentId(treatment.getId())
                 .setTitlesByLocale(treatment.getTitlesByLocale())
                 .setPriceMinorUnits(treatment.getPriceMinorUnits())
                 .setCurrency(BookslotCurrency.resolve(workspace.getDefaultCurrency(), treatment.getCurrency()))
-                .setDurationMinutes(treatment.getDurationMinutes());
+                .setDurationMinutes(treatment.getDurationMinutes())
+                .setBufferMinutes(treatment.getBufferMinutes());
 
         String visitorLocale = AppLocales.normalize(request.getVisitorLocale());
         String patronId = patronService.upsertFromGuest(
@@ -127,8 +140,9 @@ public class BookslotReservationService {
                 guestPhone,
                 visitorLocale);
 
+        String reservationId = newReservationId();
         BookslotReservation reservation = new BookslotReservation()
-                .setId("rsv_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12))
+                .setId(reservationId)
                 .setVersion(0)
                 .setWorkspaceId(request.getWorkspaceId())
                 .setPatronId(patronId)
@@ -142,7 +156,15 @@ public class BookslotReservationService {
                 .setStatus(BookslotReservationStatus.PENDING)
                 .setGuestConsentAt(guestConsentAt);
 
-        BookslotReservation saved = reservationRepository.save(reservation);
+        int duration = treatment.getDurationMinutes();
+        int buffer = treatment.getBufferMinutes();
+        BookslotReservation saved = bookingLock.withLock(request.getWorkspaceId(), () -> {
+            reservation.setBookingAnswers(snapshotAnswers(
+                    treatment.getBookingQuestions(), request.getBookingAnswers()));
+            reservationPolicy.assertBookable(workspace, startsAt, duration, buffer);
+            occupy(request.getWorkspaceId(), reservationId, startsAt, duration, buffer);
+            return saveOccupied(reservation);
+        });
         bookingNotifyExecutor.execute(() -> {
             try {
                 newBookingNotifier.notifyOwner(workspace, saved);
@@ -189,27 +211,33 @@ public class BookslotReservationService {
         titles.put("en", note);
         titles.put("cs", note);
 
-        List<ReservationPublicDto> created = new ArrayList<>();
-        for (int i = 0; i < weeks; i++) {
-            Instant startsAt = firstStart.plus(i * 7L, ChronoUnit.DAYS);
-            reservationPolicy.assertNoOverlap(dto.getWorkspaceId(), startsAt, dto.getDurationMinutes());
-            ReservationTreatmentSnapshot snapshot = new ReservationTreatmentSnapshot()
-                    .setTreatmentId("")
-                    .setTitlesByLocale(titles)
-                    .setPriceMinorUnits(0)
-                    .setDurationMinutes(dto.getDurationMinutes());
-            BookslotReservation reservation = new BookslotReservation()
-                    .setId("rsv_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12))
-                    .setVersion(0)
-                    .setWorkspaceId(dto.getWorkspaceId())
-                    .setGuestGivenName(note)
-                    .setGuestFamilyName("")
-                    .setTreatmentSnapshot(snapshot)
-                    .setStartsAt(startsAt)
-                    .setStatus(BookslotReservationStatus.BLOCKED);
-            created.add(ReservationPublicDto.fromEntity(reservationRepository.save(reservation)));
-        }
-        return created;
+        String noteFinal = note;
+        return bookingLock.withLock(dto.getWorkspaceId(), () -> {
+            List<ReservationPublicDto> created = new ArrayList<>();
+            for (int i = 0; i < weeks; i++) {
+                Instant startsAt = firstStart.plus(i * 7L, ChronoUnit.DAYS);
+                reservationPolicy.assertNoOverlap(dto.getWorkspaceId(), startsAt, dto.getDurationMinutes(), 0);
+                ReservationTreatmentSnapshot snapshot = new ReservationTreatmentSnapshot()
+                        .setTreatmentId("")
+                        .setTitlesByLocale(titles)
+                        .setPriceMinorUnits(0)
+                        .setDurationMinutes(dto.getDurationMinutes())
+                        .setBufferMinutes(0);
+                String reservationId = newReservationId();
+                BookslotReservation reservation = new BookslotReservation()
+                        .setId(reservationId)
+                        .setVersion(0)
+                        .setWorkspaceId(dto.getWorkspaceId())
+                        .setGuestGivenName(noteFinal)
+                        .setGuestFamilyName("")
+                        .setTreatmentSnapshot(snapshot)
+                        .setStartsAt(startsAt)
+                        .setStatus(BookslotReservationStatus.BLOCKED);
+                occupy(dto.getWorkspaceId(), reservationId, startsAt, dto.getDurationMinutes(), 0);
+                created.add(ReservationPublicDto.fromEntity(saveOccupied(reservation)));
+            }
+            return created;
+        });
     }
 
     public ReservationPublicDto createAdminReservation(CreateAdminReservationDto dto) {
@@ -253,29 +281,33 @@ public class BookslotReservationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "duration_invalid");
         }
 
-        reservationPolicy.assertNoOverlap(dto.getWorkspaceId(), startsAt, durationMinutes);
+        int buffer = treatment.getBufferMinutes();
+        return bookingLock.withLock(dto.getWorkspaceId(), () -> {
+            reservationPolicy.assertNoOverlap(dto.getWorkspaceId(), startsAt, durationMinutes, buffer);
+            ReservationTreatmentSnapshot snapshot = new ReservationTreatmentSnapshot()
+                    .setTreatmentId(treatment.getId())
+                    .setTitlesByLocale(treatment.getTitlesByLocale())
+                    .setPriceMinorUnits(treatment.getPriceMinorUnits())
+                    .setCurrency(BookslotCurrency.resolve(workspace.getDefaultCurrency(), treatment.getCurrency()))
+                    .setDurationMinutes(durationMinutes)
+                    .setBufferMinutes(buffer);
 
-        ReservationTreatmentSnapshot snapshot = new ReservationTreatmentSnapshot()
-                .setTreatmentId(treatment.getId())
-                .setTitlesByLocale(treatment.getTitlesByLocale())
-                .setPriceMinorUnits(treatment.getPriceMinorUnits())
-                .setCurrency(BookslotCurrency.resolve(workspace.getDefaultCurrency(), treatment.getCurrency()))
-                .setDurationMinutes(durationMinutes);
-
-        BookslotReservation reservation = new BookslotReservation()
-                .setId("rsv_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12))
-                .setVersion(0)
-                .setWorkspaceId(dto.getWorkspaceId())
-                .setPatronId(patron.getId())
-                .setGuestGivenName(trim(patron.getGivenName()))
-                .setGuestFamilyName(trim(patron.getFamilyName()))
-                .setGuestPhone(patron.getPhoneE164())
-                .setVisitorLocale(AppLocales.normalize(patron.getLocale()))
-                .setTreatmentSnapshot(snapshot)
-                .setStartsAt(startsAt)
-                .setStatus(BookslotReservationStatus.CONFIRMED);
-
-        return ReservationPublicDto.fromEntity(reservationRepository.save(reservation));
+            String reservationId = newReservationId();
+            BookslotReservation reservation = new BookslotReservation()
+                    .setId(reservationId)
+                    .setVersion(0)
+                    .setWorkspaceId(dto.getWorkspaceId())
+                    .setPatronId(patron.getId())
+                    .setGuestGivenName(trim(patron.getGivenName()))
+                    .setGuestFamilyName(trim(patron.getFamilyName()))
+                    .setGuestPhone(patron.getPhoneE164())
+                    .setVisitorLocale(AppLocales.normalize(patron.getLocale()))
+                    .setTreatmentSnapshot(snapshot)
+                    .setStartsAt(startsAt)
+                    .setStatus(BookslotReservationStatus.CONFIRMED);
+            occupy(dto.getWorkspaceId(), reservationId, startsAt, durationMinutes, buffer);
+            return ReservationPublicDto.fromEntity(saveOccupied(reservation));
+        });
     }
 
     public List<ReservationPublicDto> listForWorkspace(String workspaceId, Instant from, Instant to) {
@@ -290,6 +322,9 @@ public class BookslotReservationService {
         BookslotReservation reservation = reservationRepository.findById(reservationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "reservation_not_found"));
         workspaceGuard.assertCanAccessWorkspace(reservation.getWorkspaceId());
+        if (status == BookslotReservationStatus.CANCELLED) {
+            occupancyRepository.deleteByReservationId(reservationId);
+        }
         reservation.setStatus(status);
         return ReservationPublicDto.fromEntity(reservationRepository.save(reservation));
     }
@@ -311,7 +346,41 @@ public class BookslotReservationService {
                 reservationId,
                 reservation.getWorkspaceId(),
                 BookslotSecurityAuditService.compactSnapshot(snapshot));
+        occupancyRepository.deleteByReservationId(reservationId);
         reservationRepository.deleteById(reservationId);
+    }
+
+    private void occupy(String workspaceId, String reservationId, Instant startsAt, int duration, int buffer) {
+        List<BookslotSlotOccupancyTick> ticks = new ArrayList<>();
+        for (Instant t : BookslotSlotOccupancy.ticks(startsAt, BookslotSlotOccupancy.occupiedMinutes(duration, buffer))) {
+            ticks.add(new BookslotSlotOccupancyTick()
+                    .setId("occ_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16))
+                    .setWorkspaceId(workspaceId)
+                    .setSlotStart(t)
+                    .setReservationId(reservationId));
+        }
+        if (ticks.isEmpty()) {
+            return;
+        }
+        try {
+            occupancyRepository.saveAll(ticks);
+        } catch (DuplicateKeyException ex) {
+            occupancyRepository.deleteByReservationId(reservationId);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "slot_conflict");
+        }
+    }
+
+    private BookslotReservation saveOccupied(BookslotReservation reservation) {
+        try {
+            return reservationRepository.save(reservation);
+        } catch (RuntimeException ex) {
+            occupancyRepository.deleteByReservationId(reservation.getId());
+            throw ex;
+        }
+    }
+
+    private static String newReservationId() {
+        return "rsv_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     }
 
     private static Instant requireGuestConsent(String guestConsentAt) {
@@ -323,6 +392,45 @@ public class BookslotReservationService {
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "guest_consent_required");
         }
+    }
+
+    static List<BookingAnswer> snapshotAnswers(List<BookingQuestion> questions, List<BookingAnswerRequest> incoming) {
+        if (questions == null || questions.isEmpty()) {
+            return List.of();
+        }
+        Map<String, String> byId = new LinkedHashMap<>();
+        if (incoming != null) {
+            for (BookingAnswerRequest a : incoming) {
+                if (a == null || a.getQuestionId() == null) {
+                    continue;
+                }
+                byId.put(a.getQuestionId(), trim(a.getAnswer()));
+            }
+        }
+        List<BookingAnswer> out = new ArrayList<>();
+        for (BookingQuestion q : questions) {
+            String answer = byId.get(q.getId());
+            if (answer != null && answer.length() > 200) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "booking_answer_invalid");
+            }
+            boolean blank = answer == null || answer.isBlank();
+            if (q.isRequired() && blank) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "booking_answer_required");
+            }
+            if (!blank) {
+                out.add(new BookingAnswer()
+                        .setQuestionId(q.getId())
+                        .setPromptByLocale(q.getPromptByLocale() == null ? Map.of() : new LinkedHashMap<>(q.getPromptByLocale()))
+                        .setAnswer(answer.trim()));
+            }
+        }
+        Set<String> known = questions.stream().map(BookingQuestion::getId).collect(Collectors.toSet());
+        for (String id : byId.keySet()) {
+            if (!known.contains(id)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "booking_answer_unknown");
+            }
+        }
+        return out;
     }
 
     private static String trim(String s) {

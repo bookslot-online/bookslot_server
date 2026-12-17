@@ -1,15 +1,20 @@
 package com.panasiuk.pidkati.service.bookslot;
 
+import com.panasiuk.pidkati.dto.bookslot.BookingAnswerRequest;
 import com.panasiuk.pidkati.dto.bookslot.CreateAdminReservationDto;
 import com.panasiuk.pidkati.dto.bookslot.CreateBusyBlockDto;
 import com.panasiuk.pidkati.dto.bookslot.CreateReservationRequestDto;
 import com.panasiuk.pidkati.dto.bookslot.PatronAdminDto;
+import com.panasiuk.pidkati.model.bookslot.BookingAnswer;
+import com.panasiuk.pidkati.model.bookslot.BookingQuestion;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.users.User;
+import com.panasiuk.pidkati.model.bookslot.BookslotSlotOccupancyTick;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotSlotOccupancyRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
@@ -18,16 +23,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -36,6 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -64,12 +74,18 @@ class BookslotReservationServiceTest {
     private BookslotNewBookingNotifier newBookingNotifier;
     @Mock
     private BookslotSecurityAuditService auditService;
+    @Mock
+    private BookslotWorkspaceBookingLock bookingLock;
+    @Mock
+    private BookslotSlotOccupancyRepository occupancyRepository;
 
     private BookslotReservationService service;
 
     @BeforeEach
     void setUp() {
         lenient().when(billingService.bookingsEnabled(any())).thenReturn(true);
+        lenient().when(bookingLock.withLock(any(), any())).thenAnswer(inv ->
+                inv.getArgument(1, Supplier.class).get());
         service = newService(Runnable::run);
     }
 
@@ -85,7 +101,9 @@ class BookslotReservationServiceTest {
                 billingService,
                 newBookingNotifier,
                 notifyExecutor,
-                auditService);
+                auditService,
+                bookingLock,
+                occupancyRepository);
     }
 
     @Test
@@ -102,8 +120,9 @@ class BookslotReservationServiceTest {
         var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(req));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         assertEquals("guest_consent_required", ex.getReason());
-        verify(reservationPolicy, never()).assertBookable(any(), any(), anyInt());
+        verify(reservationPolicy, never()).assertBookable(any(), any(), anyInt(), anyInt());
         verify(reservationRepository, never()).save(any());
+        verify(occupancyRepository, never()).saveAll(any());
         verify(phoneNumberNormalizer, never()).normalize(any());
     }
 
@@ -118,8 +137,9 @@ class BookslotReservationServiceTest {
 
         var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(req));
         assertEquals("guest_consent_required", ex.getReason());
-        verify(reservationPolicy, never()).assertBookable(any(), any(), anyInt());
+        verify(reservationPolicy, never()).assertBookable(any(), any(), anyInt(), anyInt());
         verify(reservationRepository, never()).save(any());
+        verify(occupancyRepository, never()).saveAll(any());
     }
 
     @Test
@@ -430,7 +450,8 @@ class BookslotReservationServiceTest {
         assertEquals("Koval", dto.getGuestFamilyName());
         assertEquals("uk", dto.getVisitorLocale());
         assertEquals("trt_gel", dto.getTreatmentSnapshot().getTreatmentId());
-        verify(reservationPolicy).assertNoOverlap("ws_oksananails", java.time.Instant.parse("2026-12-01T10:00:00Z"), 60);
+        verify(reservationPolicy).assertNoOverlap(
+                "ws_oksananails", java.time.Instant.parse("2026-12-01T10:00:00Z"), 60, 0);
     }
 
     @Test
@@ -457,5 +478,168 @@ class BookslotReservationServiceTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.delete("t1"));
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
         verify(reservationRepository, never()).deleteById("t1");
+        verify(occupancyRepository, never()).deleteByReservationId("t1");
+    }
+
+    @Test
+    void requestReservation_requiresRequiredAnswer() {
+        stubValidPublicRequest(0, List.of(requiredLocationQuestion()));
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(validReq()));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("booking_answer_required", ex.getReason());
+        verify(reservationRepository, never()).save(any());
+        verify(occupancyRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void requestReservation_snapshotsPromptAndOmitsBlankOptional() {
+        stubValidPublicRequest(0, List.of(
+                requiredLocationQuestion(),
+                new BookingQuestion()
+                        .setId("q_note")
+                        .setRequired(false)
+                        .setPromptByLocale(Map.of("cs", "Poznámka", "uk", "Нотатка"))));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var dto = service.requestReservation(validReq().setBookingAnswers(List.of(
+                new BookingAnswerRequest().setQuestionId("q_loc").setAnswer("  Studio A  "),
+                new BookingAnswerRequest().setQuestionId("q_note").setAnswer("   "))));
+
+        ArgumentCaptor<BookslotReservation> cap = ArgumentCaptor.forClass(BookslotReservation.class);
+        verify(reservationRepository).save(cap.capture());
+        List<BookingAnswer> stored = cap.getValue().getBookingAnswers();
+        assertEquals(1, stored.size());
+        assertEquals("q_loc", stored.get(0).getQuestionId());
+        assertEquals("Studio A", stored.get(0).getAnswer());
+        assertEquals(Map.of("cs", "Kde focení?", "uk", "Де зйомка?"), stored.get(0).getPromptByLocale());
+        assertEquals(1, dto.getBookingAnswers().size());
+        assertEquals("Studio A", dto.getBookingAnswers().get(0).getAnswer());
+    }
+
+    @Test
+    void requestReservation_rejectsUnknownQuestionId() {
+        stubValidPublicRequest(0, List.of(requiredLocationQuestion()));
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(validReq()
+                .setBookingAnswers(List.of(
+                        new BookingAnswerRequest().setQuestionId("q_loc").setAnswer("Studio A"),
+                        new BookingAnswerRequest().setQuestionId("q_unknown").setAnswer("nope")))));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("booking_answer_unknown", ex.getReason());
+        verify(reservationRepository, never()).save(any());
+    }
+
+    @Test
+    void requestReservation_rejectsAnswerOver200() {
+        stubValidPublicRequest(0, List.of(requiredLocationQuestion()));
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(validReq()
+                .setBookingAnswers(List.of(
+                        new BookingAnswerRequest().setQuestionId("q_loc").setAnswer("x".repeat(201))))));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("booking_answer_invalid", ex.getReason());
+        verify(reservationRepository, never()).save(any());
+    }
+
+    @Test
+    void requestReservation_snapshotsBufferAndInsertsTicksBeforeSave() {
+        stubValidPublicRequest(60);
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.requestReservation(validReq());
+
+        ArgumentCaptor<BookslotReservation> cap = ArgumentCaptor.forClass(BookslotReservation.class);
+        verify(reservationRepository).save(cap.capture());
+        assertEquals(60, cap.getValue().getTreatmentSnapshot().getBufferMinutes());
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<BookslotSlotOccupancyTick>> ticksCap = ArgumentCaptor.forClass(List.class);
+        verify(occupancyRepository).saveAll(ticksCap.capture());
+        assertEquals(8, ticksCap.getValue().size());
+
+        InOrder order = inOrder(occupancyRepository, reservationRepository);
+        order.verify(occupancyRepository).saveAll(any());
+        order.verify(reservationRepository).save(any());
+        verify(reservationPolicy).assertBookable(any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void requestReservation_duplicateTickIsSlotConflict() {
+        stubValidPublicRequest(60);
+        when(occupancyRepository.saveAll(any())).thenThrow(new DuplicateKeyException("dup"));
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(validReq()));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("slot_conflict", ex.getReason());
+        verify(reservationRepository, never()).save(any());
+    }
+
+    @Test
+    void updateStatusCancelled_deletesOccupancyTicks() {
+        when(reservationRepository.findById("rsv_1"))
+                .thenReturn(Optional.of(new BookslotReservation()
+                        .setId("rsv_1")
+                        .setWorkspaceId("ws_oksananails")
+                        .setStatus(BookslotReservationStatus.PENDING)));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.updateStatus("rsv_1", BookslotReservationStatus.CANCELLED);
+
+        verify(occupancyRepository).deleteByReservationId("rsv_1");
+    }
+
+    @Test
+    void delete_deletesOccupancyTicks() {
+        when(reservationRepository.findById("rsv_1"))
+                .thenReturn(Optional.of(new BookslotReservation()
+                        .setId("rsv_1")
+                        .setWorkspaceId("ws_oksananails")));
+        when(workspaceGuard.requireCurrentUser()).thenReturn(new User().setLogin("maria"));
+
+        service.delete("rsv_1");
+
+        verify(occupancyRepository).deleteByReservationId("rsv_1");
+        verify(reservationRepository).deleteById("rsv_1");
+    }
+
+    private void stubValidPublicRequest(int bufferMinutes) {
+        stubValidPublicRequest(bufferMinutes, List.of());
+    }
+
+    private void stubValidPublicRequest(int bufferMinutes, List<BookingQuestion> questions) {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
+        when(treatmentRepository.findById("trt_gel"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_gel")
+                        .setWorkspaceId("ws_oksananails")
+                        .setPublished(true)
+                        .setTitlesByLocale(Map.of("cs", "Gel"))
+                        .setPriceMinorUnits(65000)
+                        .setDurationMinutes(60)
+                        .setBufferMinutes(bufferMinutes)
+                        .setBookingQuestions(questions)));
+        when(patronService.upsertFromGuest(any(), any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
+    }
+
+    private static BookingQuestion requiredLocationQuestion() {
+        return new BookingQuestion()
+                .setId("q_loc")
+                .setRequired(true)
+                .setPromptByLocale(Map.of("cs", "Kde focení?", "uk", "Де зйомка?"));
+    }
+
+    private static CreateReservationRequestDto validReq() {
+        return new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setGuestGivenName("Anna")
+                .setGuestFamilyName("Nová")
+                .setGuestPhone("+420111222333")
+                .setVisitorLocale("cs")
+                .setGuestConsentAt("2026-12-09T12:00:00Z");
     }
 }

@@ -1,5 +1,6 @@
 package com.panasiuk.pidkati.dto.bookslot;
 
+import com.panasiuk.pidkati.model.bookslot.BookingQuestion;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.service.bookslot.BookslotResultAssetLayouts;
@@ -24,6 +25,8 @@ public class TreatmentAdminDto {
     private long priceMinorUnits;
     private String currency;
     private int durationMinutes;
+    private int bufferMinutes;
+    private List<BookingQuestion> bookingQuestions;
     private String coverAssetPath;
     private List<String> resultAssetPaths;
     private List<HeroSlideLayout> resultAssetLayouts;
@@ -46,6 +49,8 @@ public class TreatmentAdminDto {
                 .setPriceMinorUnits(t.getPriceMinorUnits())
                 .setCurrency(t.getCurrency())
                 .setDurationMinutes(t.getDurationMinutes())
+                .setBufferMinutes(t.getBufferMinutes())
+                .setBookingQuestions(copyQuestions(t.getBookingQuestions()))
                 .setCoverAssetPath(t.getCoverAssetPath())
                 .setResultAssetPaths(t.getResultAssetPaths() != null ? new ArrayList<>(t.getResultAssetPaths()) : new ArrayList<>())
                 .setResultAssetLayouts(BookslotResultAssetLayouts.align(
@@ -67,6 +72,8 @@ public class TreatmentAdminDto {
                 .setPriceMinorUnits(priceMinorUnits)
                 .setCurrency(currency)
                 .setDurationMinutes(durationMinutes)
+                .setBufferMinutes(bufferMinutes)
+                .setBookingQuestions(copyQuestions(bookingQuestions))
                 .setCoverAssetPath(coverAssetPath)
                 .setResultAssetPaths(resultAssetPaths != null ? new ArrayList<>(resultAssetPaths) : new ArrayList<>())
                 .setResultAssetLayouts(resultAssetLayouts != null
@@ -77,6 +84,25 @@ public class TreatmentAdminDto {
                 .setManualLocalesByField(manualLocalesByField != null
                         ? copyManuals(manualLocalesByField)
                         : new LinkedHashMap<>());
+    }
+
+    public static List<BookingQuestion> copyQuestions(List<BookingQuestion> questions) {
+        if (questions == null) {
+            return new ArrayList<>();
+        }
+        List<BookingQuestion> copy = new ArrayList<>();
+        for (BookingQuestion q : questions) {
+            if (q == null) {
+                continue;
+            }
+            copy.add(new BookingQuestion()
+                    .setId(q.getId())
+                    .setRequired(q.isRequired())
+                    .setPromptByLocale(q.getPromptByLocale() != null
+                            ? new LinkedHashMap<>(q.getPromptByLocale())
+                            : new LinkedHashMap<>()));
+        }
+        return copy;
     }
 
     private static Map<String, List<String>> copyManuals(Map<String, List<String>> manuals) {

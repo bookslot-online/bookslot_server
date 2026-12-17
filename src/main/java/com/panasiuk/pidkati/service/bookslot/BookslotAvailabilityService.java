@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -50,13 +51,15 @@ public class BookslotAvailabilityService {
         Instant rangeStart = from.atStartOfDay(zone).toInstant();
         Instant rangeEnd = to.plusDays(1).atStartOfDay(zone).toInstant();
         List<BookslotReservation> existing =
-                reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(workspaceId, rangeStart, rangeEnd);
+                reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(
+                        workspaceId, rangeStart.minus(24, ChronoUnit.HOURS), rangeEnd);
 
         int duration = treatment.getDurationMinutes();
+        int occupied = BookslotSlotOccupancy.occupiedMinutes(duration, treatment.getBufferMinutes());
         Instant now = Instant.now();
         Map<String, List<PublicSlotDto>> byDate = new LinkedHashMap<>();
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
-            byDate.put(day.toString(), slotsForDay(workspace, day, zone, duration, existing, now));
+            byDate.put(day.toString(), slotsForDay(workspace, day, zone, duration, occupied, existing, now));
         }
         return new PublicAvailabilityDto().setSlotsByDate(byDate);
     }
@@ -66,6 +69,17 @@ public class BookslotAvailabilityService {
             LocalDate day,
             ZoneId zone,
             int durationMinutes,
+            List<BookslotReservation> existing,
+            Instant now) {
+        return slotsForDay(workspace, day, zone, durationMinutes, durationMinutes, existing, now);
+    }
+
+    List<PublicSlotDto> slotsForDay(
+            BookslotWorkspace workspace,
+            LocalDate day,
+            ZoneId zone,
+            int durationMinutes,
+            int occupiedMinutes,
             List<BookslotReservation> existing,
             Instant now) {
         WeeklyHourBlock block = blockFor(workspace.getWeeklyHours(), day.getDayOfWeek().getValue());
@@ -80,7 +94,7 @@ public class BookslotAvailabilityService {
             if (startsAt.isBefore(now.minusSeconds(60))) {
                 continue;
             }
-            if (reservationPolicy.overlapsExisting(startsAt, durationMinutes, existing)) {
+            if (reservationPolicy.overlapsExisting(startsAt, occupiedMinutes, existing)) {
                 continue;
             }
             slots.add(new PublicSlotDto()

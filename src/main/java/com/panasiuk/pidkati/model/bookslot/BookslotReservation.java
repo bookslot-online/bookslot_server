@@ -8,10 +8,13 @@ import lombok.experimental.Accessors;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Getter
 @Setter
@@ -19,6 +22,7 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode
 @Accessors(chain = true)
 @Document(collection = "bookslot_reservations")
+@CompoundIndex(name = "workspace_startsAt", def = "{ 'workspaceId': 1, 'startsAt': 1 }")
 public class BookslotReservation {
 
     @Id
@@ -34,6 +38,7 @@ public class BookslotReservation {
     private String guestInstagramHandle;
     private String visitorLocale;
     private ReservationTreatmentSnapshot treatmentSnapshot;
+    private List<BookingAnswer> bookingAnswers = new ArrayList<>();
     private Instant startsAt;
     private BookslotReservationStatus status = BookslotReservationStatus.PENDING;
     /** Set after an admin notify attempt so public bookings are not emailed/SMS'd twice. */

@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Component
@@ -27,12 +28,17 @@ public class BookslotReservationPolicy {
     private final BookslotWorkspaceSettingsRepository settingsRepository;
 
     public void assertBookable(BookslotWorkspace workspace, Instant startsAt, int durationMinutes) {
+        assertBookable(workspace, startsAt, durationMinutes, 0);
+    }
+
+    public void assertBookable(
+            BookslotWorkspace workspace, Instant startsAt, int durationMinutes, int bufferMinutes) {
         if (startsAt.isBefore(Instant.now().minusSeconds(60))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "starts_at_past");
         }
         assertWithinLeadDays(workspace, startsAt);
         assertWithinOpeningHours(workspace, startsAt, durationMinutes);
-        assertNoOverlap(workspace.getId(), startsAt, durationMinutes);
+        assertNoOverlap(workspace.getId(), startsAt, durationMinutes, bufferMinutes);
     }
 
     void assertWithinLeadDays(BookslotWorkspace workspace, Instant startsAt) {
@@ -70,24 +76,28 @@ public class BookslotReservationPolicy {
     }
 
     void assertNoOverlap(String workspaceId, Instant startsAt, int durationMinutes) {
-        Instant windowStart = startsAt.minusSeconds(durationMinutes * 60L);
-        Instant windowEnd = startsAt.plusSeconds(durationMinutes * 120L);
+        assertNoOverlap(workspaceId, startsAt, durationMinutes, 0);
+    }
+
+    void assertNoOverlap(String workspaceId, Instant startsAt, int durationMinutes, int bufferMinutes) {
+        int occupied = BookslotSlotOccupancy.occupiedMinutes(durationMinutes, bufferMinutes);
+        Instant windowStart = startsAt.minus(24, ChronoUnit.HOURS);
+        Instant windowEnd = startsAt.plusSeconds(occupied * 60L).plus(24, ChronoUnit.HOURS);
         List<BookslotReservation> existing =
                 reservationRepository.findByWorkspaceIdAndStartsAtBetweenOrderByStartsAtAsc(workspaceId, windowStart, windowEnd);
-        if (overlapsExisting(startsAt, durationMinutes, existing)) {
+        if (overlapsExisting(startsAt, occupied, existing)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "slot_conflict");
         }
     }
 
-    public boolean overlapsExisting(Instant startsAt, int durationMinutes, List<BookslotReservation> existing) {
-        Instant endsAt = startsAt.plusSeconds(durationMinutes * 60L);
+    public boolean overlapsExisting(Instant startsAt, int occupiedMinutes, List<BookslotReservation> existing) {
+        Instant endsAt = startsAt.plusSeconds(occupiedMinutes * 60L);
         for (BookslotReservation r : existing) {
             if (r.getStatus() == BookslotReservationStatus.CANCELLED) {
                 continue;
             }
-            int dur =
-                    r.getTreatmentSnapshot() != null ? r.getTreatmentSnapshot().getDurationMinutes() : 60;
-            Instant rEnd = r.getStartsAt().plusSeconds(dur * 60L);
+            int other = BookslotSlotOccupancy.occupiedMinutes(r.getTreatmentSnapshot());
+            Instant rEnd = r.getStartsAt().plusSeconds(other * 60L);
             if (startsAt.isBefore(rEnd) && endsAt.isAfter(r.getStartsAt())) {
                 return true;
             }

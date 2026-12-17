@@ -1,6 +1,9 @@
 package com.panasiuk.pidkati.service.email.template;
 
+import com.panasiuk.pidkati.model.bookslot.BookingAnswer;
 import jakarta.validation.constraints.NotBlank;
+
+import java.util.List;
 
 /**
  * Service for generating email templates
@@ -29,7 +32,8 @@ public interface EmailTemplateService {
             String guest,
             String guestPhone,
             String guestInstagramHandle,
-            String workspaceName);
+            String workspaceName,
+            List<BookingAnswer> answers);
 
     record EmailContent(
         String subject,

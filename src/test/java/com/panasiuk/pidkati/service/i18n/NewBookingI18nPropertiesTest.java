@@ -28,7 +28,8 @@ class NewBookingI18nPropertiesTest {
             "newBooking.button",
             "newBooking.sms",
             "newBooking.pushTitle",
-            "newBooking.pushBody");
+            "newBooking.pushBody",
+            "newBooking.answersLabel");
 
     @Test
     void newBookingKeysArePresentAndNonEmptyForEveryEmailLocale() throws Exception {

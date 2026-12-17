@@ -16,4 +16,5 @@ public class ReservationTreatmentSnapshot {
     private long priceMinorUnits;
     private String currency;
     private int durationMinutes;
+    private int bufferMinutes;
 }

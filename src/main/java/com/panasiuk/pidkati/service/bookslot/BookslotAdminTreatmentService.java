@@ -3,6 +3,7 @@ package com.panasiuk.pidkati.service.bookslot;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentAdminDto;
 import com.panasiuk.pidkati.dto.bookslot.TreatmentCategoryRewriteDto;
 import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
+import com.panasiuk.pidkati.model.bookslot.BookingQuestion;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
@@ -19,10 +20,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -56,6 +59,7 @@ public class BookslotAdminTreatmentService {
         }
 
         applyCurrency(dto);
+        sanitizeQuestionsAndBuffer(dto);
         BookslotTreatment entity = dto.toEntity();
         entity.setResultAssetLayouts(BookslotResultAssetLayouts.align(
                 entity.getResultAssetPaths(), dto.getResultAssetLayouts()));
@@ -83,6 +87,7 @@ public class BookslotAdminTreatmentService {
         }
         BookslotWorkspace workspace = loadWorkspace(existing.getWorkspaceId());
         applyCurrency(dto);
+        sanitizeQuestionsAndBuffer(dto);
         String previousSource = workspace.getContentSourceLocale();
         OwnerCopyTranslationService.CopyPersistResult copy =
                 ownerCopyTranslationService.persistTreatmentSource(existing, dto, workspace);
@@ -101,6 +106,7 @@ public class BookslotAdminTreatmentService {
         next.setTitlesByLocale(existing.getTitlesByLocale());
         next.setDescriptionsByLocale(existing.getDescriptionsByLocale());
         next.setCategoriesByLocale(existing.getCategoriesByLocale());
+        next.setBookingQuestions(existing.getBookingQuestions());
         next.setManualLocalesByField(existing.getManualLocalesByField());
         persistWorkspaceAfterCopy(workspace, previousSource, dto.getRememberRetranslatePolicy());
         rememberCategoryOnWorkspace(workspace, dto);
@@ -282,6 +288,63 @@ public class BookslotAdminTreatmentService {
         for (String key : new ArrayList<>(map.keySet())) {
             map.put(key, name);
         }
+    }
+
+    static void sanitizeQuestionsAndBuffer(TreatmentAdminDto dto) {
+        if (dto.getBufferMinutes() < 0 || dto.getBufferMinutes() > 12 * 60) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "buffer_invalid");
+        }
+        List<BookingQuestion> incoming = dto.getBookingQuestions();
+        if (incoming == null) {
+            dto.setBookingQuestions(new ArrayList<>());
+            return;
+        }
+        List<BookingQuestion> kept = new ArrayList<>();
+        Set<String> ids = new LinkedHashSet<>();
+        for (BookingQuestion question : incoming) {
+            if (question == null) {
+                continue;
+            }
+            Map<String, String> prompts = trimmedPrompts(question.getPromptByLocale());
+            if (prompts.isEmpty()) {
+                continue;
+            }
+            if (question.getId() == null || question.getId().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "booking_questions_invalid");
+            }
+            if (!ids.add(question.getId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "booking_questions_invalid");
+            }
+            kept.add(new BookingQuestion()
+                    .setId(question.getId())
+                    .setRequired(question.isRequired())
+                    .setPromptByLocale(prompts));
+        }
+        if (kept.size() > 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "booking_questions_invalid");
+        }
+        dto.setBookingQuestions(kept);
+    }
+
+    private static Map<String, String> trimmedPrompts(Map<String, String> prompts) {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (prompts == null) {
+            return out;
+        }
+        for (Map.Entry<String, String> entry : prompts.entrySet()) {
+            if (entry.getKey() == null || entry.getValue() == null) {
+                continue;
+            }
+            String trimmed = entry.getValue().trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            if (trimmed.length() > 200) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "booking_questions_invalid");
+            }
+            out.put(entry.getKey(), trimmed);
+        }
+        return out;
     }
 
     private static void applyCurrency(TreatmentAdminDto dto) {

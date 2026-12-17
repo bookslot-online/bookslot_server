@@ -1,0 +1,63 @@
+package com.panasiuk.pidkati.config.bookslot;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.index.IndexOperations;
+import org.springframework.stereotype.Component;
+
+/**
+ * Ensures occupancy uniqueness and reservation overlap-query indexes exist.
+ *
+ * <p>Created programmatically (rather than relying on {@code @CompoundIndex}) so creation is
+ * guaranteed regardless of Spring Data MongoDB auto-index-creation settings.</p>
+ */
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class BookslotOccupancyIndexInitializer {
+
+    public static final String OCCUPANCY_COLLECTION = "bookslot_slot_occupancy";
+    public static final String RESERVATION_COLLECTION = "bookslot_reservations";
+    public static final String OCCUPANCY_INDEX_NAME = "workspace_slot_unique";
+    public static final String RESERVATION_INDEX_NAME = "workspace_startsAt";
+
+    private final MongoTemplate mongoTemplate;
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void ensureIndexes() {
+        ensureUniqueOccupancyIndex();
+        ensureReservationLookupIndex();
+    }
+
+    private void ensureUniqueOccupancyIndex() {
+        Index index = new Index()
+                .on("workspaceId", Sort.Direction.ASC)
+                .on("slotStart", Sort.Direction.ASC)
+                .named(OCCUPANCY_INDEX_NAME)
+                .unique();
+        ensure(OCCUPANCY_COLLECTION, OCCUPANCY_INDEX_NAME, index);
+    }
+
+    private void ensureReservationLookupIndex() {
+        Index index = new Index()
+                .on("workspaceId", Sort.Direction.ASC)
+                .on("startsAt", Sort.Direction.ASC)
+                .named(RESERVATION_INDEX_NAME);
+        ensure(RESERVATION_COLLECTION, RESERVATION_INDEX_NAME, index);
+    }
+
+    private void ensure(String collection, String indexName, Index index) {
+        try {
+            IndexOperations indexOps = mongoTemplate.indexOps(collection);
+            indexOps.ensureIndex(index);
+            log.info("Ensured index {} on {}", indexName, collection);
+        } catch (Exception e) {
+            log.warn("Could not ensure index {} on {}: {}", indexName, collection, e.getMessage());
+        }
+    }
+}
