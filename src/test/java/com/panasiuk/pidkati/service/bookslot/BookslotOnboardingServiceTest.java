@@ -211,6 +211,29 @@ class BookslotOnboardingServiceTest {
     }
 
     @Test
+    void replaceTreatments_rejectsDurationZeroOrTenAsPricingInvalid() {
+        when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(
+                new BookslotWorkspace().setId("ws_marianails").setHostLabel("marianails")));
+        when(treatmentRepository.findByWorkspaceIdOrderBySortIndexAsc("ws_marianails")).thenReturn(List.of());
+
+        for (int duration : List.of(0, 10)) {
+            TreatmentsBatchDto batch = new TreatmentsBatchDto().setTreatments(List.of(
+                    new TreatmentAdminDto()
+                            .setTitlesByLocale(Map.of("en", "Gel"))
+                            .setPriceMinorUnits(65000)
+                            .setDurationMinutes(duration)));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                    service.replaceTreatments("ws_marianails", batch));
+
+            assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode(), "duration " + duration);
+            assertEquals("pricing_invalid", ex.getReason(), "duration " + duration);
+        }
+
+        verify(treatmentRepository, never()).save(any(BookslotTreatment.class));
+    }
+
+    @Test
     void replaceTreatments_doesNotReuseForeignTreatmentId() {
         when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(
                 new BookslotWorkspace().setId("ws_marianails").setHostLabel("marianails")));
@@ -224,6 +247,7 @@ class BookslotOnboardingServiceTest {
                         .setWorkspaceId("ws_other")
                         .setTitlesByLocale(Map.of("en", "Gel"))
                         .setPriceMinorUnits(65000)
+                        .setDurationMinutes(45)
                         .setPublished(false)));
 
         List<TreatmentAdminDto> saved = service.replaceTreatments("ws_marianails", batch);
@@ -252,7 +276,8 @@ class BookslotOnboardingServiceTest {
                 .setTreatments(List.of(
                         new TreatmentAdminDto()
                                 .setTitlesByLocale(Map.of("uk", "Манікюр"))
-                                .setPriceMinorUnits(45000)));
+                                .setPriceMinorUnits(45000)
+                                .setDurationMinutes(45)));
 
         List<TreatmentAdminDto> saved = service.replaceTreatments("ws_marianails", batch);
 
@@ -274,6 +299,7 @@ class BookslotOnboardingServiceTest {
                 new TreatmentAdminDto()
                         .setTitlesByLocale(Map.of("en", "Gel"))
                         .setPriceMinorUnits(65000)
+                        .setDurationMinutes(45)
                         .setPublished(true)));
 
         List<TreatmentAdminDto> saved = service.replaceTreatments("ws_marianails", batch);

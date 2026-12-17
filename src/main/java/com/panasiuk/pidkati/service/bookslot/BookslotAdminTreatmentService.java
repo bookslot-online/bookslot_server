@@ -296,7 +296,7 @@ public class BookslotAdminTreatmentService {
         }
     }
 
-    private static void applyPricing(TreatmentAdminDto dto) {
+    static void applyPricing(TreatmentAdminDto dto) {
         BookslotTreatmentPricing candidate = dto.getPricing() != null && dto.getPricing().getMode() != null
                 ? dto.getPricing()
                 : new BookslotTreatmentPricing()
