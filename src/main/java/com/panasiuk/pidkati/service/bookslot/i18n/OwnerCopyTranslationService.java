@@ -8,6 +8,7 @@ import com.panasiuk.pidkati.dto.bookslot.TreatmentCategoryRewriteDto;
 import com.panasiuk.pidkati.dto.bookslot.WorkspaceAdminDto;
 import com.panasiuk.pidkati.exception.TranslationFailedException;
 import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
+import com.panasiuk.pidkati.model.bookslot.BookingQuestion;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import lombok.RequiredArgsConstructor;
@@ -154,6 +155,11 @@ public class OwnerCopyTranslationService {
         RetranslatePolicy requestPolicy = RetranslatePolicy.parse(dto.getRetranslatePolicy());
         RetranslatePolicy policy = effectivePolicy(requestPolicy, workspace);
 
+        List<BookingQuestion> storedQuestions = TreatmentAdminDto.copyQuestions(treatment.getBookingQuestions());
+        if (dto.getBookingQuestions() != null) {
+            treatment.setBookingQuestions(TreatmentAdminDto.copyQuestions(dto.getBookingQuestions()));
+        }
+
         if (sourceLocale == null) {
             if (dto.getTitlesByLocale() != null) {
                 treatment.setTitlesByLocale(copyMap(dto.getTitlesByLocale()));
@@ -172,6 +178,7 @@ public class OwnerCopyTranslationService {
         addJob(jobs, FIELD_TITLE, "treatment title", treatment.getTitlesByLocale(), dto.getTitlesByLocale(), sourceLocale);
         addJob(jobs, FIELD_DESCRIPTION, "treatment description; preserve line breaks, bullet lists and HTML tags", treatment.getDescriptionsByLocale(), dto.getDescriptionsByLocale(), sourceLocale);
         addJob(jobs, FIELD_CATEGORY, "category", treatment.getCategoriesByLocale(), dto.getCategoriesByLocale(), sourceLocale);
+        addBookingQuestionJobs(jobs, storedQuestions, treatment.getBookingQuestions(), sourceLocale);
 
         Map<String, Map<String, String>> translated = translate(
                 primarySource(jobs, sourceLocale),
@@ -193,8 +200,7 @@ public class OwnerCopyTranslationService {
                 case FIELD_TITLE -> treatment.setTitlesByLocale(merged);
                 case FIELD_DESCRIPTION -> treatment.setDescriptionsByLocale(merged);
                 case FIELD_CATEGORY -> treatment.setCategoriesByLocale(merged);
-                default -> {
-                }
+                default -> applyBookingQuestionMerge(treatment, job.id, merged);
             }
         }
         clearManualsIfReplace(treatment::getManualLocalesByField, treatment::setManualLocalesByField, jobs, policy);
@@ -318,6 +324,11 @@ public class OwnerCopyTranslationService {
         RetranslatePolicy requestPolicy = RetranslatePolicy.parse(dto.getRetranslatePolicy());
         RetranslatePolicy policy = effectivePolicy(requestPolicy, workspace);
 
+        List<BookingQuestion> storedQuestions = TreatmentAdminDto.copyQuestions(treatment.getBookingQuestions());
+        if (dto.getBookingQuestions() != null) {
+            treatment.setBookingQuestions(TreatmentAdminDto.copyQuestions(dto.getBookingQuestions()));
+        }
+
         if (sourceLocale == null) {
             if (dto.getTitlesByLocale() != null) {
                 treatment.setTitlesByLocale(copyMap(dto.getTitlesByLocale()));
@@ -336,6 +347,7 @@ public class OwnerCopyTranslationService {
         addJob(jobs, FIELD_TITLE, "treatment title", treatment.getTitlesByLocale(), dto.getTitlesByLocale(), sourceLocale);
         addJob(jobs, FIELD_DESCRIPTION, "treatment description; preserve line breaks, bullet lists and HTML tags", treatment.getDescriptionsByLocale(), dto.getDescriptionsByLocale(), sourceLocale);
         addJob(jobs, FIELD_CATEGORY, "category", treatment.getCategoriesByLocale(), dto.getCategoriesByLocale(), sourceLocale);
+        addBookingQuestionJobs(jobs, storedQuestions, treatment.getBookingQuestions(), sourceLocale);
 
         boolean policyRequired = policyRequiredOnExplicitTranslate(
                 Boolean.TRUE.equals(dto.getForceTranslate()), jobs, treatment.getManualLocalesByField(), policy);
@@ -344,8 +356,7 @@ public class OwnerCopyTranslationService {
                 case FIELD_TITLE -> treatment.setTitlesByLocale(merged);
                 case FIELD_DESCRIPTION -> treatment.setDescriptionsByLocale(merged);
                 case FIELD_CATEGORY -> treatment.setCategoriesByLocale(merged);
-                default -> {
-                }
+                default -> applyBookingQuestionMerge(treatment, job.id, merged);
             }
         });
         if (workspace != null) {
@@ -567,6 +578,55 @@ public class OwnerCopyTranslationService {
             }
         }
         return LocaleMapMerger.needsPolicy(union, policy);
+    }
+
+    private static void addBookingQuestionJobs(
+            List<FieldJob> jobs,
+            List<BookingQuestion> storedQuestions,
+            List<BookingQuestion> questions,
+            String sourceLocale) {
+        if (questions == null) {
+            return;
+        }
+        for (BookingQuestion question : questions) {
+            if (question == null || StringUtils.isBlank(question.getId())) {
+                continue;
+            }
+            addJob(
+                    jobs,
+                    "bookingQuestion." + question.getId(),
+                    "booking question prompt",
+                    promptFor(storedQuestions, question.getId()),
+                    question.getPromptByLocale(),
+                    sourceLocale);
+        }
+    }
+
+    private static Map<String, String> promptFor(List<BookingQuestion> questions, String id) {
+        if (questions == null || id == null) {
+            return new LinkedHashMap<>();
+        }
+        for (BookingQuestion question : questions) {
+            if (question != null && id.equals(question.getId())) {
+                return question.getPromptByLocale() == null
+                        ? new LinkedHashMap<>()
+                        : new LinkedHashMap<>(question.getPromptByLocale());
+            }
+        }
+        return new LinkedHashMap<>();
+    }
+
+    private static void applyBookingQuestionMerge(BookslotTreatment treatment, String jobId, Map<String, String> merged) {
+        if (jobId == null || !jobId.startsWith("bookingQuestion.") || treatment.getBookingQuestions() == null) {
+            return;
+        }
+        String questionId = jobId.substring("bookingQuestion.".length());
+        for (BookingQuestion question : treatment.getBookingQuestions()) {
+            if (question != null && questionId.equals(question.getId())) {
+                question.setPromptByLocale(merged == null ? new LinkedHashMap<>() : new LinkedHashMap<>(merged));
+                return;
+            }
+        }
     }
 
     private static void addJob(

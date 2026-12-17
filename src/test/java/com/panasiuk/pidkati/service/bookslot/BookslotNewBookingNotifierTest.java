@@ -1,6 +1,7 @@
 package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.config.OAuthProperties;
+import com.panasiuk.pidkati.model.bookslot.BookingAnswer;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.bookslot.ReservationTreatmentSnapshot;
@@ -90,7 +91,43 @@ class BookslotNewBookingNotifierTest {
                 eq("01.12 10:00"),
                 eq("Anna Nová"),
                 eq("+420111222333"),
-                eq("Studio"));
+                eq("Studio"),
+                eq(List.of()));
+    }
+
+    @Test
+    void notifyOwner_passesTwoBookingAnswersToEmailTemplate() throws Exception {
+        stubOwner();
+        stubEmailTemplate();
+        when(pushSender.hasActiveSubscription("owner", "ws_1")).thenReturn(false);
+        BookingAnswer loc = new BookingAnswer()
+                .setQuestionId("q_loc")
+                .setPromptByLocale(Map.of("en", "Where?", "uk", "Де?"))
+                .setAnswer("Studio A");
+        BookingAnswer note = new BookingAnswer()
+                .setQuestionId("q_note")
+                .setPromptByLocale(Map.of("en", "Notes"))
+                .setAnswer("Window light");
+
+        notifier.notifyOwner(workspace(), reservation().setBookingAnswers(List.of(loc, note)));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<BookingAnswer>> answersCap = ArgumentCaptor.forClass(List.class);
+        verify(emailTemplateService).generateNewBooking(
+                eq("en"),
+                any(),
+                eq("Gel"),
+                any(),
+                eq("Anna Nová"),
+                eq("+420111222333"),
+                eq("Studio"),
+                answersCap.capture());
+        assertEquals(2, answersCap.getValue().size());
+        assertEquals(loc, answersCap.getValue().get(0));
+        assertEquals(note, answersCap.getValue().get(1));
+        ArgumentCaptor<EmailRequest> cap = ArgumentCaptor.forClass(EmailRequest.class);
+        verify(emailService).sendEmail(cap.capture());
+        assertTrue(cap.getValue().htmlContent().contains("ok"));
     }
 
     @Test
@@ -171,6 +208,7 @@ class BookslotNewBookingNotifierTest {
                 any(),
                 any(),
                 any(),
+                any(),
                 any());
     }
 
@@ -245,7 +283,7 @@ class BookslotNewBookingNotifierTest {
     }
 
     private void stubEmailTemplate() throws Exception {
-        when(emailTemplateService.generateNewBooking(any(), any(), any(), any(), any(), any(), any()))
+        when(emailTemplateService.generateNewBooking(any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(new EmailContent("subj", "<html>ok</html>", "ok"));
     }
 

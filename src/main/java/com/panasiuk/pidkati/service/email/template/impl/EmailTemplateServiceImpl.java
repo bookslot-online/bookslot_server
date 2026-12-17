@@ -1,6 +1,8 @@
 package com.panasiuk.pidkati.service.email.template.impl;
 
 import com.panasiuk.pidkati.common.velocity.TemplatingService;
+import com.panasiuk.pidkati.model.bookslot.BookingAnswer;
+import com.panasiuk.pidkati.service.bookslot.i18n.AppLocales;
 import com.panasiuk.pidkati.service.email.template.EmailTemplateService;
 import com.panasiuk.pidkati.service.i18n.I18nService;
 import lombok.RequiredArgsConstructor;
@@ -10,7 +12,10 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -99,7 +104,8 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             String when,
             String guest,
             String guestPhone,
-            String workspaceName) {
+            String workspaceName,
+            List<BookingAnswer> answers) {
         String normalizedLocale = normalizeLocale(locale);
         String template = loadNewBookingTemplate();
         String safeService = service != null ? service : "";
@@ -114,6 +120,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         model.put("guest", guest != null ? guest : "");
         model.put("guestPhone", guestPhone != null ? guestPhone : "");
         model.put("workspaceName", workspaceName != null ? workspaceName : "");
+        model.put("answers", emailAnswers(answers, normalizedLocale));
         model.put("year", String.valueOf(java.time.Year.now().getValue()));
 
         String htmlContent = templatingService.merge(template, model, "new-booking-email");
@@ -211,6 +218,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         translations.put("guestLabel", i18nService.translateWithFallback("newBooking.guestLabel", locale));
         translations.put("guestPhoneLabel", i18nService.translateWithFallback("newBooking.guestPhoneLabel", locale));
         translations.put("workspaceLabel", i18nService.translateWithFallback("newBooking.workspaceLabel", locale));
+        translations.put("answersLabel", i18nService.translateWithFallback("newBooking.answersLabel", locale));
         translations.put("button", i18nService.translateWithFallback("newBooking.button", locale));
         translations.put("footer", i18nService.translateWithFallback("mfa.footer", locale));
         translations.put("rights", i18nService.translateWithFallback("mfa.rights", locale));
@@ -243,6 +251,48 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         translations.put("footer", i18nService.translateWithFallback("mfa.footer", locale));
         translations.put("rights", i18nService.translateWithFallback("mfa.rights", locale));
         return translations;
+    }
+
+    private static List<Map<String, String>> emailAnswers(List<BookingAnswer> answers, String locale) {
+        if (answers == null || answers.isEmpty()) {
+            return List.of();
+        }
+        List<Map<String, String>> rows = new ArrayList<>();
+        for (BookingAnswer answer : answers) {
+            if (answer == null) {
+                continue;
+            }
+            Map<String, String> row = new LinkedHashMap<>();
+            row.put("prompt", localizedTitle(answer.getPromptByLocale(), locale));
+            row.put("answer", answer.getAnswer() != null ? answer.getAnswer() : "");
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    private static String localizedTitle(Map<String, String> titles, String preferredLocale) {
+        if (titles == null || titles.isEmpty()) {
+            return "";
+        }
+        if (preferredLocale != null && titles.get(preferredLocale) != null && !titles.get(preferredLocale).isBlank()) {
+            return titles.get(preferredLocale).trim();
+        }
+        for (String fallback : new String[] {"uk", "en"}) {
+            if (titles.get(fallback) != null && !titles.get(fallback).isBlank()) {
+                return titles.get(fallback).trim();
+            }
+        }
+        for (String locale : AppLocales.ALL) {
+            if (titles.get(locale) != null && !titles.get(locale).isBlank()) {
+                return titles.get(locale).trim();
+            }
+        }
+        for (String value : titles.values()) {
+            if (value != null && !value.isBlank()) {
+                return value.trim();
+            }
+        }
+        return "";
     }
 
     private String normalizeLocale(String locale) {

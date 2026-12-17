@@ -68,6 +68,17 @@
                                     <td style="padding: 8px 0; font-size: 14px; color: #6b5f56;">$t.guestPhoneLabel</td>
                                     <td style="padding: 8px 0; font-size: 16px; color: #1f1814; text-align: right;">$guestPhone</td>
                                 </tr>
+#if($answers && $answers.size() > 0)
+                                <tr>
+                                    <td colspan="2" style="padding: 16px 0 8px; font-size: 14px; font-weight: 600; color: #1f1814;">$t.answersLabel</td>
+                                </tr>
+#foreach($a in $answers)
+                                <tr>
+                                    <td style="padding: 8px 0; font-size: 14px; color: #6b5f56;">$a.prompt</td>
+                                    <td style="padding: 8px 0; font-size: 16px; color: #1f1814; text-align: right;">$a.answer</td>
+                                </tr>
+#end
+#end
                             </table>
                             <div style="margin: 20px 0; text-align: center;">
                                 <a href="$calendarUrl" style="display: inline-block; padding: 14px 28px; background-color: #b8875a; color: #fffdf9; text-decoration: none; border-radius: 12px; font-size: 16px; font-weight: 600;">

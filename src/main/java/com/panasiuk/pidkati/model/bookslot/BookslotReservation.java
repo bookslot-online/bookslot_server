@@ -13,6 +13,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Getter
 @Setter
@@ -34,6 +36,7 @@ public class BookslotReservation {
     private String guestFamilyName;
     private String visitorLocale;
     private ReservationTreatmentSnapshot treatmentSnapshot;
+    private List<BookingAnswer> bookingAnswers = new ArrayList<>();
     private Instant startsAt;
     private BookslotReservationStatus status = BookslotReservationStatus.PENDING;
     /** Set after an admin notify attempt so public bookings are not emailed/SMS'd twice. */

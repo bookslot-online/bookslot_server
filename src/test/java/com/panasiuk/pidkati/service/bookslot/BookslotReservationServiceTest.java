@@ -1,9 +1,12 @@
 package com.panasiuk.pidkati.service.bookslot;
 
+import com.panasiuk.pidkati.dto.bookslot.BookingAnswerRequest;
 import com.panasiuk.pidkati.dto.bookslot.CreateAdminReservationDto;
 import com.panasiuk.pidkati.dto.bookslot.CreateBusyBlockDto;
 import com.panasiuk.pidkati.dto.bookslot.CreateReservationRequestDto;
 import com.panasiuk.pidkati.dto.bookslot.PatronAdminDto;
+import com.panasiuk.pidkati.model.bookslot.BookingAnswer;
+import com.panasiuk.pidkati.model.bookslot.BookingQuestion;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
@@ -414,6 +417,67 @@ class BookslotReservationServiceTest {
     }
 
     @Test
+    void requestReservation_requiresRequiredAnswer() {
+        stubValidPublicRequest(0, List.of(requiredLocationQuestion()));
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(validReq()));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("booking_answer_required", ex.getReason());
+        verify(reservationRepository, never()).save(any());
+        verify(occupancyRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void requestReservation_snapshotsPromptAndOmitsBlankOptional() {
+        stubValidPublicRequest(0, List.of(
+                requiredLocationQuestion(),
+                new BookingQuestion()
+                        .setId("q_note")
+                        .setRequired(false)
+                        .setPromptByLocale(Map.of("cs", "Poznámka", "uk", "Нотатка"))));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var dto = service.requestReservation(validReq().setBookingAnswers(List.of(
+                new BookingAnswerRequest().setQuestionId("q_loc").setAnswer("  Studio A  "),
+                new BookingAnswerRequest().setQuestionId("q_note").setAnswer("   "))));
+
+        ArgumentCaptor<BookslotReservation> cap = ArgumentCaptor.forClass(BookslotReservation.class);
+        verify(reservationRepository).save(cap.capture());
+        List<BookingAnswer> stored = cap.getValue().getBookingAnswers();
+        assertEquals(1, stored.size());
+        assertEquals("q_loc", stored.get(0).getQuestionId());
+        assertEquals("Studio A", stored.get(0).getAnswer());
+        assertEquals(Map.of("cs", "Kde focení?", "uk", "Де зйомка?"), stored.get(0).getPromptByLocale());
+        assertEquals(1, dto.getBookingAnswers().size());
+        assertEquals("Studio A", dto.getBookingAnswers().get(0).getAnswer());
+    }
+
+    @Test
+    void requestReservation_rejectsUnknownQuestionId() {
+        stubValidPublicRequest(0, List.of(requiredLocationQuestion()));
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(validReq()
+                .setBookingAnswers(List.of(
+                        new BookingAnswerRequest().setQuestionId("q_loc").setAnswer("Studio A"),
+                        new BookingAnswerRequest().setQuestionId("q_unknown").setAnswer("nope")))));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("booking_answer_unknown", ex.getReason());
+        verify(reservationRepository, never()).save(any());
+    }
+
+    @Test
+    void requestReservation_rejectsAnswerOver200() {
+        stubValidPublicRequest(0, List.of(requiredLocationQuestion()));
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(validReq()
+                .setBookingAnswers(List.of(
+                        new BookingAnswerRequest().setQuestionId("q_loc").setAnswer("x".repeat(201))))));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("booking_answer_invalid", ex.getReason());
+        verify(reservationRepository, never()).save(any());
+    }
+
+    @Test
     void requestReservation_snapshotsBufferAndInsertsTicksBeforeSave() {
         stubValidPublicRequest(60);
         when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -475,6 +539,10 @@ class BookslotReservationServiceTest {
     }
 
     private void stubValidPublicRequest(int bufferMinutes) {
+        stubValidPublicRequest(bufferMinutes, List.of());
+    }
+
+    private void stubValidPublicRequest(int bufferMinutes, List<BookingQuestion> questions) {
         when(workspaceRepository.findById("ws_oksananails"))
                 .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
         when(treatmentRepository.findById("trt_gel"))
@@ -485,9 +553,17 @@ class BookslotReservationServiceTest {
                         .setTitlesByLocale(Map.of("cs", "Gel"))
                         .setPriceMinorUnits(65000)
                         .setDurationMinutes(60)
-                        .setBufferMinutes(bufferMinutes)));
+                        .setBufferMinutes(bufferMinutes)
+                        .setBookingQuestions(questions)));
         when(patronService.upsertFromGuest(any(), any(), any(), any(), any())).thenReturn("ptr_demo");
         when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
+    }
+
+    private static BookingQuestion requiredLocationQuestion() {
+        return new BookingQuestion()
+                .setId("q_loc")
+                .setRequired(true)
+                .setPromptByLocale(Map.of("cs", "Kde focení?", "uk", "Де зйомка?"));
     }
 
     private static CreateReservationRequestDto validReq() {

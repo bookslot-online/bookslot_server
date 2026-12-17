@@ -2,9 +2,12 @@ package com.panasiuk.pidkati.service.bookslot;
 
 import com.panasiuk.pidkati.dto.bookslot.CreateAdminReservationDto;
 import com.panasiuk.pidkati.dto.bookslot.CreateBusyBlockDto;
+import com.panasiuk.pidkati.dto.bookslot.BookingAnswerRequest;
 import com.panasiuk.pidkati.dto.bookslot.CreateReservationRequestDto;
 import com.panasiuk.pidkati.dto.bookslot.PatronAdminDto;
 import com.panasiuk.pidkati.dto.bookslot.ReservationPublicDto;
+import com.panasiuk.pidkati.model.bookslot.BookingAnswer;
+import com.panasiuk.pidkati.model.bookslot.BookingQuestion;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
@@ -33,7 +36,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -153,6 +158,8 @@ public class BookslotReservationService {
         int duration = treatment.getDurationMinutes();
         int buffer = treatment.getBufferMinutes();
         BookslotReservation saved = bookingLock.withLock(request.getWorkspaceId(), () -> {
+            reservation.setBookingAnswers(snapshotAnswers(
+                    treatment.getBookingQuestions(), request.getBookingAnswers()));
             reservationPolicy.assertBookable(workspace, startsAt, duration, buffer);
             occupy(request.getWorkspaceId(), reservationId, startsAt, duration, buffer);
             return saveOccupied(reservation);
@@ -384,6 +391,45 @@ public class BookslotReservationService {
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "guest_consent_required");
         }
+    }
+
+    static List<BookingAnswer> snapshotAnswers(List<BookingQuestion> questions, List<BookingAnswerRequest> incoming) {
+        if (questions == null || questions.isEmpty()) {
+            return List.of();
+        }
+        Map<String, String> byId = new LinkedHashMap<>();
+        if (incoming != null) {
+            for (BookingAnswerRequest a : incoming) {
+                if (a == null || a.getQuestionId() == null) {
+                    continue;
+                }
+                byId.put(a.getQuestionId(), trim(a.getAnswer()));
+            }
+        }
+        List<BookingAnswer> out = new ArrayList<>();
+        for (BookingQuestion q : questions) {
+            String answer = byId.get(q.getId());
+            if (answer != null && answer.length() > 200) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "booking_answer_invalid");
+            }
+            boolean blank = answer == null || answer.isBlank();
+            if (q.isRequired() && blank) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "booking_answer_required");
+            }
+            if (!blank) {
+                out.add(new BookingAnswer()
+                        .setQuestionId(q.getId())
+                        .setPromptByLocale(q.getPromptByLocale() == null ? Map.of() : new LinkedHashMap<>(q.getPromptByLocale()))
+                        .setAnswer(answer.trim()));
+            }
+        }
+        Set<String> known = questions.stream().map(BookingQuestion::getId).collect(Collectors.toSet());
+        for (String id : byId.keySet()) {
+            if (!known.contains(id)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "booking_answer_unknown");
+            }
+        }
+        return out;
     }
 
     private static String trim(String s) {

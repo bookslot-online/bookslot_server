@@ -1,5 +1,6 @@
 package com.panasiuk.pidkati.dto.bookslot;
 
+import com.panasiuk.pidkati.model.bookslot.BookingQuestion;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.HeroSlideLayout;
 import com.panasiuk.pidkati.service.bookslot.BookslotCurrency;
@@ -25,6 +26,8 @@ public class TreatmentPublicDto {
     private long priceMinorUnits;
     private String currency;
     private int durationMinutes;
+    private int bufferMinutes;
+    private List<BookingQuestion> bookingQuestions;
     private String coverAssetPath;
     private List<String> resultAssetPaths;
     private List<HeroSlideLayout> resultAssetLayouts;
@@ -44,6 +47,8 @@ public class TreatmentPublicDto {
                 .setPriceMinorUnits(t.getPriceMinorUnits())
                 .setCurrency(BookslotCurrency.resolve(workspaceDefaultCurrency, t.getCurrency()))
                 .setDurationMinutes(t.getDurationMinutes())
+                .setBufferMinutes(t.getBufferMinutes())
+                .setBookingQuestions(TreatmentAdminDto.copyQuestions(t.getBookingQuestions()))
                 .setCoverAssetPath(t.getCoverAssetPath())
                 .setResultAssetPaths(t.getResultAssetPaths() != null ? new ArrayList<>(t.getResultAssetPaths()) : new ArrayList<>())
                 .setResultAssetLayouts(BookslotResultAssetLayouts.align(

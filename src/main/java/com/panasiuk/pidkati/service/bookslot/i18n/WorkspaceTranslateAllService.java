@@ -200,6 +200,7 @@ public class WorkspaceTranslateAllService {
                         latest.setTitlesByLocale(treatment.getTitlesByLocale());
                         latest.setDescriptionsByLocale(treatment.getDescriptionsByLocale());
                         latest.setCategoriesByLocale(treatment.getCategoriesByLocale());
+                        latest.setBookingQuestions(treatment.getBookingQuestions());
                         latest.setManualLocalesByField(treatment.getManualLocalesByField());
                         treatmentRepository.save(latest);
                     }
@@ -289,6 +290,7 @@ public class WorkspaceTranslateAllService {
                 .setTitlesByLocale(copyMap(treatment.getTitlesByLocale()))
                 .setDescriptionsByLocale(copyMap(treatment.getDescriptionsByLocale()))
                 .setCategoriesByLocale(copyMap(treatment.getCategoriesByLocale()))
+                .setBookingQuestions(TreatmentAdminDto.copyQuestions(treatment.getBookingQuestions()))
                 .setManualLocalesByField(treatment.getManualLocalesByField());
     }
 
