@@ -9,6 +9,7 @@ import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatmentPricing;
 import com.panasiuk.pidkati.model.bookslot.ReservationTreatmentSnapshot;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
 import com.panasiuk.pidkati.repository.bookslot.BookslotTreatmentRepository;
@@ -110,14 +111,18 @@ public class BookslotReservationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "starts_at_invalid");
         }
 
-        reservationPolicy.assertBookable(workspace, startsAt, treatment.getDurationMinutes());
+        BookslotTreatmentPricing pricing = BookslotTreatmentPricing.resolve(treatment);
+        int durationMinutes;
+        long priceMinorUnits;
+        try {
+            durationMinutes = BookslotTreatmentPricing.bookedDuration(pricing, request.getDurationMinutes());
+            priceMinorUnits = BookslotTreatmentPricing.quoteMinorUnits(pricing, durationMinutes);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+        reservationPolicy.assertBookable(workspace, startsAt, durationMinutes);
 
-        ReservationTreatmentSnapshot snapshot = new ReservationTreatmentSnapshot()
-                .setTreatmentId(treatment.getId())
-                .setTitlesByLocale(treatment.getTitlesByLocale())
-                .setPriceMinorUnits(treatment.getPriceMinorUnits())
-                .setCurrency(BookslotCurrency.resolve(workspace.getDefaultCurrency(), treatment.getCurrency()))
-                .setDurationMinutes(treatment.getDurationMinutes());
+        ReservationTreatmentSnapshot snapshot = snapshotFor(treatment, workspace, pricing, durationMinutes, priceMinorUnits);
 
         String visitorLocale = AppLocales.normalize(request.getVisitorLocale());
         String patronId = patronService.upsertFromGuest(
@@ -245,21 +250,19 @@ public class BookslotReservationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "starts_at_invalid");
         }
 
-        int durationMinutes = dto.getDurationMinutes() != null && dto.getDurationMinutes() > 0
-                ? dto.getDurationMinutes()
-                : treatment.getDurationMinutes();
-        if (durationMinutes < 15 || durationMinutes > 12 * 60) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "duration_invalid");
+        BookslotTreatmentPricing pricing = BookslotTreatmentPricing.resolve(treatment);
+        int durationMinutes;
+        long priceMinorUnits;
+        try {
+            durationMinutes = BookslotTreatmentPricing.bookedDuration(pricing, dto.getDurationMinutes());
+            priceMinorUnits = BookslotTreatmentPricing.quoteMinorUnits(pricing, durationMinutes);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
         }
 
         reservationPolicy.assertNoOverlap(dto.getWorkspaceId(), startsAt, durationMinutes);
 
-        ReservationTreatmentSnapshot snapshot = new ReservationTreatmentSnapshot()
-                .setTreatmentId(treatment.getId())
-                .setTitlesByLocale(treatment.getTitlesByLocale())
-                .setPriceMinorUnits(treatment.getPriceMinorUnits())
-                .setCurrency(BookslotCurrency.resolve(workspace.getDefaultCurrency(), treatment.getCurrency()))
-                .setDurationMinutes(durationMinutes);
+        ReservationTreatmentSnapshot snapshot = snapshotFor(treatment, workspace, pricing, durationMinutes, priceMinorUnits);
 
         BookslotReservation reservation = new BookslotReservation()
                 .setId("rsv_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12))
@@ -311,6 +314,22 @@ public class BookslotReservationService {
                 reservation.getWorkspaceId(),
                 BookslotSecurityAuditService.compactSnapshot(snapshot));
         reservationRepository.deleteById(reservationId);
+    }
+
+    private static ReservationTreatmentSnapshot snapshotFor(
+            BookslotTreatment treatment,
+            BookslotWorkspace workspace,
+            BookslotTreatmentPricing pricing,
+            int durationMinutes,
+            long priceMinorUnits) {
+        return new ReservationTreatmentSnapshot()
+                .setTreatmentId(treatment.getId())
+                .setTitlesByLocale(treatment.getTitlesByLocale())
+                .setPriceMinorUnits(priceMinorUnits)
+                .setCurrency(BookslotCurrency.resolve(workspace.getDefaultCurrency(), treatment.getCurrency()))
+                .setDurationMinutes(durationMinutes)
+                .setPricingMode(pricing.getMode())
+                .setHourlyRateMinorUnits(BookslotTreatmentPricing.isHourly(pricing) ? pricing.getAmountMinorUnits() : 0);
     }
 
     private static Instant requireGuestConsent(String guestConsentAt) {

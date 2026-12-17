@@ -4,9 +4,11 @@ import com.panasiuk.pidkati.dto.bookslot.CreateAdminReservationDto;
 import com.panasiuk.pidkati.dto.bookslot.CreateBusyBlockDto;
 import com.panasiuk.pidkati.dto.bookslot.CreateReservationRequestDto;
 import com.panasiuk.pidkati.dto.bookslot.PatronAdminDto;
+import com.panasiuk.pidkati.model.bookslot.BookslotPricingMode;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservation;
 import com.panasiuk.pidkati.model.bookslot.BookslotReservationStatus;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
+import com.panasiuk.pidkati.model.bookslot.BookslotTreatmentPricing;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
 import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.bookslot.BookslotReservationRepository;
@@ -35,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -194,6 +197,109 @@ class BookslotReservationServiceTest {
         assertEquals("cs", cap.getValue().getVisitorLocale());
         assertEquals("cs", dto.getVisitorLocale());
         verify(newBookingNotifier).notifyOwner(any(), any());
+    }
+
+    @Test
+    void requestReservation_hourlyQuotesChosenDuration() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
+        when(treatmentRepository.findById("trt_photo"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_photo")
+                        .setWorkspaceId("ws_oksananails")
+                        .setPublished(true)
+                        .setTitlesByLocale(Map.of("uk", "Photo"))
+                        .setPricing(new BookslotTreatmentPricing()
+                                .setMode(BookslotPricingMode.HOURLY)
+                                .setAmountMinorUnits(150000)
+                                .setMinDurationMinutes(60)
+                                .setMaxDurationMinutes(360))));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(patronService.upsertFromGuest(any(), any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
+
+        service.requestReservation(new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_photo")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setDurationMinutes(210)
+                .setGuestGivenName("Anna")
+                .setGuestFamilyName("Nová")
+                .setGuestPhone("+420111222333")
+                .setVisitorLocale("uk")
+                .setGuestConsentAt("2026-12-09T12:00:00Z"));
+
+        ArgumentCaptor<BookslotReservation> cap = ArgumentCaptor.forClass(BookslotReservation.class);
+        verify(reservationRepository).save(cap.capture());
+        var snap = cap.getValue().getTreatmentSnapshot();
+        assertEquals(210, snap.getDurationMinutes());
+        assertEquals(525000L, snap.getPriceMinorUnits());
+        assertEquals(150000L, snap.getHourlyRateMinorUnits());
+        assertEquals(BookslotPricingMode.HOURLY, snap.getPricingMode());
+        verify(reservationPolicy).assertBookable(any(), any(), eq(210));
+    }
+
+    @Test
+    void requestReservation_hourlyWithoutDurationFails() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
+        when(treatmentRepository.findById("trt_photo"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_photo")
+                        .setWorkspaceId("ws_oksananails")
+                        .setPublished(true)
+                        .setPricing(new BookslotTreatmentPricing()
+                                .setMode(BookslotPricingMode.HOURLY)
+                                .setAmountMinorUnits(150000)
+                                .setMinDurationMinutes(60)
+                                .setMaxDurationMinutes(240))));
+        when(phoneNumberNormalizer.normalize(any())).thenReturn("+420111222333");
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.requestReservation(
+                new CreateReservationRequestDto()
+                        .setWorkspaceId("ws_oksananails")
+                        .setTreatmentId("trt_photo")
+                        .setStartsAt("2026-12-01T10:00:00Z")
+                        .setGuestPhone("+420111222333")
+                        .setGuestConsentAt("2026-12-09T12:00:00Z")));
+        assertEquals("duration_required", ex.getReason());
+        verify(reservationRepository, never()).save(any());
+    }
+
+    @Test
+    void requestReservation_fixedIgnoresClientDuration() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
+        when(treatmentRepository.findById("trt_gel"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_gel")
+                        .setWorkspaceId("ws_oksananails")
+                        .setPublished(true)
+                        .setTitlesByLocale(Map.of("cs", "Gel"))
+                        .setPriceMinorUnits(65000)
+                        .setDurationMinutes(60)));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(patronService.upsertFromGuest(any(), any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
+
+        service.requestReservation(new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setDurationMinutes(90)
+                .setGuestGivenName("Anna")
+                .setGuestFamilyName("Nová")
+                .setGuestPhone("+420111222333")
+                .setVisitorLocale("cs")
+                .setGuestConsentAt("2026-12-09T12:00:00Z"));
+
+        ArgumentCaptor<BookslotReservation> cap = ArgumentCaptor.forClass(BookslotReservation.class);
+        verify(reservationRepository).save(cap.capture());
+        var snap = cap.getValue().getTreatmentSnapshot();
+        assertEquals(60, snap.getDurationMinutes());
+        assertEquals(65000L, snap.getPriceMinorUnits());
+        assertEquals(BookslotPricingMode.FIXED, snap.getPricingMode());
+        assertEquals(0L, snap.getHourlyRateMinorUnits());
     }
 
     @Test
@@ -366,6 +472,74 @@ class BookslotReservationServiceTest {
         assertEquals("uk", dto.getVisitorLocale());
         assertEquals("trt_gel", dto.getTreatmentSnapshot().getTreatmentId());
         verify(reservationPolicy).assertNoOverlap("ws_oksananails", java.time.Instant.parse("2026-12-01T10:00:00Z"), 60);
+    }
+
+    @Test
+    void createAdminReservation_hourlyWithoutDurationFails() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setDefaultCurrency("CZK")));
+        when(treatmentRepository.findById("trt_photo"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_photo")
+                        .setWorkspaceId("ws_oksananails")
+                        .setPricing(new BookslotTreatmentPricing()
+                                .setMode(BookslotPricingMode.HOURLY)
+                                .setAmountMinorUnits(150000)
+                                .setMinDurationMinutes(60)
+                                .setMaxDurationMinutes(240))));
+        when(patronService.get("ptr_1")).thenReturn(new PatronAdminDto()
+                .setId("ptr_1")
+                .setWorkspaceId("ws_oksananails")
+                .setGivenName("Olena")
+                .setFamilyName("Koval")
+                .setPhoneE164("+420111222333")
+                .setLocale("uk"));
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.createAdminReservation(
+                new CreateAdminReservationDto()
+                        .setWorkspaceId("ws_oksananails")
+                        .setTreatmentId("trt_photo")
+                        .setPatronId("ptr_1")
+                        .setStartsAt("2026-12-01T10:00:00Z")));
+        assertEquals("duration_required", ex.getReason());
+        verify(reservationRepository, never()).save(any());
+    }
+
+    @Test
+    void createAdminReservation_hourlyQuotesChosenDuration() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setDefaultCurrency("CZK")));
+        when(treatmentRepository.findById("trt_photo"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_photo")
+                        .setWorkspaceId("ws_oksananails")
+                        .setTitlesByLocale(Map.of("uk", "Photo"))
+                        .setPricing(new BookslotTreatmentPricing()
+                                .setMode(BookslotPricingMode.HOURLY)
+                                .setAmountMinorUnits(150000)
+                                .setMinDurationMinutes(60)
+                                .setMaxDurationMinutes(360))));
+        when(patronService.get("ptr_1")).thenReturn(new PatronAdminDto()
+                .setId("ptr_1")
+                .setWorkspaceId("ws_oksananails")
+                .setGivenName("Olena")
+                .setFamilyName("Koval")
+                .setPhoneE164("+420111222333")
+                .setLocale("uk"));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var dto = service.createAdminReservation(new CreateAdminReservationDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_photo")
+                .setPatronId("ptr_1")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setDurationMinutes(90));
+
+        assertEquals(90, dto.getTreatmentSnapshot().getDurationMinutes());
+        assertEquals(225000L, dto.getTreatmentSnapshot().getPriceMinorUnits());
+        assertEquals(150000L, dto.getTreatmentSnapshot().getHourlyRateMinorUnits());
+        assertEquals(BookslotPricingMode.HOURLY, dto.getTreatmentSnapshot().getPricingMode());
+        verify(reservationPolicy).assertNoOverlap("ws_oksananails", Instant.parse("2026-12-01T10:00:00Z"), 90);
     }
 
     @Test

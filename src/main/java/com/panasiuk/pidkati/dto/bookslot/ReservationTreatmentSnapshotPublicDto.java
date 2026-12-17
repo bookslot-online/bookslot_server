@@ -1,5 +1,6 @@
 package com.panasiuk.pidkati.dto.bookslot;
 
+import com.panasiuk.pidkati.model.bookslot.BookslotPricingMode;
 import com.panasiuk.pidkati.model.bookslot.ReservationTreatmentSnapshot;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,6 +18,8 @@ public class ReservationTreatmentSnapshotPublicDto {
     private long priceMinorUnits;
     private String currency;
     private int durationMinutes;
+    private BookslotPricingMode pricingMode;
+    private long hourlyRateMinorUnits;
 
     public static ReservationTreatmentSnapshotPublicDto fromEmbed(ReservationTreatmentSnapshot s) {
         if (s == null) {
@@ -27,6 +30,8 @@ public class ReservationTreatmentSnapshotPublicDto {
                 .setTitlesByLocale(s.getTitlesByLocale() != null ? new LinkedHashMap<>(s.getTitlesByLocale()) : new LinkedHashMap<>())
                 .setPriceMinorUnits(s.getPriceMinorUnits())
                 .setCurrency(s.getCurrency())
-                .setDurationMinutes(s.getDurationMinutes());
+                .setDurationMinutes(s.getDurationMinutes())
+                .setPricingMode(s.getPricingMode())
+                .setHourlyRateMinorUnits(s.getHourlyRateMinorUnits());
     }
 }
