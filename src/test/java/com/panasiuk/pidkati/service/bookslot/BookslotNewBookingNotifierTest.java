@@ -90,6 +90,7 @@ class BookslotNewBookingNotifierTest {
                 eq("01.12 10:00"),
                 eq("Anna Nová"),
                 eq("+420111222333"),
+                eq(""),
                 eq("Studio"));
     }
 
@@ -171,6 +172,7 @@ class BookslotNewBookingNotifierTest {
                 any(),
                 any(),
                 any(),
+                any(),
                 any());
     }
 
@@ -245,7 +247,7 @@ class BookslotNewBookingNotifierTest {
     }
 
     private void stubEmailTemplate() throws Exception {
-        when(emailTemplateService.generateNewBooking(any(), any(), any(), any(), any(), any(), any()))
+        when(emailTemplateService.generateNewBooking(any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(new EmailContent("subj", "<html>ok</html>", "ok"));
     }
 

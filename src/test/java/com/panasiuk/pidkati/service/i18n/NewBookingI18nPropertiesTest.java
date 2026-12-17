@@ -23,6 +23,7 @@ class NewBookingI18nPropertiesTest {
             "newBooking.whenLabel",
             "newBooking.guestLabel",
             "newBooking.guestPhoneLabel",
+            "newBooking.guestInstagramLabel",
             "newBooking.workspaceLabel",
             "newBooking.button",
             "newBooking.sms",

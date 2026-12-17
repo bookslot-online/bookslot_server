@@ -135,6 +135,7 @@ public class BookslotReservationService {
                 .setGuestGivenName(trim(request.getGuestGivenName()))
                 .setGuestFamilyName(trim(request.getGuestFamilyName()))
                 .setGuestPhone(guestPhone)
+                .setGuestInstagramHandle(normalizeInstagramHandle(request.getGuestInstagramHandle()))
                 .setVisitorLocale(visitorLocale)
                 .setTreatmentSnapshot(snapshot)
                 .setStartsAt(startsAt)
@@ -326,5 +327,38 @@ public class BookslotReservationService {
 
     private static String trim(String s) {
         return s == null ? null : s.trim();
+    }
+
+    static String normalizeInstagramHandle(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String value = raw.trim();
+        if (value.isEmpty()) {
+            return null;
+        }
+        if (value.regionMatches(true, 0, "http://", 0, 7) || value.regionMatches(true, 0, "https://", 0, 8)) {
+            int pathStart = value.indexOf('/', value.indexOf("://") + 3);
+            if (pathStart >= 0) {
+                String[] parts = value.substring(pathStart).split("/");
+                for (int i = parts.length - 1; i >= 0; i--) {
+                    if (!parts[i].isBlank()) {
+                        value = parts[i];
+                        break;
+                    }
+                }
+            }
+        }
+        if (value.startsWith("@")) {
+            value = value.substring(1);
+        }
+        while (value.endsWith("/")) {
+            value = value.substring(0, value.length() - 1);
+        }
+        value = value.trim();
+        if (value.isEmpty()) {
+            return null;
+        }
+        return value.length() > 64 ? value.substring(0, 64) : value;
     }
 }

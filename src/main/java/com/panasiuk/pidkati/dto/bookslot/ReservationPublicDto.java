@@ -17,6 +17,7 @@ public class ReservationPublicDto {
     private String guestGivenName;
     private String guestFamilyName;
     private String guestPhone;
+    private String guestInstagramHandle;
     private String visitorLocale;
     private ReservationTreatmentSnapshotPublicDto treatmentSnapshot;
 
@@ -29,6 +30,7 @@ public class ReservationPublicDto {
                 .setGuestGivenName(r.getGuestGivenName())
                 .setGuestFamilyName(r.getGuestFamilyName())
                 .setGuestPhone(r.getGuestPhone())
+                .setGuestInstagramHandle(r.getGuestInstagramHandle())
                 .setVisitorLocale(r.getVisitorLocale())
                 .setTreatmentSnapshot(ReservationTreatmentSnapshotPublicDto.fromEmbed(r.getTreatmentSnapshot()));
     }

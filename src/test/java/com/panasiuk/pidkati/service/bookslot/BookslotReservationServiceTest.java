@@ -197,6 +197,71 @@ class BookslotReservationServiceTest {
     }
 
     @Test
+    void requestReservation_storesNormalizedGuestInstagramHandle() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
+        when(treatmentRepository.findById("trt_gel"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_gel")
+                        .setWorkspaceId("ws_oksananails")
+                        .setPublished(true)
+                        .setTitlesByLocale(Map.of("cs", "Gel"))
+                        .setPriceMinorUnits(65000)
+                        .setDurationMinutes(60)));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(patronService.upsertFromGuest(any(), any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
+
+        var req = new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setGuestGivenName("Anna")
+                .setGuestFamilyName("Nová")
+                .setGuestPhone("+420111222333")
+                .setGuestInstagramHandle("@velvet.nails")
+                .setVisitorLocale("cs")
+                .setGuestConsentAt("2026-12-09T12:00:00Z");
+
+        var dto = service.requestReservation(req);
+        assertEquals("velvet.nails", dto.getGuestInstagramHandle());
+
+        ArgumentCaptor<BookslotReservation> cap = ArgumentCaptor.forClass(BookslotReservation.class);
+        verify(reservationRepository).save(cap.capture());
+        assertEquals("velvet.nails", cap.getValue().getGuestInstagramHandle());
+    }
+
+    @Test
+    void requestReservation_allowsMissingGuestInstagramHandle() {
+        when(workspaceRepository.findById("ws_oksananails"))
+                .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));
+        when(treatmentRepository.findById("trt_gel"))
+                .thenReturn(Optional.of(new BookslotTreatment()
+                        .setId("trt_gel")
+                        .setWorkspaceId("ws_oksananails")
+                        .setPublished(true)
+                        .setTitlesByLocale(Map.of("cs", "Gel"))
+                        .setPriceMinorUnits(65000)
+                        .setDurationMinutes(60)));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(patronService.upsertFromGuest(any(), any(), any(), any(), any())).thenReturn("ptr_demo");
+        when(phoneNumberNormalizer.normalize("+420111222333")).thenReturn("+420111222333");
+
+        var req = new CreateReservationRequestDto()
+                .setWorkspaceId("ws_oksananails")
+                .setTreatmentId("trt_gel")
+                .setStartsAt("2026-12-01T10:00:00Z")
+                .setGuestGivenName("Anna")
+                .setGuestFamilyName("Nová")
+                .setGuestPhone("+420111222333")
+                .setVisitorLocale("cs")
+                .setGuestConsentAt("2026-12-09T12:00:00Z");
+
+        var dto = service.requestReservation(req);
+        org.junit.jupiter.api.Assertions.assertNull(dto.getGuestInstagramHandle());
+    }
+
+    @Test
     void requestReservation_succeedsWhenNotifierThrows() {
         when(workspaceRepository.findById("ws_oksananails"))
                 .thenReturn(Optional.of(new BookslotWorkspace().setId("ws_oksananails").setPublished(true)));

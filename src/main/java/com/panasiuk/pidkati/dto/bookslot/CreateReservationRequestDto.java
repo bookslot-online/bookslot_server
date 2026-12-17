@@ -14,6 +14,7 @@ public class CreateReservationRequestDto {
     private String guestGivenName;
     private String guestFamilyName;
     private String guestPhone;
+    private String guestInstagramHandle;
     private String visitorLocale;
     private String guestConsentAt;
 }

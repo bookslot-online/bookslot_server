@@ -63,6 +63,7 @@ public class BookslotNewBookingNotifier {
             String calendarUrl = calendarUrl(reservation);
             String guest = guestName(reservation);
             String guestPhone = StringUtils.defaultString(reservation.getGuestPhone());
+            String guestInstagram = StringUtils.defaultString(reservation.getGuestInstagramHandle());
 
             for (User recipient : recipients) {
                 String locale = StringUtils.defaultIfBlank(recipient.getLocale(), "en");
@@ -72,7 +73,7 @@ public class BookslotNewBookingNotifier {
                 ZonedDateTime whenAt = zonedStart(reservation.getStartsAt(), recipient.getZoneId());
                 String when = whenAt.format(WHEN);
                 String workspaceName = localizedTitle(workspace.getTitlesByLocale(), locale);
-                sendEmail(recipient, locale, calendarUrl, service, when, guest, guestPhone, workspaceName);
+                sendEmail(recipient, locale, calendarUrl, service, when, guest, guestPhone, guestInstagram, workspaceName);
             }
 
             String locale = StringUtils.defaultIfBlank(primary.getLocale(), "en");
@@ -130,13 +131,14 @@ public class BookslotNewBookingNotifier {
             String when,
             String guest,
             String guestPhone,
+            String guestInstagramHandle,
             String workspaceName) {
         if (StringUtils.isBlank(owner.getEmail())) {
             return;
         }
         try {
             EmailContent content = emailTemplateService.generateNewBooking(
-                    locale, calendarUrl, service, when, guest, guestPhone, workspaceName);
+                    locale, calendarUrl, service, when, guest, guestPhone, guestInstagramHandle, workspaceName);
             emailService.sendEmail(EmailRequest.of(
                     owner.getEmail(),
                     content.subject(),

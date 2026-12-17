@@ -28,6 +28,7 @@ public interface EmailTemplateService {
             String when,
             String guest,
             String guestPhone,
+            String guestInstagramHandle,
             String workspaceName);
 
     record EmailContent(

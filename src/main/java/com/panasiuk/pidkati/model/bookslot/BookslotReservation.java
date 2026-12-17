@@ -30,6 +30,8 @@ public class BookslotReservation {
     private String guestPhone;
     private String guestGivenName;
     private String guestFamilyName;
+    /** Optional Instagram handle the guest left so the salon can write them there. */
+    private String guestInstagramHandle;
     private String visitorLocale;
     private ReservationTreatmentSnapshot treatmentSnapshot;
     private Instant startsAt;

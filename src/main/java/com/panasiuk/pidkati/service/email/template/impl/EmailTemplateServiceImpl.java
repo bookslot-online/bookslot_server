@@ -99,6 +99,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             String when,
             String guest,
             String guestPhone,
+            String guestInstagramHandle,
             String workspaceName) {
         String normalizedLocale = normalizeLocale(locale);
         String template = loadNewBookingTemplate();
@@ -113,6 +114,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         model.put("when", safeWhen);
         model.put("guest", guest != null ? guest : "");
         model.put("guestPhone", guestPhone != null ? guestPhone : "");
+        model.put("guestInstagramHandle", guestInstagramHandle != null ? guestInstagramHandle : "");
         model.put("workspaceName", workspaceName != null ? workspaceName : "");
         model.put("year", String.valueOf(java.time.Year.now().getValue()));
 
@@ -210,6 +212,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         translations.put("whenLabel", i18nService.translateWithFallback("newBooking.whenLabel", locale));
         translations.put("guestLabel", i18nService.translateWithFallback("newBooking.guestLabel", locale));
         translations.put("guestPhoneLabel", i18nService.translateWithFallback("newBooking.guestPhoneLabel", locale));
+        translations.put("guestInstagramLabel", i18nService.translateWithFallback("newBooking.guestInstagramLabel", locale));
         translations.put("workspaceLabel", i18nService.translateWithFallback("newBooking.workspaceLabel", locale));
         translations.put("button", i18nService.translateWithFallback("newBooking.button", locale));
         translations.put("footer", i18nService.translateWithFallback("mfa.footer", locale));

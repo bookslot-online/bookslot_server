@@ -1,5 +1,6 @@
 .idea
 target/
+.worktrees/
 .tools/
 .DS_Store
 *.class

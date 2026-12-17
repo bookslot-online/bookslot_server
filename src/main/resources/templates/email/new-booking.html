@@ -68,6 +68,12 @@
                                     <td style="padding: 8px 0; font-size: 14px; color: #6b5f56;">$t.guestPhoneLabel</td>
                                     <td style="padding: 8px 0; font-size: 16px; color: #1f1814; text-align: right;">$guestPhone</td>
                                 </tr>
+                                #if($guestInstagramHandle && $guestInstagramHandle != "")
+                                <tr>
+                                    <td style="padding: 8px 0; font-size: 14px; color: #6b5f56;">$t.guestInstagramLabel</td>
+                                    <td style="padding: 8px 0; font-size: 16px; color: #1f1814; text-align: right;">@$guestInstagramHandle</td>
+                                </tr>
+                                #end
                             </table>
                             <div style="margin: 20px 0; text-align: center;">
                                 <a href="$calendarUrl" style="display: inline-block; padding: 14px 28px; background-color: #b8875a; color: #fffdf9; text-decoration: none; border-radius: 12px; font-size: 16px; font-weight: 600;">
