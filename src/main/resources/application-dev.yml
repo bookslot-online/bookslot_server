@@ -63,6 +63,9 @@ app:
     secret: ${CAPTCHA_SECRET:}
     failed-attempts-before-challenge: 3
     verify-url: https://challenges.cloudflare.com/turnstile/v0/siteverify
+    expected-action: ${CAPTCHA_EXPECTED_ACTION:login}
+    hostnames: ${CAPTCHA_HOSTNAMES:localhost,127.0.0.1}
+    reject-localhost-hostnames: ${CAPTCHA_REJECT_LOCALHOST_HOSTNAMES:false}
   # SMS: twilio-verify = real OTP via Twilio Verify. logging = code only in logs.
   phone-verification:
     sms-provider: ${PHONE_SMS_PROVIDER:twilio-verify}

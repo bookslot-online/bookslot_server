@@ -13,7 +13,7 @@ public class LoginCaptchaGate {
     private final CaptchaProperties properties;
     private final TurnstileVerifier turnstileVerifier;
 
-    public void assertSatisfied(int failedAttempts, String captchaToken) {
+    public void assertSatisfied(int failedAttempts, String captchaToken, String remoteIp) {
         if (!properties.isEnabled()) {
             return;
         }
@@ -23,7 +23,7 @@ public class LoginCaptchaGate {
         if (captchaToken == null || captchaToken.isBlank()) {
             throw new CaptchaRequiredException();
         }
-        if (!turnstileVerifier.verify(captchaToken)) {
+        if (!turnstileVerifier.verify(captchaToken, remoteIp)) {
             throw new CaptchaFailedException();
         }
     }

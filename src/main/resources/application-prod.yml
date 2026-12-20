@@ -57,6 +57,9 @@ app:
     secret: ${CAPTCHA_SECRET:}
     failed-attempts-before-challenge: 3
     verify-url: https://challenges.cloudflare.com/turnstile/v0/siteverify
+    expected-action: ${CAPTCHA_EXPECTED_ACTION:login}
+    hostnames: ${CAPTCHA_HOSTNAMES:bookslot.online,www.bookslot.online}
+    reject-localhost-hostnames: ${CAPTCHA_REJECT_LOCALHOST_HOSTNAMES:true}
   email-verification:
     resend-cooldown-seconds: ${EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS:15}
     max-send-per-hour: ${EMAIL_VERIFICATION_MAX_SEND_PER_HOUR:5}

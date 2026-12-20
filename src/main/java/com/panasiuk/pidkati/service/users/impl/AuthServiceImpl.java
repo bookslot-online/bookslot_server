@@ -1,5 +1,6 @@
 package com.panasiuk.pidkati.service.users.impl;
 
+import com.panasiuk.pidkati.common.utils.DeviceUtils;
 import com.panasiuk.pidkati.common.utils.SubscriptionCodeRetriever;
 import com.panasiuk.pidkati.dto.users.ActiveSessionDTO;
 import com.panasiuk.pidkati.dto.users.AuthResponseDTO;
@@ -77,6 +78,7 @@ public class AuthServiceImpl implements AuthService {
     private final AccountDeletionService accountDeletionService;
     private final AvailabilityCheckCache availabilityCheckCache;
     private final UserEmailLookup userEmailLookup;
+    private final DeviceUtils deviceUtils;
 
     @Value("${bookslot.register.verification-required:true}")
     private boolean registerVerificationRequired;
@@ -313,7 +315,8 @@ public class AuthServiceImpl implements AuthService {
         loginAttemptThrottleService.assertAllowed(request, identifier);
         loginCaptchaGate.assertSatisfied(
             loginAttemptThrottleService.failedAttempts(request, identifier),
-            req.getCaptchaToken()
+            req.getCaptchaToken(),
+            deviceUtils.getClientIpAddress(request)
         );
 
         Optional<User> userOpt;

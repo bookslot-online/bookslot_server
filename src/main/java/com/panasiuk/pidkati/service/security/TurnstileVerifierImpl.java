@@ -2,6 +2,7 @@ package com.panasiuk.pidkati.service.security;
 
 import com.panasiuk.pidkati.config.security.CaptchaProperties;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
@@ -15,13 +16,17 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @Slf4j
 public class TurnstileVerifierImpl implements TurnstileVerifier {
 
-    private static final Duration VERIFY_TIMEOUT = Duration.ofSeconds(5);
+    static final int MAX_TOKEN_LENGTH = 2048;
+
+    private static final Duration VERIFY_TIMEOUT = Duration.ofSeconds(10);
 
     private final CaptchaProperties properties;
     private final RestTemplate restTemplate;
@@ -40,36 +45,60 @@ public class TurnstileVerifierImpl implements TurnstileVerifier {
     }
 
     @Override
-    public boolean verify(String captchaToken) {
-        if (captchaToken == null || captchaToken.isBlank()) {
+    public boolean verify(String captchaToken, String remoteIp) {
+        if (!tokenIsUsable(captchaToken) || StringUtils.isBlank(properties.getSecret())) {
             return false;
         }
-        String secret = properties.getSecret();
-        if (secret == null || secret.isBlank()) {
+        Set<String> expectedHostnames = TurnstileHostnameAllowlist.parse(
+            properties.getHostnames(),
+            properties.isRejectLocalhostHostnames()
+        );
+        if (expectedHostnames.isEmpty()) {
             return false;
         }
         try {
-            MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-            form.add("secret", secret);
-            form.add("response", captchaToken);
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-            ResponseEntity<Map> response = restTemplate.postForEntity(
-                properties.getVerifyUrl(),
-                new HttpEntity<>(form, headers),
-                Map.class
-            );
-            return siteverifySucceeded(response);
+            return siteverifyAccepted(postSiteverify(captchaToken, remoteIp), expectedHostnames);
         } catch (RestClientException e) {
             log.warn("Turnstile siteverify failed closed: {}", e.getMessage());
             return false;
         }
     }
 
-    private static boolean siteverifySucceeded(ResponseEntity<Map> response) {
-        if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+    private static boolean tokenIsUsable(String captchaToken) {
+        return StringUtils.isNotBlank(captchaToken) && captchaToken.length() <= MAX_TOKEN_LENGTH;
+    }
+
+    private Map<?, ?> postSiteverify(String captchaToken, String remoteIp) {
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("secret", properties.getSecret());
+        form.add("response", captchaToken);
+        if (StringUtils.isNotBlank(remoteIp)) {
+            form.add("remoteip", remoteIp.trim());
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+        ResponseEntity<Map> response = restTemplate.postForEntity(
+            properties.getVerifyUrl(),
+            new HttpEntity<>(form, headers),
+            Map.class
+        );
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            throw new RestClientException("siteverify " + response.getStatusCode().value());
+        }
+        return response.getBody();
+    }
+
+    private boolean siteverifyAccepted(Map<?, ?> result, Set<String> expectedHostnames) {
+        if (result == null || !Boolean.TRUE.equals(result.get("success"))) {
             return false;
         }
-        return Boolean.TRUE.equals(response.getBody().get("success"));
+        if (!properties.getExpectedAction().equals(result.get("action"))) {
+            return false;
+        }
+        Object hostname = result.get("hostname");
+        if (!(hostname instanceof String hostnameValue) || StringUtils.isBlank(hostnameValue)) {
+            return false;
+        }
+        return expectedHostnames.contains(hostnameValue.trim().toLowerCase(Locale.ROOT));
     }
 }

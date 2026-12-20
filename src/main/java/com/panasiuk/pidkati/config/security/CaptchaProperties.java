@@ -20,4 +20,10 @@ public class CaptchaProperties {
     private int failedAttemptsBeforeChallenge = 3;
 
     private String verifyUrl = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+    private String expectedAction = "login";
+
+    private String hostnames = "";
+
+    private boolean rejectLocalhostHostnames = false;
 }

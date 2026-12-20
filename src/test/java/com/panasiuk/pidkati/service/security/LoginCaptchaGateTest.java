@@ -36,7 +36,7 @@ class LoginCaptchaGateTest {
     void disabledAlwaysAllowsWithoutToken() {
         properties.setEnabled(false);
 
-        assertDoesNotThrow(() -> gate.assertSatisfied(99, null));
+        assertDoesNotThrow(() -> gate.assertSatisfied(99, null, null));
         verifyNoInteractions(turnstileVerifier);
     }
 
@@ -44,7 +44,7 @@ class LoginCaptchaGateTest {
     void enabledBelowThresholdAllowsWithoutToken() {
         properties.setEnabled(true);
 
-        assertDoesNotThrow(() -> gate.assertSatisfied(2, null));
+        assertDoesNotThrow(() -> gate.assertSatisfied(2, null, "203.0.113.9"));
         verifyNoInteractions(turnstileVerifier);
     }
 
@@ -52,26 +52,26 @@ class LoginCaptchaGateTest {
     void enabledAtThresholdWithoutTokenRequiresCaptcha() {
         properties.setEnabled(true);
 
-        assertThrows(CaptchaRequiredException.class, () -> gate.assertSatisfied(3, "  "));
+        assertThrows(CaptchaRequiredException.class, () -> gate.assertSatisfied(3, "  ", "203.0.113.9"));
         verifyNoInteractions(turnstileVerifier);
     }
 
     @Test
     void enabledAtThresholdWithBadTokenFails() {
         properties.setEnabled(true);
-        when(turnstileVerifier.verify("bad-token")).thenReturn(false);
+        when(turnstileVerifier.verify("bad-token", "203.0.113.9")).thenReturn(false);
 
-        assertThrows(CaptchaFailedException.class, () -> gate.assertSatisfied(3, "bad-token"));
-        verify(turnstileVerifier).verify("bad-token");
+        assertThrows(CaptchaFailedException.class, () -> gate.assertSatisfied(3, "bad-token", "203.0.113.9"));
+        verify(turnstileVerifier).verify("bad-token", "203.0.113.9");
     }
 
     @Test
     void enabledAtThresholdWithValidTokenAllows() {
         properties.setEnabled(true);
-        when(turnstileVerifier.verify("ok-token")).thenReturn(true);
+        when(turnstileVerifier.verify("ok-token", "203.0.113.9")).thenReturn(true);
 
-        assertDoesNotThrow(() -> gate.assertSatisfied(3, "ok-token"));
-        verify(turnstileVerifier).verify("ok-token");
-        verify(turnstileVerifier, never()).verify("  ");
+        assertDoesNotThrow(() -> gate.assertSatisfied(3, "ok-token", "203.0.113.9"));
+        verify(turnstileVerifier).verify("ok-token", "203.0.113.9");
+        verify(turnstileVerifier, never()).verify("  ", "203.0.113.9");
     }
 }

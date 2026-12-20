@@ -48,6 +48,9 @@ app:
     secret: ${CAPTCHA_SECRET:}
     failed-attempts-before-challenge: 3
     verify-url: https://challenges.cloudflare.com/turnstile/v0/siteverify
+    expected-action: ${CAPTCHA_EXPECTED_ACTION:login}
+    hostnames: ${CAPTCHA_HOSTNAMES:localhost,127.0.0.1}
+    reject-localhost-hostnames: ${CAPTCHA_REJECT_LOCALHOST_HOSTNAMES:false}
   notifications:
     sms:
       enabled: ${APP_NOTIFICATIONS_SMS_ENABLED:false}
@@ -70,7 +73,9 @@ spring:
   config:
     activate:
       on-profile: dev
-    import: optional:application-dev.yml
+    import:
+      - optional:application-dev.yml
+      - optional:application-local.yml
   data:
     mongodb:
       database: ${MONGODB_DATABASE:bookslot}
