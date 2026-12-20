@@ -9,6 +9,7 @@ import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.service.email.PasswordResetEmailService;
 import com.panasiuk.pidkati.service.users.ActiveSessionService;
 import com.panasiuk.pidkati.service.users.DummyIdentityTiming;
+import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -65,6 +66,7 @@ class PasswordResetServiceImplTest {
         properties = new PasswordResetProperties();
         passwordResetService = new PasswordResetServiceImpl(
             userRepository,
+            new UserEmailLookup(userRepository),
             tokenRepository,
             passwordResetEmailService,
             activeSessionService,

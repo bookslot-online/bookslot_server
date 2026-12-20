@@ -27,6 +27,7 @@ import com.panasiuk.pidkati.service.users.LoginAttemptThrottleService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.PasswordPolicyValidator;
+import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -73,6 +74,7 @@ public class AuthServiceImpl implements AuthService {
     private final PhoneNumberNormalizer phoneNumberNormalizer;
     private final AccountDeletionService accountDeletionService;
     private final AvailabilityCheckCache availabilityCheckCache;
+    private final UserEmailLookup userEmailLookup;
 
     @Value("${bookslot.register.verification-required:true}")
     private boolean registerVerificationRequired;
@@ -194,7 +196,7 @@ public class AuthServiceImpl implements AuthService {
         if (req.getLogin() == null || req.getLogin().isBlank()) {
             throw new IllegalArgumentException("Login cannot be blank");
         }
-        String email = Objects.requireNonNull(req.getEmail(), "email").trim().toLowerCase(Locale.ROOT);
+        String email = userEmailLookup.forStorage(req.getEmail());
         String login = Objects.requireNonNull(req.getLogin(), "login").trim();
 
         if (userRepository.findById(login).isPresent()) {
@@ -203,7 +205,7 @@ public class AuthServiceImpl implements AuthService {
                     .setUser(null)
                     .setError("LOGIN_TAKEN");
         }
-        if (userRepository.existsByEmail(email)) {
+        if (userEmailLookup.taken(req.getEmail())) {
             return new AuthResponseDTO()
                     .setAccessToken(null)
                     .setUser(null)
@@ -244,6 +246,7 @@ public class AuthServiceImpl implements AuthService {
         User user = new User();
         user.setLogin(login);
         user.setEmail(email);
+        user.setCanonicalEmail(email);
         String first = req.getFirstName() != null && !req.getFirstName().isBlank()
                 ? req.getFirstName().trim()
                 : "—";
@@ -317,7 +320,7 @@ public class AuthServiceImpl implements AuthService {
 
         Optional<User> userOpt;
         if (req.getEmail() != null && !req.getEmail().isBlank()) {
-            userOpt = userRepository.findByEmail(req.getEmail().trim().toLowerCase(Locale.ROOT));
+            userOpt = userEmailLookup.findAccount(req.getEmail());
         } else if (req.getPhone() != null && !req.getPhone().isBlank()) {
             String phone = phoneNumberNormalizer.normalize(req.getPhone().trim());
             userOpt = userRepository.findByPhone(phone);

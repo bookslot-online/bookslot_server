@@ -7,6 +7,7 @@ import com.panasiuk.pidkati.model.email.EmailVerificationPurpose;
 import com.panasiuk.pidkati.repository.email.EmailVerificationChallengeRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.service.email.VerificationEmailService;
+import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,6 +63,7 @@ class EmailVerificationServiceImplTest {
         service = new EmailVerificationServiceImpl(
             challengeRepository,
             userRepository,
+            new UserEmailLookup(userRepository),
             verificationEmailService,
             passwordEncoder,
             properties,

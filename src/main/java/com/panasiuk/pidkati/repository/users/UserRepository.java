@@ -15,6 +15,9 @@ public interface UserRepository extends MongoRepository<User, String> {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
 
+    Optional<User> findByCanonicalEmail(String canonicalEmail);
+    boolean existsByCanonicalEmail(String canonicalEmail);
+
     Optional<User> findByAccountDeletionCancelToken(String token);
 
     List<User> findByAccountStatusAndAccountDeletionScheduledAtBefore(

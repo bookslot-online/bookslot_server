@@ -12,6 +12,7 @@ import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
 import com.panasiuk.pidkati.service.users.LoginAttemptThrottleService;
 import com.panasiuk.pidkati.service.users.OAuthLoginService;
+import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import com.panasiuk.pidkati.service.users.oauth.OAuthUserInfo;
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,6 +46,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
     private static final int LOGIN_MAX_LENGTH = 32;
 
     private final UserRepository userRepository;
+    private final UserEmailLookup userEmailLookup;
     private final PasswordEncoder passwordEncoder;
     private final AuthSessionService authSessionService;
     private final MfaChallengeService mfaChallengeService;
@@ -62,9 +64,9 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
             loginAttemptThrottleService.recordFailure(request, identifier);
             throw e;
         }
-        String email = userInfo.getEmail().trim().toLowerCase(Locale.ROOT);
+        String email = userEmailLookup.forStorage(userInfo.getEmail());
 
-        Optional<User> existing = userRepository.findByEmail(email);
+        Optional<User> existing = userEmailLookup.findAccount(userInfo.getEmail());
         User user = existing.orElseGet(() -> {
             log.info("Creating new OAuth user for provider {} and email {}", userInfo.getProvider().getId(), email);
             return createUser(userInfo, email);
@@ -138,6 +140,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
     private User createUser(OAuthUserInfo userInfo, String email) {
         User user = new User();
         user.setEmail(email);
+        user.setCanonicalEmail(email);
         user.setLogin(generateUniqueLogin(email));
         user.setFirstName(resolveFirstName(userInfo));
         user.setLastName(resolveLastName(userInfo));

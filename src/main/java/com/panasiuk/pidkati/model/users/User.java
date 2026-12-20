@@ -65,6 +65,8 @@ public class User implements Persistable<String> {
 	@NotBlank
 	private String email;
 
+	private String canonicalEmail;
+
 	@NotBlank
 	private String firstName;
 

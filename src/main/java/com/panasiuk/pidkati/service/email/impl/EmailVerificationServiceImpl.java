@@ -15,6 +15,7 @@ import com.panasiuk.pidkati.security.ratelimit.KeyedHourlyRateLimiter;
 import com.panasiuk.pidkati.service.email.EmailIdentity;
 import com.panasiuk.pidkati.service.email.EmailVerificationService;
 import com.panasiuk.pidkati.service.email.VerificationEmailService;
+import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private final EmailVerificationChallengeRepository challengeRepository;
     private final UserRepository userRepository;
+    private final UserEmailLookup userEmailLookup;
     private final VerificationEmailService verificationEmailService;
     private final PasswordEncoder passwordEncoder;
     private final EmailVerificationProperties properties;
@@ -44,12 +46,14 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     public EmailVerificationServiceImpl(
             EmailVerificationChallengeRepository challengeRepository,
             UserRepository userRepository,
+            UserEmailLookup userEmailLookup,
             VerificationEmailService verificationEmailService,
             PasswordEncoder passwordEncoder,
             EmailVerificationProperties properties,
             Clock clock) {
         this.challengeRepository = challengeRepository;
         this.userRepository = userRepository;
+        this.userEmailLookup = userEmailLookup;
         this.verificationEmailService = verificationEmailService;
         this.passwordEncoder = passwordEncoder;
         this.properties = properties;
@@ -240,7 +244,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             if (Objects.equals(normalizeEmail(user.getEmail()), email)) {
                 throw new IllegalArgumentException("Email is unchanged");
             }
-            userRepository.findByEmail(email).ifPresent(existing -> {
+            userEmailLookup.findAccount(email).ifPresent(existing -> {
                 if (!Objects.equals(existing.getLogin(), userLogin)) {
                     throw new IllegalArgumentException("Email is already in use");
                 }
@@ -248,7 +252,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             return;
         }
         if (purpose == EmailVerificationPurpose.REGISTER || purpose == EmailVerificationPurpose.COMPLETE_ACCOUNT) {
-            userRepository.findByEmail(email).ifPresent(existing -> {
+            userEmailLookup.findAccount(email).ifPresent(existing -> {
                 throw new IllegalArgumentException("Email is already in use");
             });
             return;

@@ -11,6 +11,7 @@ import com.panasiuk.pidkati.service.users.ActiveSessionService;
 import com.panasiuk.pidkati.service.users.DummyIdentityTiming;
 import com.panasiuk.pidkati.service.users.PasswordPolicyValidator;
 import com.panasiuk.pidkati.service.users.PasswordResetService;
+import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -31,6 +32,7 @@ import java.util.UUID;
 public class PasswordResetServiceImpl implements PasswordResetService {
 
     private final UserRepository userRepository;
+    private final UserEmailLookup userEmailLookup;
     private final PasswordResetTokenRepository tokenRepository;
     private final PasswordResetEmailService passwordResetEmailService;
     private final ActiveSessionService activeSessionService;
@@ -46,7 +48,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             return;
         }
 
-        Optional<User> userOpt = userRepository.findByEmail(email);
+        Optional<User> userOpt = userEmailLookup.findAccount(rawEmail);
         if (userOpt.isEmpty() || !canResetPassword(userOpt.get())) {
             padResetEnumeration();
             return;

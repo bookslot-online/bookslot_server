@@ -9,14 +9,15 @@ import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
 import com.panasiuk.pidkati.service.users.LoginAttemptThrottleService;
+import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import com.panasiuk.pidkati.service.users.oauth.OAuthProvider;
 import com.panasiuk.pidkati.service.users.oauth.OAuthUserInfo;
 import jakarta.servlet.http.HttpServletRequest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -52,8 +53,21 @@ class OAuthLoginServiceImplTest {
     @Mock
     private AvailabilityCheckCache availabilityCheckCache;
 
-    @InjectMocks
     private OAuthLoginServiceImpl oAuthLoginService;
+
+    @BeforeEach
+    void setUp() {
+        oAuthLoginService = new OAuthLoginServiceImpl(
+            userRepository,
+            new UserEmailLookup(userRepository),
+            passwordEncoder,
+            authSessionService,
+            mfaChallengeService,
+            loginAttemptThrottleService,
+            accountDeletionService,
+            availabilityCheckCache
+        );
+    }
 
     @Test
     void createsUserWhenMissing() {

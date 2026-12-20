@@ -312,7 +312,8 @@ class AuthServiceImplTest {
                 
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
-                when(userRepository.existsByEmail("existing@example.com")).thenReturn(true);
+                when(userRepository.findByCanonicalEmail("existing@example.com"))
+                        .thenReturn(Optional.of(new User()));
                 
                 AuthResponseDTO response = authService.register(req, request);
                 
