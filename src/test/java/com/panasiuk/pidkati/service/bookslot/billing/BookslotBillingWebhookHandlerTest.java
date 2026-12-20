@@ -3,6 +3,7 @@ package com.panasiuk.pidkati.service.bookslot.billing;
 import com.panasiuk.pidkati.common.utils.StripeEventDeserializer;
 import com.stripe.model.Event;
 import com.stripe.model.Invoice;
+import com.stripe.model.Subscription;
 import com.stripe.model.checkout.Session;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ class BookslotBillingWebhookHandlerTest {
     @Mock private Event event;
     @Mock private Session session;
     @Mock private Invoice invoice;
+    @Mock private Subscription stripeSubscription;
 
     private BookslotBillingWebhookHandler handler;
 
@@ -37,10 +39,19 @@ class BookslotBillingWebhookHandlerTest {
     }
 
     @Test
-    void handles_subscriptionCheckoutSession() {
+    void handles_subscriptionCheckoutSession_requiresPurpose() {
         when(event.getType()).thenReturn("checkout.session.completed");
         when(eventDeserializer.deserializeSession(event)).thenReturn(session);
-        when(session.getMode()).thenReturn("subscription");
+        when(session.getMetadata()).thenReturn(Map.of());
+
+        assertFalse(handler.handles(event));
+    }
+
+    @Test
+    void handles_subscriptionCheckoutSession_withPurpose() {
+        when(event.getType()).thenReturn("checkout.session.completed");
+        when(eventDeserializer.deserializeSession(event)).thenReturn(session);
+        when(session.getMetadata()).thenReturn(Map.of("purpose", "bookslot_billing"));
 
         assertTrue(handler.handles(event));
     }
@@ -49,7 +60,6 @@ class BookslotBillingWebhookHandlerTest {
     void handles_checkoutWithBookslotPurposeEvenIfModeMissing() {
         when(event.getType()).thenReturn("checkout.session.completed");
         when(eventDeserializer.deserializeSession(event)).thenReturn(session);
-        when(session.getMode()).thenReturn(null);
         when(session.getMetadata()).thenReturn(Map.of("purpose", "bookslot_billing", "workspaceId", "ws_1"));
 
         assertTrue(handler.handles(event));
@@ -59,7 +69,6 @@ class BookslotBillingWebhookHandlerTest {
     void doesNotHandle_shopPaymentWithBookingId() {
         when(event.getType()).thenReturn("checkout.session.completed");
         when(eventDeserializer.deserializeSession(event)).thenReturn(session);
-        when(session.getMode()).thenReturn("payment");
         when(session.getMetadata()).thenReturn(Map.of("bookingId", "b-1"));
 
         assertFalse(handler.handles(event));
@@ -101,5 +110,65 @@ class BookslotBillingWebhookHandlerTest {
         handler.handle(event);
 
         verify(billingService, never()).applyFromStripe(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void handle_checkoutWithoutPurpose_doesNotApply() {
+        when(event.getType()).thenReturn("checkout.session.completed");
+        when(eventDeserializer.deserializeSession(event)).thenReturn(session);
+        when(session.getMetadata()).thenReturn(Map.of("workspaceId", "ws_victim"));
+
+        handler.handle(event);
+
+        verify(billingService, never()).applyFromStripe(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void handle_subscriptionWithoutPurpose_doesNotApply() {
+        when(event.getType()).thenReturn("customer.subscription.updated");
+        when(eventDeserializer.deserializeSubscription(event)).thenReturn(stripeSubscription);
+        when(stripeSubscription.getMetadata()).thenReturn(Map.of("workspaceId", "ws_victim"));
+
+        handler.handle(event);
+
+        verify(billingService, never()).applyFromStripe(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void handle_invoiceWithoutPurpose_doesNotApplyEvenWithSubscriptionId() {
+        when(event.getType()).thenReturn("invoice.paid");
+        when(eventDeserializer.deserializeInvoice(event)).thenReturn(invoice);
+        when(invoice.getMetadata()).thenReturn(Map.of());
+        Invoice.Parent parent = org.mockito.Mockito.mock(Invoice.Parent.class);
+        Invoice.Parent.SubscriptionDetails details =
+                org.mockito.Mockito.mock(Invoice.Parent.SubscriptionDetails.class);
+        when(invoice.getParent()).thenReturn(parent);
+        when(parent.getSubscriptionDetails()).thenReturn(details);
+        when(details.getMetadata()).thenReturn(Map.of());
+
+        handler.handle(event);
+
+        verify(billingService, never()).applyFromStripe(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void handle_checkoutWithPurpose_appliesWithoutPassingMetadataWorkspaceId() {
+        when(event.getType()).thenReturn("checkout.session.completed");
+        when(eventDeserializer.deserializeSession(event)).thenReturn(session);
+        when(session.getMetadata()).thenReturn(Map.of(
+                "purpose", "bookslot_billing",
+                "workspaceId", "ws_victim"));
+        when(session.getCustomer()).thenReturn("cus_owner");
+        when(session.getSubscription()).thenReturn("sub_owner");
+
+        handler.handle(event);
+
+        verify(billingService).applyFromStripe(
+                null,
+                BookslotBillingStatus.ACTIVE,
+                null,
+                null,
+                "cus_owner",
+                "sub_owner");
     }
 }

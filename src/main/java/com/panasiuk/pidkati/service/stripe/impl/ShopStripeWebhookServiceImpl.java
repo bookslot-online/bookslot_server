@@ -35,12 +35,14 @@ public class ShopStripeWebhookServiceImpl implements StripeWebhookService {
     @Override
     public void handleEvent(Event event) {
         log.info("Handling Stripe webhook event: {} (id: {})", event.getType(), event.getId());
-        if (bookslotBillingWebhookHandler.handles(event)) {
-            bookslotBillingWebhookHandler.handle(event);
-            eventIdempotencyService.tryAcquire(event.getId(), event.getType());
-            return;
+        if (event.getId() == null || event.getId().isBlank()) {
+            throw new IllegalArgumentException("blank_stripe_event_id");
         }
         if (!eventIdempotencyService.tryAcquire(event.getId(), event.getType())) {
+            return;
+        }
+        if (bookslotBillingWebhookHandler.handles(event)) {
+            bookslotBillingWebhookHandler.handle(event);
             return;
         }
         switch (event.getType()) {

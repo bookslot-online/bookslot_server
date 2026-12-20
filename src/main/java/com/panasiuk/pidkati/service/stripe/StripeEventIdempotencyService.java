@@ -26,7 +26,7 @@ public class StripeEventIdempotencyService {
 
     public boolean tryAcquire(String eventId, String type) {
         if (eventId == null || eventId.isBlank()) {
-            return true;
+            return false;
         }
         try {
             ProcessedStripeEvent record = new ProcessedStripeEvent()

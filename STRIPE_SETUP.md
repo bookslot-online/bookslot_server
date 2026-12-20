@@ -12,6 +12,7 @@
 stripe:
   secret-key: ${STRIPE_SECRET_KEY}
   webhook-secret: ${STRIPE_WEBHOOK_SECRET}
+  webhook-ip-allowlist: ${STRIPE_WEBHOOK_IP_ALLOWLIST:}
 ```
 
 ### 3. Запуск webhook forwarding
@@ -125,4 +126,6 @@ BOOKSLOT_STRIPE_PRICE_UAH=
 📝 **Примітка:**
 - Test mode keys дійсні 90 днів, потім потрібно переавторизуватися
 - Live mode keys не мають терміну дії
+- `stripe.webhook-ip-allowlist` порожній = дозволити всі IP (підпис HMAC обовʼязковий). Ops leftover.
+- Shop і SaaS billing — окремі Stripe-акаунти (ops leftover); у коді немає Connect і немає подвійних ключів.
 

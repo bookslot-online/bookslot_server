@@ -47,8 +47,9 @@ class StripeEventIdempotencyServiceTest {
     }
 
     @Test
-    void tryAcquire_allowsBlankEventIdForProcessing() {
-        assertThat(service.tryAcquire(null, "checkout.session.completed")).isTrue();
-        assertThat(service.tryAcquire("", "checkout.session.completed")).isTrue();
+    void tryAcquire_rejectsBlankEventId() {
+        assertThat(service.tryAcquire(null, "checkout.session.completed")).isFalse();
+        assertThat(service.tryAcquire("", "checkout.session.completed")).isFalse();
+        assertThat(service.tryAcquire("   ", "checkout.session.completed")).isFalse();
     }
 }

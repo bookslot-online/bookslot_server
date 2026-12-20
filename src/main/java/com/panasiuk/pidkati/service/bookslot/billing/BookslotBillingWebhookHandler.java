@@ -63,18 +63,17 @@ public class BookslotBillingWebhookHandler {
         if (session == null) {
             return false;
         }
-        if ("subscription".equals(session.getMode())) {
-            return true;
-        }
-        Map<String, String> metadata = metadata(session.getMetadata());
-        return "bookslot_billing".equals(metadata.get("purpose"));
+        return hasBookslotPurpose(metadata(session.getMetadata()));
     }
 
     private void handleCheckoutCompleted(Event event) {
         Session session = requireDeserialized(eventDeserializer.deserializeSession(event), "Session", event);
         Map<String, String> metadata = metadata(session.getMetadata());
+        if (!hasBookslotPurpose(metadata)) {
+            return;
+        }
         billingService.applyFromStripe(
-                metadata.get("workspaceId"),
+                null,
                 BookslotBillingStatus.ACTIVE,
                 null,
                 null,
@@ -86,6 +85,9 @@ public class BookslotBillingWebhookHandler {
         Subscription subscription = requireDeserialized(
                 eventDeserializer.deserializeSubscription(event), "Subscription", event);
         Map<String, String> metadata = metadata(subscription.getMetadata());
+        if (!hasBookslotPurpose(metadata)) {
+            return;
+        }
         BookslotBillingStatus status = deleted
                 ? BookslotBillingStatus.CANCELED
                 : mapStripeSubscriptionStatus(subscription.getStatus());
@@ -93,7 +95,7 @@ public class BookslotBillingWebhookHandler {
             return;
         }
         billingService.applyFromStripe(
-                metadata.get("workspaceId"),
+                null,
                 status,
                 currentPeriodEnd(subscription),
                 Boolean.TRUE.equals(subscription.getCancelAtPeriodEnd()),
@@ -104,16 +106,16 @@ public class BookslotBillingWebhookHandler {
     private void handleInvoice(Event event, BookslotBillingStatus status) {
         Invoice invoice = requireDeserialized(eventDeserializer.deserializeInvoice(event), "Invoice", event);
         Map<String, String> metadata = metadata(invoice.getMetadata());
-        if (metadata.get("workspaceId") == null && invoice.getParent() != null
+        if (!hasBookslotPurpose(metadata) && invoice.getParent() != null
                 && invoice.getParent().getSubscriptionDetails() != null) {
             metadata = metadata(invoice.getParent().getSubscriptionDetails().getMetadata());
         }
-        String subscriptionId = invoiceSubscriptionId(invoice);
-        if (!isBookslotInvoice(metadata, subscriptionId)) {
+        if (!hasBookslotPurpose(metadata)) {
             return;
         }
+        String subscriptionId = invoiceSubscriptionId(invoice);
         billingService.applyFromStripe(
-                metadata.get("workspaceId"),
+                null,
                 status,
                 null,
                 null,
@@ -152,13 +154,7 @@ public class BookslotBillingWebhookHandler {
         return invoice.getParent().getSubscriptionDetails().getSubscription();
     }
 
-    private static boolean isBookslotInvoice(Map<String, String> metadata, String subscriptionId) {
-        if (subscriptionId != null && !subscriptionId.isBlank()) {
-            return true;
-        }
-        if (metadata.get("workspaceId") != null && !metadata.get("workspaceId").isBlank()) {
-            return true;
-        }
+    private static boolean hasBookslotPurpose(Map<String, String> metadata) {
         return "bookslot_billing".equals(metadata.get("purpose"));
     }
 

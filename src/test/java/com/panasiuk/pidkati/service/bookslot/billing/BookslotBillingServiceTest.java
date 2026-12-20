@@ -65,6 +65,24 @@ class BookslotBillingServiceTest {
                 subscriptionRepository, workspaceRepository, properties, clock, checkoutPort);
         lenient().when(subscriptionRepository.findByWorkspaceId(any())).thenAnswer(invocation ->
                 Optional.ofNullable(store.get(invocation.getArgument(0))));
+        lenient().when(subscriptionRepository.findByStripeCustomerId(any())).thenAnswer(invocation -> {
+            String customerId = invocation.getArgument(0);
+            if (customerId == null || customerId.toString().isBlank()) {
+                return Optional.empty();
+            }
+            return store.values().stream()
+                    .filter(s -> customerId.equals(s.getStripeCustomerId()))
+                    .findFirst();
+        });
+        lenient().when(subscriptionRepository.findByStripeSubscriptionId(any())).thenAnswer(invocation -> {
+            String subscriptionId = invocation.getArgument(0);
+            if (subscriptionId == null || subscriptionId.toString().isBlank()) {
+                return Optional.empty();
+            }
+            return store.values().stream()
+                    .filter(s -> subscriptionId.equals(s.getStripeSubscriptionId()))
+                    .findFirst();
+        });
         lenient().when(subscriptionRepository.save(any(BookslotSubscription.class))).thenAnswer(invocation -> {
             BookslotSubscription saved = invocation.getArgument(0);
             store.put(saved.getWorkspaceId(), saved);
@@ -185,12 +203,86 @@ class BookslotBillingServiceTest {
     }
 
     @Test
+    void resolveWorkspaceId_ignoresMetadataWorkspaceId_usesMappedCustomer() {
+        BookslotSubscription owner = new BookslotSubscription()
+                .setWorkspaceId("ws_owner")
+                .setStripeCustomerId("cus_owner");
+        when(subscriptionRepository.findByStripeCustomerId("cus_owner")).thenReturn(Optional.of(owner));
+
+        String resolved = service.resolveWorkspaceId("ws_victim", null, "cus_owner");
+
+        assertEquals("ws_owner", resolved);
+        verify(subscriptionRepository, never()).findByWorkspaceId(any());
+    }
+
+    @Test
+    void applyFromStripe_wrongWorkspaceIdInMetadata_doesNotSwitchTenant() {
+        stubPublishedWorkspace("ws_owner", "ownerhost");
+        store.put("ws_owner", new BookslotSubscription()
+                .setWorkspaceId("ws_owner")
+                .setStatus(BookslotBillingStatus.TRIAL)
+                .setStripeCustomerId("cus_owner")
+                .setStripeSubscriptionId("sub_owner"));
+        store.put("ws_victim", new BookslotSubscription()
+                .setWorkspaceId("ws_victim")
+                .setStatus(BookslotBillingStatus.TRIAL));
+        when(subscriptionRepository.findByStripeCustomerId("cus_owner"))
+                .thenReturn(Optional.of(store.get("ws_owner")));
+        when(subscriptionRepository.findByStripeSubscriptionId("sub_owner"))
+                .thenReturn(Optional.of(store.get("ws_owner")));
+
+        BookslotBillingDto dto = service.applyFromStripe(
+                "ws_victim",
+                BookslotBillingStatus.ACTIVE,
+                T0.plus(Duration.ofDays(30)),
+                false,
+                "cus_owner",
+                "sub_owner");
+
+        assertEquals("ws_owner", dto.getWorkspaceId());
+        assertEquals(BookslotBillingStatus.ACTIVE, store.get("ws_owner").getStatus());
+        assertEquals(BookslotBillingStatus.TRIAL, store.get("ws_victim").getStatus());
+        assertNull(store.get("ws_victim").getStripeCustomerId());
+    }
+
+    @Test
+    void applyFromStripe_doesNotAttachCustomerIdOwnedByOtherWorkspace() {
+        stubPublishedWorkspace("ws_owner", "ownerhost");
+        store.put("ws_owner", new BookslotSubscription()
+                .setWorkspaceId("ws_owner")
+                .setStatus(BookslotBillingStatus.ACTIVE)
+                .setStripeCustomerId("cus_owner"));
+        store.put("ws_other", new BookslotSubscription()
+                .setWorkspaceId("ws_other")
+                .setStatus(BookslotBillingStatus.TRIAL)
+                .setStripeSubscriptionId("sub_other"));
+        when(subscriptionRepository.findByStripeCustomerId("cus_owner"))
+                .thenReturn(Optional.of(store.get("ws_owner")));
+        when(subscriptionRepository.findByStripeSubscriptionId("sub_other"))
+                .thenReturn(Optional.of(store.get("ws_other")));
+
+        BookslotBillingDto dto = service.applyFromStripe(
+                null,
+                BookslotBillingStatus.ACTIVE,
+                null,
+                false,
+                "cus_owner",
+                "sub_other");
+
+        assertEquals("ws_owner", dto.getWorkspaceId());
+        assertNull(store.get("ws_other").getStripeCustomerId());
+        assertEquals("cus_owner", store.get("ws_owner").getStripeCustomerId());
+    }
+
+    @Test
     void applyFromStripe_trialToActive_storesActiveAndEnablesBookings() {
         stubPublishedWorkspace("ws_marianails", "marianails");
         store.put("ws_marianails", new BookslotSubscription()
                 .setWorkspaceId("ws_marianails")
                 .setStatus(BookslotBillingStatus.TRIAL)
-                .setTrialEndsAt(T0.plus(Duration.ofDays(14))));
+                .setTrialEndsAt(T0.plus(Duration.ofDays(14)))
+                .setStripeCustomerId("cus_1")
+                .setStripeSubscriptionId("sub_1"));
 
         BookslotBillingDto dto = service.applyFromStripe(
                 "ws_marianails",
@@ -457,7 +549,7 @@ class BookslotBillingServiceTest {
     }
 
     private void stubPublishedWorkspace(String id, String hostLabel) {
-        when(workspaceRepository.findById(id)).thenReturn(Optional.of(
+        lenient().when(workspaceRepository.findById(id)).thenReturn(Optional.of(
                 new BookslotWorkspace()
                         .setId(id)
                         .setHostLabel(hostLabel)

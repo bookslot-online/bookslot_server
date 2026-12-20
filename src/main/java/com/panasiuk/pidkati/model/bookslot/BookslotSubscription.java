@@ -29,8 +29,10 @@ public class BookslotSubscription {
     private BookslotBillingStatus status = BookslotBillingStatus.NONE;
     private Instant trialEndsAt;
     private Instant pastDueSince;
+    @Indexed(unique = true, sparse = true)
     private String stripeCustomerId;
     private String stripeCheckoutSessionId;
+    @Indexed(unique = true, sparse = true)
     private String stripeSubscriptionId;
     private Instant currentPeriodEnd;
     private boolean cancelAtPeriodEnd;

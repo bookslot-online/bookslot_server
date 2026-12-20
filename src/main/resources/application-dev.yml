@@ -82,6 +82,8 @@ app:
 stripe:
   secret-key: ${STRIPE_SECRET_KEY:}
   webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+  # Empty = allow all IPs; HMAC still required. Ops leftover: set STRIPE_WEBHOOK_IP_ALLOWLIST if desired.
+  webhook-ip-allowlist: ${STRIPE_WEBHOOK_IP_ALLOWLIST:}
 
 shop:
   stripe:

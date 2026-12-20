@@ -24,6 +24,7 @@ app:
 stripe:
   secret-key: test
   webhook-secret: test
+  webhook-ip-allowlist:
 bookslot:
   register:
     verification-required: false

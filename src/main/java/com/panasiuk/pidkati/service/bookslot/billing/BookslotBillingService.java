@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class BookslotBillingService {
@@ -204,33 +205,45 @@ public class BookslotBillingService {
         if (cancelAtPeriodEnd != null) {
             subscription.setCancelAtPeriodEnd(cancelAtPeriodEnd);
         }
-        if (stripeCustomerId != null && !stripeCustomerId.isBlank()) {
+        if (stripeCustomerId != null && !stripeCustomerId.isBlank()
+                && !ownedByOtherWorkspace(subscriptionRepository.findByStripeCustomerId(stripeCustomerId),
+                resolvedWorkspaceId)) {
             subscription.setStripeCustomerId(stripeCustomerId);
         }
-        if (stripeSubscriptionId != null && !stripeSubscriptionId.isBlank()) {
+        if (stripeSubscriptionId != null && !stripeSubscriptionId.isBlank()
+                && !ownedByOtherWorkspace(subscriptionRepository.findByStripeSubscriptionId(stripeSubscriptionId),
+                resolvedWorkspaceId)) {
             subscription.setStripeSubscriptionId(stripeSubscriptionId);
         }
         return toDto(workspace, subscriptionRepository.save(subscription));
     }
 
+    /**
+     * Resolves tenant from unique Stripe ids only. {@code workspaceId} from metadata or clients is ignored.
+     */
     public String resolveWorkspaceId(String workspaceId, String stripeSubscriptionId, String stripeCustomerId) {
-        if (workspaceId != null && !workspaceId.isBlank()) {
-            return workspaceId;
-        }
-        if (stripeSubscriptionId != null && !stripeSubscriptionId.isBlank()) {
-            String found = subscriptionRepository.findByStripeSubscriptionId(stripeSubscriptionId)
+        if (stripeCustomerId != null && !stripeCustomerId.isBlank()) {
+            String found = subscriptionRepository.findByStripeCustomerId(stripeCustomerId)
                     .map(BookslotSubscription::getWorkspaceId)
                     .orElse(null);
-            if (found != null) {
+            if (found != null && !found.isBlank()) {
                 return found;
             }
         }
-        if (stripeCustomerId != null && !stripeCustomerId.isBlank()) {
-            return subscriptionRepository.findByStripeCustomerId(stripeCustomerId)
+        if (stripeSubscriptionId != null && !stripeSubscriptionId.isBlank()) {
+            return subscriptionRepository.findByStripeSubscriptionId(stripeSubscriptionId)
                     .map(BookslotSubscription::getWorkspaceId)
                     .orElse(null);
         }
         return null;
+    }
+
+    private static boolean ownedByOtherWorkspace(
+            Optional<BookslotSubscription> existing, String workspaceId) {
+        return existing
+                .map(BookslotSubscription::getWorkspaceId)
+                .filter(id -> id != null && !id.isBlank() && !id.equals(workspaceId))
+                .isPresent();
     }
 
     private void persistCheckoutIdentifiers(
@@ -244,7 +257,9 @@ public class BookslotBillingService {
                 ? subscription
                 : new BookslotSubscription().setWorkspaceId(workspaceId);
         boolean dirty = false;
-        if (session.customerId() != null && !session.customerId().isBlank()) {
+        if (session.customerId() != null && !session.customerId().isBlank()
+                && !ownedByOtherWorkspace(subscriptionRepository.findByStripeCustomerId(session.customerId()),
+                workspaceId)) {
             row.setStripeCustomerId(session.customerId());
             dirty = true;
         }
@@ -252,7 +267,9 @@ public class BookslotBillingService {
             row.setStripeCheckoutSessionId(session.sessionId());
             dirty = true;
         }
-        if (session.subscriptionId() != null && !session.subscriptionId().isBlank()) {
+        if (session.subscriptionId() != null && !session.subscriptionId().isBlank()
+                && !ownedByOtherWorkspace(subscriptionRepository.findByStripeSubscriptionId(session.subscriptionId()),
+                workspaceId)) {
             row.setStripeSubscriptionId(session.subscriptionId());
             dirty = true;
         }
