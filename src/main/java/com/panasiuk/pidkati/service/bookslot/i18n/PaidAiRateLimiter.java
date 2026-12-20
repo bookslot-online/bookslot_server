@@ -7,6 +7,10 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 
+/**
+ * Hourly Gemini spend caps per client IP and per owner.
+ * In-memory buckets are per JVM; use Redis (or another shared store) for multi-instance.
+ */
 @Component
 public class PaidAiRateLimiter {
 

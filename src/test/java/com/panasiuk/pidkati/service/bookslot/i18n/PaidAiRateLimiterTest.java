@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class PaidAiRateLimiterTest {
 
     @Test
-    void blocksEighthUserCallWithinHour() {
+    void blocksThirdUserCallWhenMaxIsTwo() {
         PaidAiRateLimitProperties props = new PaidAiRateLimitProperties();
         props.setMaxPerUserPerHour(2);
         props.setMaxPerIpPerHour(20);

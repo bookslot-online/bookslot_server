@@ -40,6 +40,7 @@ public class PhoneVerificationServiceImpl implements PhoneVerificationService {
     private final PasswordEncoder passwordEncoder;
     private final PhoneVerificationProperties properties;
     private final Clock clock;
+    /** In-memory buckets are per JVM; use Redis (or another shared store) for multi-instance. */
     private final KeyedHourlyRateLimiter ipSendLimiter;
     private final SecureRandom random = new SecureRandom();
 
