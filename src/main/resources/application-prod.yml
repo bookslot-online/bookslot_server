@@ -38,7 +38,7 @@ app:
     allow-dev-tunnels: false
   jwt:
     secret: ${JWT_SECRET}
-    access-ttl-seconds: ${JWT_TTL_SECONDS:36000}
+    access-ttl-seconds: ${JWT_TTL_SECONDS:7200}
   email:
     from: ${EMAIL_FROM}
     fromName: ${EMAIL_FROM_NAME:Bookslot}
