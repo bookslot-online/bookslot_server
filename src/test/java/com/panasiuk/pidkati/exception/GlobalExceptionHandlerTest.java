@@ -85,6 +85,16 @@ class GlobalExceptionHandlerTest {
             throw new TranslationFailedException("TRANSLATION_FAILED: HTTP 429");
         }
 
+        @org.springframework.web.bind.annotation.GetMapping("/test/captcha-required")
+        public void throwCaptchaRequired() {
+            throw new CaptchaRequiredException();
+        }
+
+        @org.springframework.web.bind.annotation.GetMapping("/test/captcha-failed")
+        public void throwCaptchaFailed() {
+            throw new CaptchaFailedException();
+        }
+
         @org.springframework.web.bind.annotation.GetMapping("/test/auth-login-locked")
         public void throwAuthLoginLocked() {
             throw new AuthLoginLockedException(899);
@@ -179,6 +189,24 @@ class GlobalExceptionHandlerTest {
                 mockMvc.perform(get("/test/translation-failed"))
                     .andExpect(status().isBadGateway())
                     .andExpect(jsonPath("$.errorCode").value("TRANSLATION_FAILED"));
+            })
+        );
+    }
+
+    @TestFactory
+    Stream<DynamicTest> testHandleLoginCaptcha() {
+        return Stream.of(
+            dynamicTest("Captcha required is 401 CAPTCHA_REQUIRED with captchaRequired", () -> {
+                mockMvc.perform(get("/test/captcha-required"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.errorCode").value("CAPTCHA_REQUIRED"))
+                    .andExpect(jsonPath("$.captchaRequired").value(true));
+            }),
+            dynamicTest("Captcha failed is 401 CAPTCHA_FAILED with captchaRequired", () -> {
+                mockMvc.perform(get("/test/captcha-failed"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.errorCode").value("CAPTCHA_FAILED"))
+                    .andExpect(jsonPath("$.captchaRequired").value(true));
             })
         );
     }

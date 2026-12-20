@@ -7,6 +7,8 @@ spring:
     username: test
     password: test
 app:
+  captcha:
+    enabled: false
   jwt:
     secret: test-test-test-test-test-test-test-test
     access-ttl-seconds: 3600

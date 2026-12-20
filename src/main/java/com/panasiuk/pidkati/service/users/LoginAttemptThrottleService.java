@@ -10,6 +10,8 @@ public interface LoginAttemptThrottleService {
      */
     void assertAllowed(HttpServletRequest request, String identifier);
 
+    int failedAttempts(HttpServletRequest request, String identifier);
+
     void recordFailure(HttpServletRequest request, String identifier);
 
     void clearOnSuccess(HttpServletRequest request, String identifier);

@@ -51,6 +51,12 @@ app:
   login:
     max-failed-attempts: ${LOGIN_MAX_FAILED_ATTEMPTS:8}
     lockout-seconds: ${LOGIN_LOCKOUT_SECONDS:900}
+  captcha:
+    enabled: ${CAPTCHA_ENABLED:false}
+    site-key: ${CAPTCHA_SITE_KEY:}
+    secret: ${CAPTCHA_SECRET:}
+    failed-attempts-before-challenge: 3
+    verify-url: https://challenges.cloudflare.com/turnstile/v0/siteverify
   email-verification:
     resend-cooldown-seconds: ${EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS:15}
     max-send-per-hour: ${EMAIL_VERIFICATION_MAX_SEND_PER_HOUR:5}

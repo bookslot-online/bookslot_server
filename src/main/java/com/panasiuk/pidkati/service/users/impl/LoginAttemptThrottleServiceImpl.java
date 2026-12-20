@@ -64,6 +64,13 @@ public class LoginAttemptThrottleServiceImpl implements LoginAttemptThrottleServ
     }
 
     @Override
+    public int failedAttempts(HttpServletRequest request, String identifier) {
+        return repository.findById(throttleDocumentId(request, identifier))
+            .map(LoginThrottleState::getFailedAttempts)
+            .orElse(0);
+    }
+
+    @Override
     public void recordFailure(HttpServletRequest request, String identifier) {
         if (!properties.isEnabled()) {
             return;

@@ -57,6 +57,12 @@ app:
   login:
     max-failed-attempts: 8
     lockout-seconds: 900
+  captcha:
+    enabled: ${CAPTCHA_ENABLED:false}
+    site-key: ${CAPTCHA_SITE_KEY:}
+    secret: ${CAPTCHA_SECRET:}
+    failed-attempts-before-challenge: 3
+    verify-url: https://challenges.cloudflare.com/turnstile/v0/siteverify
   # SMS: twilio-verify = real OTP via Twilio Verify. logging = code only in logs.
   phone-verification:
     sms-provider: ${PHONE_SMS_PROVIDER:twilio-verify}

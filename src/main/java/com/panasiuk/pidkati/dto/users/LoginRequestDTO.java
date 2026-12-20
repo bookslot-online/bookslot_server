@@ -23,4 +23,6 @@ public class LoginRequestDTO {
 
     @NotBlank
     private String password;
+
+    private String captchaToken;
 }

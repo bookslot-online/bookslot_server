@@ -76,6 +76,16 @@ class LoginAttemptThrottleServiceImplTest {
     }
 
     @Test
+    void failedAttempts_returnsStoredCount() {
+        LoginThrottleState state = new LoginThrottleState()
+            .setId("x")
+            .setFailedAttempts(3);
+        when(repository.findById(any())).thenReturn(Optional.of(state));
+
+        assertEquals(3, service.failedAttempts(request, "a@x.com"));
+    }
+
+    @Test
     void recordFailure_locksAfterMaxAttempts() {
         AtomicReference<LoginThrottleState> stored = new AtomicReference<>();
         when(repository.findById(any())).thenAnswer(inv -> Optional.ofNullable(stored.get()));

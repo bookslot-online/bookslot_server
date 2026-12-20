@@ -17,6 +17,8 @@ import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import com.panasiuk.pidkati.model.email.EmailVerificationPurpose;
 import com.panasiuk.pidkati.service.email.EmailVerificationService;
 import com.panasiuk.pidkati.service.phone.PhoneVerificationService;
+import com.panasiuk.pidkati.config.security.CaptchaProperties;
+import com.panasiuk.pidkati.exception.CaptchaRequiredException;
 import com.panasiuk.pidkati.service.security.MfaChallengeService;
 import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
 import com.panasiuk.pidkati.service.users.DummyIdentityTiming;
@@ -86,6 +88,9 @@ class AuthServiceImplTest {
 
     @Autowired
     private AvailabilityCheckCache availabilityCheckCache;
+
+    @Autowired
+    private CaptchaProperties captchaProperties;
 
     private static final String VERIFIED_PHONE = "+420720510590";
     private static final String PHONE_TOKEN = "phone-token-123";
@@ -532,6 +537,23 @@ class AuthServiceImplTest {
             .setAccessToken("token123")
             .setUser(new SanitizedUserDTO())
             .setError(null);
+    }
+
+    @Test
+    void login_skipsPasswordWhenCaptchaRequired() {
+        LoginRequestDTO req = new LoginRequestDTO()
+                .setEmail("user@example.com")
+                .setPassword(VALID_PASSWORD);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(loginAttemptThrottleService.failedAttempts(request, "user@example.com")).thenReturn(3);
+        captchaProperties.setEnabled(true);
+        try {
+            assertThrows(CaptchaRequiredException.class, () -> authService.login(req, request));
+            verify(passwordEncoder, never()).matches(any(), any());
+            verify(userRepository, never()).findByEmail(any());
+        } finally {
+            captchaProperties.setEnabled(false);
+        }
     }
 
     @Test

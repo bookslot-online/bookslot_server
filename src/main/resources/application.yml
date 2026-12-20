@@ -42,6 +42,12 @@ gemini:
 app:
   cors:
     allow-dev-tunnels: false
+  captcha:
+    enabled: ${CAPTCHA_ENABLED:false}
+    site-key: ${CAPTCHA_SITE_KEY:}
+    secret: ${CAPTCHA_SECRET:}
+    failed-attempts-before-challenge: 3
+    verify-url: https://challenges.cloudflare.com/turnstile/v0/siteverify
   notifications:
     sms:
       enabled: ${APP_NOTIFICATIONS_SMS_ENABLED:false}

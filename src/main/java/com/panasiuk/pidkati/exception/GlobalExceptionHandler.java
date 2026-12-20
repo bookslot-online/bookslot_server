@@ -37,6 +37,16 @@ public class GlobalExceptionHandler {
         return tooManyRequests("MFA_CREDENTIAL_LOCKED", e.getMessage(), e.getRetryAfterSeconds());
     }
 
+    @ExceptionHandler(CaptchaRequiredException.class)
+    public ResponseEntity<ErrorResponse> handleCaptchaRequired(CaptchaRequiredException e) {
+        return captchaUnauthorized(CaptchaRequiredException.ERROR_CODE, e.getMessage());
+    }
+
+    @ExceptionHandler(CaptchaFailedException.class)
+    public ResponseEntity<ErrorResponse> handleCaptchaFailed(CaptchaFailedException e) {
+        return captchaUnauthorized(CaptchaFailedException.ERROR_CODE, e.getMessage());
+    }
+
     @ExceptionHandler(AuthLoginLockedException.class)
     public ResponseEntity<ErrorResponse> handleAuthLoginLocked(AuthLoginLockedException e) {
         log.debug("Login temporarily locked: retryAfterSeconds={}", e.getRetryAfterSeconds());
@@ -195,6 +205,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
+    private static ResponseEntity<ErrorResponse> captchaUnauthorized(String errorCode, String message) {
+        ErrorResponse body = new ErrorResponse(message, errorCode);
+        body.setCaptchaRequired(true);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+    }
+
     private static ResponseEntity<ErrorResponse> tooManyRequests(String errorCode, String message, long retryAfterSeconds) {
         ErrorResponse body = new ErrorResponse(message, errorCode, retryAfterSeconds);
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
@@ -208,6 +224,8 @@ public class GlobalExceptionHandler {
         private String errorCode;
         /** Seconds until the client may retry (e.g. MFA credential lockout). */
         private Long retryAfterSeconds;
+        /** When true, the login form should show a Turnstile widget. */
+        private Boolean captchaRequired;
 
         public ErrorResponse(String message, String errorCode) {
             this.message = message;
