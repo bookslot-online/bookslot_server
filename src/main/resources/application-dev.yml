@@ -47,7 +47,7 @@ app:
     allow-dev-tunnels: true
   jwt:
     secret: ${JWT_SECRET:dev-only-change-me}
-    access-ttl-seconds: 7200
+    access-ttl-seconds: 36000
   email:
     from: noreply@bookslot.online
     fromName: Bookslot
