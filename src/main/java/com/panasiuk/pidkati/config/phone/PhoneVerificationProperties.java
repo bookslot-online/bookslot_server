@@ -24,6 +24,9 @@ public class PhoneVerificationProperties {
     /** Max SMS sends per phone number within a rolling hour window. */
     private int maxSendPerHour = 5;
 
+    /** Max SMS sends per client IP within a rolling hour window. */
+    private int maxSendPerIpPerHour = 5;
+
     /** logging | twilio (Messages API) | twilio-verify (Verify API) */
     private String smsProvider = "logging";
 

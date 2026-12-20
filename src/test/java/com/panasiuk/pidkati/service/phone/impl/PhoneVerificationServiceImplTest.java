@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,6 +34,7 @@ import static org.mockito.Mockito.*;
 class PhoneVerificationServiceImplTest {
 
     private static final String PHONE = "+420720510590";
+    private static final String CLIENT_IP = "198.51.100.7";
     private static final Instant NOW = Instant.parse("2026-05-30T12:00:00Z");
 
     @Mock
@@ -44,18 +46,22 @@ class PhoneVerificationServiceImplTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    private PhoneVerificationProperties properties;
     private PhoneVerificationServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        PhoneVerificationProperties properties = new PhoneVerificationProperties();
+        properties = new PhoneVerificationProperties();
         properties.setCodeTtlSeconds(600);
         properties.setTokenTtlSeconds(900);
         properties.setMaxAttempts(5);
         properties.setResendCooldownSeconds(60);
         properties.setMaxSendPerHour(5);
+        service = createService();
+    }
 
-        service = new PhoneVerificationServiceImpl(
+    private PhoneVerificationServiceImpl createService() {
+        return new PhoneVerificationServiceImpl(
             challengeRepository,
             userRepository,
             new PhoneNumberNormalizer(),
@@ -77,7 +83,7 @@ class PhoneVerificationServiceImplTest {
         when(passwordEncoder.encode(anyString())).thenReturn("hash");
         when(challengeRepository.save(any(PhoneVerificationChallenge.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        var response = service.sendCode(PHONE, PhoneVerificationPurpose.REGISTER, null, "uk-UA");
+        var response = service.sendCode(PHONE, PhoneVerificationPurpose.REGISTER, null, "uk-UA", CLIENT_IP);
 
         assertNotNull(response.getChallengeId());
         verify(smsSender).sendVerificationCode(eq(PHONE), anyString(), eq("uk-UA"));
@@ -95,7 +101,7 @@ class PhoneVerificationServiceImplTest {
 
         ResendCooldownException ex = assertThrows(
             ResendCooldownException.class,
-            () -> service.sendCode(PHONE, PhoneVerificationPurpose.REGISTER, null, "uk-UA")
+            () -> service.sendCode(PHONE, PhoneVerificationPurpose.REGISTER, null, "uk-UA", CLIENT_IP)
         );
         assertEquals(50, ex.getRetryAfterSeconds());
         verify(smsSender, never()).sendVerificationCode(anyString(), anyString(), anyString());
@@ -110,10 +116,32 @@ class PhoneVerificationServiceImplTest {
 
         PhoneSendRateLimitException ex = assertThrows(
             PhoneSendRateLimitException.class,
-            () -> service.sendCode(PHONE, PhoneVerificationPurpose.REGISTER, null, "uk-UA")
+            () -> service.sendCode(PHONE, PhoneVerificationPurpose.REGISTER, null, "uk-UA", CLIENT_IP)
         );
         assertEquals(3600, ex.getRetryAfterSeconds());
         verify(smsSender, never()).sendVerificationCode(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void sendCodeThrowsPhoneSendRateLimitWhenIpHourlyCapReached() {
+        properties.setMaxSendPerIpPerHour(1);
+        service = createService();
+        when(userRepository.existsByPhone(PHONE)).thenReturn(false);
+        when(challengeRepository.findFirstByPhoneAndPurposeOrderByCodeSentAtDesc(any(), any()))
+            .thenReturn(Optional.empty());
+        when(challengeRepository.countByPhoneAndCodeSentAtAfter(any(), any())).thenReturn(0L);
+        when(challengeRepository.findByPhoneAndPurposeAndConsumedFalse(any(), any()))
+            .thenReturn(List.of());
+        when(passwordEncoder.encode(anyString())).thenReturn("hash");
+        when(challengeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.sendCode(PHONE, PhoneVerificationPurpose.REGISTER, null, "uk-UA", "198.51.100.7");
+        PhoneSendRateLimitException ex = assertThrows(
+            PhoneSendRateLimitException.class,
+            () -> service.sendCode("+420720510591", PhoneVerificationPurpose.REGISTER, null, "uk-UA", "198.51.100.7")
+        );
+        assertTrue(ex.getRetryAfterSeconds() > 0);
+        verify(smsSender, times(1)).sendVerificationCode(anyString(), anyString(), anyString());
     }
 
     @Test
