@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -134,5 +135,39 @@ class OwnerCopyTranslationServiceTest {
         assertEquals(1, treatment.getBookingQuestions().size());
         assertEquals("Де зйомка?", treatment.getBookingQuestions().get(0).getPromptByLocale().get("uk"));
         assertEquals("q_loc", treatment.getBookingQuestions().get(0).getId());
+    }
+
+    @Test
+    void persistWorkspaceSource_sanitizesAboutHtml() {
+        BookslotWorkspace workspace = new BookslotWorkspace().setId("ws");
+        new OwnerCopyTranslationService(translator).persistWorkspaceSource(
+                workspace,
+                new WorkspaceAdminDto()
+                        .setAboutByLocale(new LinkedHashMap<>(Map.of(
+                                "uk",
+                                "<p>Hi</p><script>alert(1)</script><a href=\"javascript:alert(1)\">x</a>"
+                                        + "<a href=\"https://ok.example\">ok</a>"))));
+
+        String about = workspace.getAboutByLocale().get("uk");
+        assertTrue(about.contains("Hi"));
+        assertFalse(about.toLowerCase().contains("script"));
+        assertFalse(about.toLowerCase().contains("javascript"));
+        assertTrue(about.contains("https://ok.example"));
+    }
+
+    @Test
+    void persistTreatmentSource_sanitizesDescriptionHtml() {
+        BookslotTreatment treatment = new BookslotTreatment().setId("trt_1");
+        BookslotWorkspace workspace = new BookslotWorkspace().setId("ws");
+        new OwnerCopyTranslationService(translator).persistTreatmentSource(
+                treatment,
+                new TreatmentAdminDto()
+                        .setDescriptionsByLocale(new LinkedHashMap<>(Map.of(
+                                "uk", "<p>Cut</p><script>alert(1)</script>"))),
+                workspace);
+
+        String description = treatment.getDescriptionsByLocale().get("uk");
+        assertTrue(description.contains("Cut"));
+        assertFalse(description.toLowerCase().contains("script"));
     }
 }

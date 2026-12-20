@@ -11,8 +11,10 @@ import com.panasiuk.pidkati.exception.TranslationPolicyRequiredException;
 import com.panasiuk.pidkati.model.bookslot.BookingQuestion;
 import com.panasiuk.pidkati.model.bookslot.BookslotTreatment;
 import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
-import lombok.RequiredArgsConstructor;
+import com.panasiuk.pidkati.service.security.HtmlSanitizer;
+import com.panasiuk.pidkati.service.security.HtmlSanitizerImpl;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -25,7 +27,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 @Service
-@RequiredArgsConstructor
 public class OwnerCopyTranslationService {
 
     public static final String FIELD_TAGLINE = "tagline";
@@ -37,6 +38,17 @@ public class OwnerCopyTranslationService {
     public static final String FIELD_CATEGORY = "category";
 
     private final OwnerCopyTranslator translator;
+    private final HtmlSanitizer htmlSanitizer;
+
+    public OwnerCopyTranslationService(OwnerCopyTranslator translator) {
+        this(translator, new HtmlSanitizerImpl());
+    }
+
+    @Autowired
+    public OwnerCopyTranslationService(OwnerCopyTranslator translator, HtmlSanitizer htmlSanitizer) {
+        this.translator = translator;
+        this.htmlSanitizer = htmlSanitizer;
+    }
 
     public record CopyPersistResult(boolean needsTranslation, boolean policyRequired) {
     }
@@ -106,7 +118,7 @@ public class OwnerCopyTranslationService {
                 workspace.setHeroHintByLocale(copyMap(patch.getHeroHintByLocale()));
             }
             if (patch.getAboutByLocale() != null) {
-                workspace.setAboutByLocale(copyMap(patch.getAboutByLocale()));
+                workspace.setAboutByLocale(sanitizeHtmlMap(patch.getAboutByLocale()));
             }
             rememberPolicy(workspace, patch.getRememberRetranslatePolicy(), requestPolicy);
             return;
@@ -139,7 +151,7 @@ public class OwnerCopyTranslationService {
                 case FIELD_TAGLINE -> workspace.setTaglineByLocale(merged);
                 case FIELD_HERO_KICKER -> workspace.setHeroKickerByLocale(merged);
                 case FIELD_HERO_HINT -> workspace.setHeroHintByLocale(merged);
-                case FIELD_ABOUT -> workspace.setAboutByLocale(merged);
+                case FIELD_ABOUT -> workspace.setAboutByLocale(sanitizeHtmlMap(merged));
                 default -> {
                 }
             }
@@ -165,7 +177,7 @@ public class OwnerCopyTranslationService {
                 treatment.setTitlesByLocale(copyMap(dto.getTitlesByLocale()));
             }
             if (dto.getDescriptionsByLocale() != null) {
-                treatment.setDescriptionsByLocale(copyMap(dto.getDescriptionsByLocale()));
+                treatment.setDescriptionsByLocale(sanitizeHtmlMap(dto.getDescriptionsByLocale()));
             }
             if (dto.getCategoriesByLocale() != null) {
                 treatment.setCategoriesByLocale(copyMap(dto.getCategoriesByLocale()));
@@ -198,7 +210,7 @@ public class OwnerCopyTranslationService {
                     policy);
             switch (job.id) {
                 case FIELD_TITLE -> treatment.setTitlesByLocale(merged);
-                case FIELD_DESCRIPTION -> treatment.setDescriptionsByLocale(merged);
+                case FIELD_DESCRIPTION -> treatment.setDescriptionsByLocale(sanitizeHtmlMap(merged));
                 case FIELD_CATEGORY -> treatment.setCategoriesByLocale(merged);
                 default -> applyBookingQuestionMerge(treatment, job.id, merged);
             }
@@ -288,7 +300,7 @@ public class OwnerCopyTranslationService {
                 workspace.setHeroHintByLocale(copyMap(patch.getHeroHintByLocale()));
             }
             if (patch.getAboutByLocale() != null) {
-                workspace.setAboutByLocale(copyMap(patch.getAboutByLocale()));
+                workspace.setAboutByLocale(sanitizeHtmlMap(patch.getAboutByLocale()));
             }
             rememberPolicy(workspace, patch.getRememberRetranslatePolicy(), requestPolicy);
             return new CopyPersistResult(false, false);
@@ -308,7 +320,7 @@ public class OwnerCopyTranslationService {
                 case FIELD_TAGLINE -> workspace.setTaglineByLocale(merged);
                 case FIELD_HERO_KICKER -> workspace.setHeroKickerByLocale(merged);
                 case FIELD_HERO_HINT -> workspace.setHeroHintByLocale(merged);
-                case FIELD_ABOUT -> workspace.setAboutByLocale(merged);
+                case FIELD_ABOUT -> workspace.setAboutByLocale(sanitizeHtmlMap(merged));
                 default -> {
                 }
             }
@@ -334,7 +346,7 @@ public class OwnerCopyTranslationService {
                 treatment.setTitlesByLocale(copyMap(dto.getTitlesByLocale()));
             }
             if (dto.getDescriptionsByLocale() != null) {
-                treatment.setDescriptionsByLocale(copyMap(dto.getDescriptionsByLocale()));
+                treatment.setDescriptionsByLocale(sanitizeHtmlMap(dto.getDescriptionsByLocale()));
             }
             if (dto.getCategoriesByLocale() != null) {
                 treatment.setCategoriesByLocale(copyMap(dto.getCategoriesByLocale()));
@@ -354,7 +366,7 @@ public class OwnerCopyTranslationService {
         writeSourceOnly(jobs, policy, treatment.getManualLocalesByField(), (job, merged) -> {
             switch (job.id) {
                 case FIELD_TITLE -> treatment.setTitlesByLocale(merged);
-                case FIELD_DESCRIPTION -> treatment.setDescriptionsByLocale(merged);
+                case FIELD_DESCRIPTION -> treatment.setDescriptionsByLocale(sanitizeHtmlMap(merged));
                 case FIELD_CATEGORY -> treatment.setCategoriesByLocale(merged);
                 default -> applyBookingQuestionMerge(treatment, job.id, merged);
             }
@@ -722,6 +734,10 @@ public class OwnerCopyTranslationService {
 
     private static Map<String, String> copyMap(Map<String, String> map) {
         return map == null ? new LinkedHashMap<>() : new LinkedHashMap<>(map);
+    }
+
+    private Map<String, String> sanitizeHtmlMap(Map<String, String> map) {
+        return htmlSanitizer.sanitizeOwnerHtmlMap(copyMap(map));
     }
 
     static String firstNonBlank(Map<String, String> map, String preferredLocale) {
