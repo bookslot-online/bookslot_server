@@ -18,7 +18,7 @@ import com.panasiuk.pidkati.service.email.EmailVerificationService;
 import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import com.panasiuk.pidkati.service.phone.PhoneVerificationService;
 import org.apache.commons.lang3.StringUtils;
-import com.panasiuk.pidkati.service.security.LoginCaptchaGate;
+import com.panasiuk.pidkati.service.security.CaptchaGate;
 import com.panasiuk.pidkati.service.security.MfaChallengeService;
 import com.panasiuk.pidkati.service.users.AccountDeletionService;
 import com.panasiuk.pidkati.service.users.ActiveSessionService;
@@ -72,7 +72,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthSessionService authSessionService;
     private final MfaChallengeService mfaChallengeService;
     private final LoginAttemptThrottleService loginAttemptThrottleService;
-    private final LoginCaptchaGate loginCaptchaGate;
+    private final CaptchaGate captchaGate;
     private final PhoneVerificationService phoneVerificationService;
     private final EmailVerificationService emailVerificationService;
     private final PhoneNumberNormalizer phoneNumberNormalizer;
@@ -143,6 +143,11 @@ public class AuthServiceImpl implements AuthService {
         if (request == null) {
             throw new IllegalArgumentException("HTTP request cannot be null");
         }
+        captchaGate.assertWhenEnabled(
+            req.getCaptchaToken(),
+            deviceUtils.getClientIpAddress(request),
+            CaptchaGate.REGISTER
+        );
         if (req.getPassword() == null || req.getPassword().isBlank()) {
             throw new IllegalArgumentException("Password is required");
         }
@@ -281,7 +286,7 @@ public class AuthServiceImpl implements AuthService {
 
         String identifier = loginThrottleIdentifier(req);
         loginAttemptThrottleService.assertAllowed(request, identifier);
-        loginCaptchaGate.assertSatisfied(
+        captchaGate.assertSatisfied(
             loginAttemptThrottleService.failedAttempts(request, identifier),
             req.getCaptchaToken(),
             deviceUtils.getClientIpAddress(request)

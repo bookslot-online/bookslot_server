@@ -9,6 +9,7 @@ import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.common.utils.DeviceUtils;
 import com.panasiuk.pidkati.service.phone.PhoneVerificationService;
+import com.panasiuk.pidkati.service.security.CaptchaGate;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -29,6 +30,7 @@ public class PhoneVerificationController {
     private final PhoneVerificationService phoneVerificationService;
     private final UserRepository userRepository;
     private final DeviceUtils deviceUtils;
+    private final CaptchaGate captchaGate;
 
     @PostMapping("/send")
     public ResponseEntity<PhoneVerificationSendResponseDTO> send(
@@ -37,6 +39,13 @@ public class PhoneVerificationController {
             HttpServletRequest httpRequest) {
         PhoneVerificationPurpose purpose = request.getPurpose();
         String userLogin = resolveUserLogin(purpose, auth);
+        if (userLogin == null) {
+            captchaGate.assertWhenEnabled(
+                request.getCaptchaToken(),
+                deviceUtils.getClientIpAddress(httpRequest),
+                CaptchaGate.OTP
+            );
+        }
         String locale = resolveLocale(request.getLocale(), userLogin);
         PhoneVerificationSendResponseDTO response = phoneVerificationService.sendCode(
             request.getPhone(),

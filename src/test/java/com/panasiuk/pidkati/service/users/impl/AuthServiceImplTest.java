@@ -554,6 +554,19 @@ class AuthServiceImplTest {
     }
 
     @Test
+    void register_requiresCaptchaWhenEnabled() {
+        RegisterRequestDTO req = baseRegisterRequest();
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        captchaProperties.setEnabled(true);
+        try {
+            assertThrows(CaptchaRequiredException.class, () -> authService.register(req, request));
+            verify(userRepository, never()).save(any());
+        } finally {
+            captchaProperties.setEnabled(false);
+        }
+    }
+
+    @Test
     void login_skipsPasswordWhenCaptchaRequired() {
         LoginRequestDTO req = new LoginRequestDTO()
                 .setEmail("user@example.com")

@@ -17,19 +17,19 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class LoginCaptchaGateTest {
+class CaptchaGateTest {
 
     @Mock
     private TurnstileVerifier turnstileVerifier;
 
     private CaptchaProperties properties;
-    private LoginCaptchaGate gate;
+    private CaptchaGate gate;
 
     @BeforeEach
     void setUp() {
         properties = new CaptchaProperties();
         properties.setFailedAttemptsBeforeChallenge(3);
-        gate = new LoginCaptchaGate(properties, turnstileVerifier);
+        gate = new CaptchaGate(properties, turnstileVerifier);
     }
 
     @Test
@@ -59,19 +59,37 @@ class LoginCaptchaGateTest {
     @Test
     void enabledAtThresholdWithBadTokenFails() {
         properties.setEnabled(true);
-        when(turnstileVerifier.verify("bad-token", "203.0.113.9")).thenReturn(false);
+        when(turnstileVerifier.verify("bad-token", "203.0.113.9", CaptchaGate.LOGIN)).thenReturn(false);
 
         assertThrows(CaptchaFailedException.class, () -> gate.assertSatisfied(3, "bad-token", "203.0.113.9"));
-        verify(turnstileVerifier).verify("bad-token", "203.0.113.9");
+        verify(turnstileVerifier).verify("bad-token", "203.0.113.9", CaptchaGate.LOGIN);
     }
 
     @Test
     void enabledAtThresholdWithValidTokenAllows() {
         properties.setEnabled(true);
-        when(turnstileVerifier.verify("ok-token", "203.0.113.9")).thenReturn(true);
+        when(turnstileVerifier.verify("ok-token", "203.0.113.9", CaptchaGate.LOGIN)).thenReturn(true);
 
         assertDoesNotThrow(() -> gate.assertSatisfied(3, "ok-token", "203.0.113.9"));
-        verify(turnstileVerifier).verify("ok-token", "203.0.113.9");
-        verify(turnstileVerifier, never()).verify("  ", "203.0.113.9");
+        verify(turnstileVerifier).verify("ok-token", "203.0.113.9", CaptchaGate.LOGIN);
+        verify(turnstileVerifier, never()).verify("  ", "203.0.113.9", CaptchaGate.LOGIN);
+    }
+
+    @Test
+    void whenEnabledMissingTokenFailsClosed() {
+        properties.setEnabled(true);
+
+        assertThrows(CaptchaRequiredException.class,
+            () -> gate.assertWhenEnabled(null, "203.0.113.9", CaptchaGate.REGISTER));
+        verifyNoInteractions(turnstileVerifier);
+    }
+
+    @Test
+    void whenEnabledPassesExpectedActionToVerifier() {
+        properties.setEnabled(true);
+        when(turnstileVerifier.verify("ok-token", "203.0.113.9", CaptchaGate.OTP)).thenReturn(true);
+
+        assertDoesNotThrow(() -> gate.assertWhenEnabled("ok-token", "203.0.113.9", CaptchaGate.OTP));
+        verify(turnstileVerifier).verify("ok-token", "203.0.113.9", CaptchaGate.OTP);
     }
 }

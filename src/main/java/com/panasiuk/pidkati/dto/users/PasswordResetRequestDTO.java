@@ -12,4 +12,6 @@ public class PasswordResetRequestDTO {
     @NotBlank
     @Email
     private String email;
+
+    private String captchaToken;
 }

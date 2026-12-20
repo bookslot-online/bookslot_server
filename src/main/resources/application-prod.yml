@@ -53,7 +53,7 @@ app:
     max-failed-attempts: ${LOGIN_MAX_FAILED_ATTEMPTS:8}
     lockout-seconds: ${LOGIN_LOCKOUT_SECONDS:900}
   captcha:
-    enabled: ${CAPTCHA_ENABLED:false}
+    enabled: ${CAPTCHA_ENABLED:true}
     site-key: ${CAPTCHA_SITE_KEY:}
     secret: ${CAPTCHA_SECRET:}
     failed-attempts-before-challenge: 3

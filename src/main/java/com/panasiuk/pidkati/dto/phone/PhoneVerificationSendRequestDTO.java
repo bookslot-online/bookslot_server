@@ -16,4 +16,6 @@ public class PhoneVerificationSendRequestDTO {
 
     /** App locale, e.g. uk, en, uk-UA */
     private String locale;
+
+    private String captchaToken;
 }

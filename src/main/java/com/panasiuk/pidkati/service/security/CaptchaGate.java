@@ -8,7 +8,12 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class LoginCaptchaGate {
+public class CaptchaGate {
+
+    public static final String LOGIN = "login";
+    public static final String REGISTER = "register";
+    public static final String OTP = "otp";
+    public static final String RESET = "reset";
 
     private final CaptchaProperties properties;
     private final TurnstileVerifier turnstileVerifier;
@@ -20,10 +25,17 @@ public class LoginCaptchaGate {
         if (failedAttempts < properties.getFailedAttemptsBeforeChallenge()) {
             return;
         }
+        assertWhenEnabled(captchaToken, remoteIp, LOGIN);
+    }
+
+    public void assertWhenEnabled(String captchaToken, String remoteIp, String expectedAction) {
+        if (!properties.isEnabled()) {
+            return;
+        }
         if (captchaToken == null || captchaToken.isBlank()) {
             throw new CaptchaRequiredException();
         }
-        if (!turnstileVerifier.verify(captchaToken, remoteIp)) {
+        if (!turnstileVerifier.verify(captchaToken, remoteIp, expectedAction)) {
             throw new CaptchaFailedException();
         }
     }

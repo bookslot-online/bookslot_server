@@ -45,8 +45,9 @@ public class TurnstileVerifierImpl implements TurnstileVerifier {
     }
 
     @Override
-    public boolean verify(String captchaToken, String remoteIp) {
-        if (!tokenIsUsable(captchaToken) || StringUtils.isBlank(properties.getSecret())) {
+    public boolean verify(String captchaToken, String remoteIp, String expectedAction) {
+        if (!tokenIsUsable(captchaToken) || StringUtils.isBlank(properties.getSecret())
+            || StringUtils.isBlank(expectedAction)) {
             return false;
         }
         Set<String> expectedHostnames = TurnstileHostnameAllowlist.parse(
@@ -57,7 +58,7 @@ public class TurnstileVerifierImpl implements TurnstileVerifier {
             return false;
         }
         try {
-            return siteverifyAccepted(postSiteverify(captchaToken, remoteIp), expectedHostnames);
+            return siteverifyAccepted(postSiteverify(captchaToken, remoteIp), expectedHostnames, expectedAction);
         } catch (RestClientException e) {
             log.warn("Turnstile siteverify failed closed: {}", e.getMessage());
             return false;
@@ -88,11 +89,11 @@ public class TurnstileVerifierImpl implements TurnstileVerifier {
         return response.getBody();
     }
 
-    private boolean siteverifyAccepted(Map<?, ?> result, Set<String> expectedHostnames) {
+    private boolean siteverifyAccepted(Map<?, ?> result, Set<String> expectedHostnames, String expectedAction) {
         if (result == null || !Boolean.TRUE.equals(result.get("success"))) {
             return false;
         }
-        if (!properties.getExpectedAction().equals(result.get("action"))) {
+        if (!expectedAction.equals(result.get("action"))) {
             return false;
         }
         Object hostname = result.get("hostname");

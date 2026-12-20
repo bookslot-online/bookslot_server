@@ -15,4 +15,6 @@ public class EmailVerificationSendRequestDTO {
     private EmailVerificationPurpose purpose;
 
     private String locale;
+
+    private String captchaToken;
 }

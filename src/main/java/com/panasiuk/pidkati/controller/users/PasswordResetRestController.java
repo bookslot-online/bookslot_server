@@ -1,8 +1,11 @@
 package com.panasiuk.pidkati.controller.users;
 
+import com.panasiuk.pidkati.common.utils.DeviceUtils;
 import com.panasiuk.pidkati.dto.users.PasswordResetConfirmDTO;
 import com.panasiuk.pidkati.dto.users.PasswordResetRequestDTO;
+import com.panasiuk.pidkati.service.security.CaptchaGate;
 import com.panasiuk.pidkati.service.users.PasswordResetService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -19,9 +22,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class PasswordResetRestController {
 
     private final PasswordResetService passwordResetService;
+    private final CaptchaGate captchaGate;
+    private final DeviceUtils deviceUtils;
 
     @PostMapping("/request")
-    public ResponseEntity<PasswordResetAcceptedResponse> request(@Valid @RequestBody PasswordResetRequestDTO body) {
+    public ResponseEntity<PasswordResetAcceptedResponse> request(
+            @Valid @RequestBody PasswordResetRequestDTO body,
+            HttpServletRequest request) {
+        captchaGate.assertWhenEnabled(
+            body.getCaptchaToken(),
+            deviceUtils.getClientIpAddress(request),
+            CaptchaGate.RESET
+        );
         passwordResetService.requestReset(body.getEmail());
         return ResponseEntity.ok(new PasswordResetAcceptedResponse(true));
     }

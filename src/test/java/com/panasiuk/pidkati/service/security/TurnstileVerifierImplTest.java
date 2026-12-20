@@ -51,7 +51,7 @@ class TurnstileVerifierImplTest {
         when(restTemplate.postForEntity(eq(VERIFY_URL), any(HttpEntity.class), eq(Map.class)))
             .thenThrow(new RestClientException("timeout"));
 
-        assertFalse(verifier.verify("token-from-widget", REMOTE_IP));
+        assertFalse(verifier.verify("token-from-widget", REMOTE_IP, "login"));
     }
 
     @Test
@@ -62,7 +62,7 @@ class TurnstileVerifierImplTest {
             "hostname", "localhost"
         ));
 
-        assertTrue(verifier.verify("token-from-widget", REMOTE_IP));
+        assertTrue(verifier.verify("token-from-widget", REMOTE_IP, "login"));
         assertEquals(REMOTE_IP, postedRemoteIp());
     }
 
@@ -74,7 +74,29 @@ class TurnstileVerifierImplTest {
             "hostname", "localhost"
         ));
 
-        assertFalse(verifier.verify("token-from-widget", REMOTE_IP));
+        assertFalse(verifier.verify("token-from-widget", REMOTE_IP, "login"));
+    }
+
+    @Test
+    void returnsFalseWhenExpectedActionDoesNotMatchSiteverify() {
+        stubSiteverify(Map.of(
+            "success", true,
+            "action", "login",
+            "hostname", "localhost"
+        ));
+
+        assertFalse(verifier.verify("token-from-widget", REMOTE_IP, "register"));
+    }
+
+    @Test
+    void returnsTrueWhenExpectedActionMatchesSiteverify() {
+        stubSiteverify(Map.of(
+            "success", true,
+            "action", "otp",
+            "hostname", "localhost"
+        ));
+
+        assertTrue(verifier.verify("token-from-widget", REMOTE_IP, "otp"));
     }
 
     @Test
@@ -85,7 +107,7 @@ class TurnstileVerifierImplTest {
             "hostname", "evil.example"
         ));
 
-        assertFalse(verifier.verify("token-from-widget", REMOTE_IP));
+        assertFalse(verifier.verify("token-from-widget", REMOTE_IP, "login"));
     }
 
     @Test
@@ -98,14 +120,14 @@ class TurnstileVerifierImplTest {
             "hostname", "localhost"
         ));
 
-        assertFalse(verifier.verify("token-from-widget", REMOTE_IP));
+        assertFalse(verifier.verify("token-from-widget", REMOTE_IP, "login"));
     }
 
     @Test
     void returnsFalseWhenAllowlistEmpty() {
         properties.setHostnames("");
 
-        assertFalse(verifier.verify("token-from-widget", REMOTE_IP));
+        assertFalse(verifier.verify("token-from-widget", REMOTE_IP, "login"));
         verify(restTemplate, never()).postForEntity(eq(VERIFY_URL), any(HttpEntity.class), eq(Map.class));
     }
 
@@ -113,7 +135,7 @@ class TurnstileVerifierImplTest {
     void returnsFalseWhenTokenExceedsMaxLength() {
         String oversized = "x".repeat(TurnstileVerifierImpl.MAX_TOKEN_LENGTH + 1);
 
-        assertFalse(verifier.verify(oversized, REMOTE_IP));
+        assertFalse(verifier.verify(oversized, REMOTE_IP, "login"));
         verify(restTemplate, never()).postForEntity(eq(VERIFY_URL), any(HttpEntity.class), eq(Map.class));
     }
 

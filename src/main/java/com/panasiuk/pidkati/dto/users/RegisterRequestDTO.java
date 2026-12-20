@@ -48,4 +48,6 @@ public class RegisterRequestDTO {
 
     /** Instant the registrant accepted Terms and Privacy. Required. */
     private Instant termsAcceptedAt;
+
+    private String captchaToken;
 }
