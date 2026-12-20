@@ -23,6 +23,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -78,10 +80,12 @@ class OAuthLoginServiceImplTest {
             .setProvider(OAuthProvider.GOOGLE)
             .setSubject("sub-123")
             .setEmail("john.doe@example.com")
+            .setEmailVerified(true)
             .setFirstName("John")
             .setLastName("Doe");
         HttpServletRequest request = mock(HttpServletRequest.class);
 
+        when(userRepository.findByOauthProviderAndOauthSubject("google", "sub-123")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("john.doe@example.com")).thenReturn(Optional.empty());
         when(userRepository.findById("john.doe")).thenReturn(Optional.empty());
         when(passwordEncoder.encode(any())).thenReturn("encoded");
@@ -108,15 +112,21 @@ class OAuthLoginServiceImplTest {
         OAuthUserInfo userInfo = new OAuthUserInfo()
             .setProvider(OAuthProvider.APPLE)
             .setSubject("apple-sub")
-            .setEmail("existing@example.com");
+            .setEmail("existing@example.com")
+            .setEmailVerified(true);
         HttpServletRequest request = mock(HttpServletRequest.class);
 
         User existing = new User();
         existing.setLogin("existing");
         existing.setEmail("existing@example.com");
         existing.setActive(true);
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("oauthProvider", "apple");
+        parameters.put("oauthSubject", "apple-sub");
+        existing.setParameters(parameters);
 
-        when(userRepository.findByEmail("existing@example.com")).thenReturn(Optional.of(existing));
+        when(userRepository.findByOauthProviderAndOauthSubject("apple", "apple-sub"))
+            .thenReturn(Optional.of(existing));
         when(userRepository.save(existing)).thenReturn(existing);
         AuthSessionContext context = new AuthSessionContext().setDeviceId("device123");
         AuthResponseDTO response = new AuthResponseDTO().setAccessToken(null).setUser(new com.panasiuk.pidkati.dto.users.SanitizedUserDTO().setLogin("existing"));
@@ -127,6 +137,53 @@ class OAuthLoginServiceImplTest {
         assertTrue(result instanceof AuthResponseDTO);
         assertNull(((AuthResponseDTO) result).getAccessToken());
         verify(userRepository).save(existing);
+        assertEquals("apple-sub", existing.getParameters().get("oauthSubject"));
+    }
+
+    @Test
+    void refusesEmailAutoLinkWhenSubjectDoesNotMatch() {
+        OAuthUserInfo userInfo = new OAuthUserInfo()
+            .setProvider(OAuthProvider.GOOGLE)
+            .setSubject("attacker-sub")
+            .setEmail("existing@example.com")
+            .setEmailVerified(true);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+
+        User existing = new User();
+        existing.setLogin("existing");
+        existing.setEmail("existing@example.com");
+        existing.setActive(true);
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("oauthProvider", "google");
+        parameters.put("oauthSubject", "original-sub");
+        existing.setParameters(parameters);
+
+        when(userRepository.findByOauthProviderAndOauthSubject("google", "attacker-sub"))
+            .thenReturn(Optional.empty());
+        when(userRepository.findByEmail("existing@example.com")).thenReturn(Optional.of(existing));
+
+        IllegalStateException ex = assertThrows(
+            IllegalStateException.class,
+            () -> oAuthLoginService.login(userInfo, request)
+        );
+        assertEquals("OAUTH_EMAIL_IN_USE", ex.getMessage());
+        assertEquals("original-sub", existing.getParameters().get("oauthSubject"));
+        verify(userRepository, never()).save(any(User.class));
+        verify(authSessionService, never()).createSession(any(), any(), any(), nullable(HttpServletResponse.class));
+    }
+
+    @Test
+    void refusesUnverifiedEmail() {
+        OAuthUserInfo userInfo = new OAuthUserInfo()
+            .setProvider(OAuthProvider.GOOGLE)
+            .setSubject("sub-123")
+            .setEmail("john.doe@example.com")
+            .setEmailVerified(false);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+
+        assertThrows(IllegalArgumentException.class, () -> oAuthLoginService.login(userInfo, request));
+        verify(userRepository, never()).save(any(User.class));
+        verify(authSessionService, never()).createSession(any(), any(), any(), nullable(HttpServletResponse.class));
     }
 
     @Test
@@ -134,9 +191,11 @@ class OAuthLoginServiceImplTest {
         OAuthUserInfo userInfo = new OAuthUserInfo()
             .setProvider(OAuthProvider.GOOGLE)
             .setSubject("sub-456")
-            .setEmail("user@example.com");
+            .setEmail("user@example.com")
+            .setEmailVerified(true);
         HttpServletRequest request = mock(HttpServletRequest.class);
 
+        when(userRepository.findByOauthProviderAndOauthSubject("google", "sub-456")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.empty());
         when(userRepository.findById("user")).thenReturn(Optional.of(new User()));
         when(userRepository.findById("user-1")).thenReturn(Optional.empty());

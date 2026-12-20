@@ -23,6 +23,7 @@ import jakarta.servlet.http.Cookie;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -34,6 +35,9 @@ class OAuthControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private OAuthController oAuthController;
 
     @MockitoBean
     private OAuthProperties oauthProperties;
@@ -94,5 +98,13 @@ class OAuthControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.user.login").value("john.doe"))
             .andExpect(jsonPath("$.accessToken").doesNotExist());
+    }
+
+    @Test
+    void frontendCallbackUrlNeverPutsJwtInQuery() {
+        when(oauthProperties.getFrontendUrl()).thenReturn("http://localhost:3000");
+        String url = oAuthController.buildFrontendCallbackUrl("/dash");
+        assertFalse(url.contains("token="));
+        assertFalse(url.contains("token"));
     }
 }

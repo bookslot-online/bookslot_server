@@ -16,6 +16,7 @@ public class OAuthUserInfo {
     private OAuthProvider provider;
     private String subject;
     private String email;
+    private boolean emailVerified;
     private String firstName;
     private String lastName;
     private String locale;

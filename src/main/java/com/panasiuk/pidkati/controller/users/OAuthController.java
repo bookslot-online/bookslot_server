@@ -53,7 +53,6 @@ public class OAuthController {
     private static final String COOKIE_NEXT = "oauth_next";
     private static final String COOKIE_TOKEN = "oauth_token";
     private static final String COOKIE_NEW_USER = "oauth_new_user";
-    private static final String QUERY_TOKEN = "token";
     private static final String QUERY_NEW_USER = "newUser";
     private static final String QUERY_MFA = "mfa";
     private static final String QUERY_MFA_CHALLENGE = "mfaChallenge";
@@ -162,7 +161,7 @@ public class OAuthController {
             headers.add(HttpHeaders.SET_COOKIE, clearCookie(request, COOKIE_NONCE).toString());
             headers.add(HttpHeaders.SET_COOKIE, clearCookie(request, COOKIE_NEXT).toString());
 
-            String redirectUrl = buildFrontendCallbackUrl(request, next, null, isNewUser, false);
+            String redirectUrl = buildFrontendCallbackUrl(next);
             headers.add(HttpHeaders.LOCATION, redirectUrl);
             log.info("OAuth login succeeded for provider {}. Redirecting to frontend callback.", oauthProvider.getId());
             return new ResponseEntity<>(headers, HttpStatus.FOUND);
@@ -292,23 +291,9 @@ public class OAuthController {
             .toUriString();
     }
 
-    private String buildFrontendCallbackUrl(
-            HttpServletRequest request,
-            String next,
-            String token,
-            boolean isNewUser,
-            boolean forceTokenInQuery) {
+    String buildFrontendCallbackUrl(String next) {
         String sanitizedNext = sanitizeNext(next);
-        boolean allowTokenInQuery = shouldExposeTokenInQuery(request) || forceTokenInQuery;
-        String baseUrl = oauthProperties.getFrontendUrl() + "/auth/oauth/callback?next=" + urlEncode(sanitizedNext);
-        if (!allowTokenInQuery || token == null || token.isBlank()) {
-            return baseUrl;
-        }
-        String url = baseUrl + "&" + QUERY_TOKEN + "=" + urlEncode(token);
-        if (isNewUser) {
-            url += "&" + QUERY_NEW_USER + "=true";
-        }
-        return url;
+        return oauthProperties.getFrontendUrl() + "/auth/oauth/callback?next=" + urlEncode(sanitizedNext);
     }
 
     private String buildFrontendMfaUrl(String next, MfaRequiredResponseDTO mfa) {
@@ -340,14 +325,6 @@ public class OAuthController {
             return "/";
         }
         return next;
-    }
-
-    private boolean shouldExposeTokenInQuery(HttpServletRequest request) {
-        if (request == null || request.isSecure()) {
-            return false;
-        }
-        String frontendUrl = oauthProperties.getFrontendUrl();
-        return frontendUrl != null && frontendUrl.startsWith("http://localhost");
     }
 
     private String generateToken() {

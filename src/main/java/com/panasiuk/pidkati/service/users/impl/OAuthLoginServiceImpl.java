@@ -67,7 +67,21 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         }
         String email = userEmailLookup.forStorage(userInfo.getEmail());
 
-        Optional<User> existing = userEmailLookup.findAccount(userInfo.getEmail());
+        Optional<User> linked = userRepository.findByOauthProviderAndOauthSubject(
+            userInfo.getProvider().getId(),
+            userInfo.getSubject()
+        );
+        Optional<User> emailAccount = userEmailLookup.findAccount(userInfo.getEmail());
+        if (emailAccount.isPresent()) {
+            User emailUser = emailAccount.get();
+            boolean sameAccount = linked.isPresent()
+                && Objects.equals(emailUser.getLogin(), linked.get().getLogin());
+            if (!sameAccount) {
+                throw new IllegalStateException("OAUTH_EMAIL_IN_USE");
+            }
+        }
+
+        Optional<User> existing = linked;
         User user = existing.orElseGet(() -> {
             log.info("Creating new OAuth user for provider {} and email {}", userInfo.getProvider().getId(), email);
             return createUser(userInfo, email);
@@ -136,6 +150,9 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         }
         if (userInfo.getSubject() == null || userInfo.getSubject().isBlank()) {
             throw new IllegalArgumentException("OAuth subject is required");
+        }
+        if (!userInfo.isEmailVerified()) {
+            throw new IllegalArgumentException("OAuth email is not verified");
         }
     }
 

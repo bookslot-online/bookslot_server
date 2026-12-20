@@ -65,6 +65,7 @@ public class AppleOAuthClient implements OAuthProviderClient {
 
         validateNonce(jwt, nonce);
         String email = jwt.getClaimAsString("email");
+        requireEmailVerified(jwt.getClaim("email_verified"));
         if (email == null || email.isBlank()) {
             throw new IllegalStateException("Apple OAuth response missing email");
         }
@@ -73,6 +74,7 @@ public class AppleOAuthClient implements OAuthProviderClient {
             .setProvider(OAuthProvider.APPLE)
             .setSubject(jwt.getSubject())
             .setEmail(email)
+            .setEmailVerified(true)
             .setFirstName(jwt.getClaimAsString("given_name"))
             .setLastName(jwt.getClaimAsString("family_name"));
     }
@@ -122,9 +124,16 @@ public class AppleOAuthClient implements OAuthProviderClient {
         return decoder;
     }
 
-    private void validateNonce(Jwt jwt, String expectedNonce) {
+    static void requireEmailVerified(Object emailVerified) {
+        boolean verified = Boolean.TRUE.equals(emailVerified) || "true".equals(emailVerified);
+        if (!verified) {
+            throw new IllegalStateException("Apple OAuth email is not verified");
+        }
+    }
+
+    void validateNonce(Jwt jwt, String expectedNonce) {
         if (expectedNonce == null || expectedNonce.isBlank()) {
-            return;
+            throw new IllegalStateException("Apple OAuth nonce is required");
         }
         String nonce = jwt.getClaimAsString("nonce");
         if (nonce == null || !nonce.equals(expectedNonce)) {

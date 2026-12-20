@@ -28,6 +28,9 @@ public interface UserRepository extends MongoRepository<User, String> {
     Optional<User> findByPhone(String phone);
     boolean existsByPhone(String phone);
 
+    @Query("{ 'parameters.oauthProvider': ?0, 'parameters.oauthSubject': ?1 }")
+    Optional<User> findByOauthProviderAndOauthSubject(String oauthProvider, String oauthSubject);
+
     @Query("{ 'active': true, 'roles': 'COURIER', 'parameters.shopCityId': { $in: ?0 } }")
     List<User> findActiveCouriersForShopCities(Collection<String> shopCityIds);
 

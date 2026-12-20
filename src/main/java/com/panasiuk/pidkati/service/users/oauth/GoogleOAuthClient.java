@@ -50,18 +50,16 @@ public class GoogleOAuthClient implements OAuthProviderClient {
 
         validateNonce(jwt, nonce);
         String email = jwt.getClaimAsString("email");
-        Boolean emailVerified = jwt.getClaim("email_verified");
+        requireEmailVerified(jwt.getClaim("email_verified"));
         if (email == null || email.isBlank()) {
             throw new IllegalStateException("Google OAuth response missing email");
-        }
-        if (emailVerified != null && !emailVerified) {
-            throw new IllegalStateException("Google OAuth email is not verified");
         }
 
         return new OAuthUserInfo()
             .setProvider(OAuthProvider.GOOGLE)
             .setSubject(jwt.getSubject())
             .setEmail(email)
+            .setEmailVerified(true)
             .setFirstName(jwt.getClaimAsString("given_name"))
             .setLastName(jwt.getClaimAsString("family_name"))
             .setLocale(jwt.getClaimAsString("locale"));
@@ -113,9 +111,15 @@ public class GoogleOAuthClient implements OAuthProviderClient {
         return decoder;
     }
 
-    private void validateNonce(Jwt jwt, String expectedNonce) {
+    static void requireEmailVerified(Object emailVerified) {
+        if (emailVerified == null || !Boolean.TRUE.equals(emailVerified)) {
+            throw new IllegalStateException("Google OAuth email is not verified");
+        }
+    }
+
+    void validateNonce(Jwt jwt, String expectedNonce) {
         if (expectedNonce == null || expectedNonce.isBlank()) {
-            return;
+            throw new IllegalStateException("Google OAuth nonce is required");
         }
         String nonce = jwt.getClaimAsString("nonce");
         if (nonce == null || !nonce.equals(expectedNonce)) {
