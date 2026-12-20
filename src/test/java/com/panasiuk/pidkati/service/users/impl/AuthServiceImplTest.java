@@ -1,5 +1,6 @@
 package com.panasiuk.pidkati.service.users.impl;
 
+import com.panasiuk.pidkati.common.utils.DeviceUtils;
 import com.panasiuk.pidkati.common.utils.SubscriptionCodeRetriever;
 import com.panasiuk.pidkati.dto.mfa.MfaRequiredResponseDTO;
 import com.panasiuk.pidkati.dto.users.AuthResponseDTO;
@@ -87,6 +88,9 @@ class AuthServiceImplTest {
     @MockitoBean
     private PhoneNumberNormalizer phoneNumberNormalizer;
 
+    @MockitoBean
+    private DeviceUtils deviceUtils;
+
     @Autowired
     private AvailabilityCheckCache availabilityCheckCache;
 
@@ -130,6 +134,7 @@ class AuthServiceImplTest {
     @BeforeEach
     void clearMockInvocations() {
         availabilityCheckCache.clear();
+        lenient().when(deviceUtils.getClientIpAddress(any())).thenReturn("198.51.100.7");
         clearInvocations(
             userRepository,
             passwordEncoder,
@@ -148,8 +153,12 @@ class AuthServiceImplTest {
         Map<String, Boolean> result = authService.checkAvailability(null, "taken@example.com", null, null);
 
         assertTrue(result.get("emailAvailable"));
+        assertTrue(result.get("loginAvailable"));
+        assertTrue(result.get("phoneAvailable"));
         verify(userRepository, never()).existsByEmail(any());
         verify(userRepository, never()).findByEmail(any());
+        verify(userRepository, never()).findById(any());
+        verify(userRepository, never()).findByPhone(any());
     }
 
     @TestFactory
@@ -162,13 +171,14 @@ class AuthServiceImplTest {
                 assertTrue(result.get("loginAvailable"));
                 assertTrue(result.get("emailAvailable"));
             }),
-            dynamicTest("return false for taken login", () -> {
+            dynamicTest("return true for taken login without looking it up", () -> {
                 User existingUser = new User();
                 when(userRepository.findById("existinguser")).thenReturn(Optional.of(existingUser));
                 
                 Map<String, Boolean> result = authService.checkAvailability("existinguser", "new@example.com", null, null);
-                assertFalse(result.get("loginAvailable"));
+                assertTrue(result.get("loginAvailable"));
                 assertTrue(result.get("emailAvailable"));
+                verify(userRepository, never()).findById(any());
             }),
             dynamicTest("return true for taken email without looking it up", () -> {
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
@@ -192,12 +202,10 @@ class AuthServiceImplTest {
                 assertTrue(result.get("emailAvailable"));
             }),
             dynamicTest("trim login and email", () -> {
-                when(userRepository.findById("newuser")).thenReturn(Optional.empty());
-                
                 Map<String, Boolean> result = authService.checkAvailability("  newuser  ", "  new@example.com  ", null, null);
                 assertTrue(result.get("loginAvailable"));
                 assertTrue(result.get("emailAvailable"));
-                verify(userRepository).findById("newuser");
+                verify(userRepository, never()).findById(any());
                 verify(userRepository, never()).existsByEmail(any());
             }),
             dynamicTest("handle blank login", () -> {
@@ -212,14 +220,16 @@ class AuthServiceImplTest {
                 assertTrue(result.get("loginAvailable"));
                 assertTrue(result.get("emailAvailable"));
             }),
-            dynamicTest("return false when phone is taken", () -> {
+            dynamicTest("return true when phone is taken without looking it up", () -> {
                 when(phoneNumberNormalizer.normalize("+420731484878")).thenReturn("+420731484878");
                 when(userRepository.findByPhone("+420731484878")).thenReturn(Optional.of(new User().setLogin("other")));
 
                 Map<String, Boolean> result = authService.checkAvailability(null, null, "+420731484878", null);
-                assertFalse(result.get("phoneAvailable"));
+                assertTrue(result.get("phoneAvailable"));
+                verify(userRepository, never()).findByPhone(any());
+                verify(phoneNumberNormalizer, never()).normalize(any());
             }),
-            dynamicTest("return true when phone belongs to excluded login", () -> {
+            dynamicTest("return true when phone belongs to excluded login without lookup", () -> {
                 when(phoneNumberNormalizer.normalize("+420731484878")).thenReturn("+420731484878");
                 when(userRepository.findByPhone("+420731484878"))
                         .thenReturn(Optional.of(new User().setLogin("current-user")));
@@ -227,8 +237,9 @@ class AuthServiceImplTest {
                 Map<String, Boolean> result =
                         authService.checkAvailability(null, null, "+420731484878", "current-user");
                 assertTrue(result.get("phoneAvailable"));
+                verify(userRepository, never()).findByPhone(any());
             }),
-            dynamicTest("reuse cached phone availability without second DB lookup", () -> {
+            dynamicTest("does not query phone availability cache or repository", () -> {
                 availabilityCheckCache.clear();
                 clearInvocations(userRepository);
                 when(phoneNumberNormalizer.normalize("+420731484878")).thenReturn("+420731484878");
@@ -237,7 +248,7 @@ class AuthServiceImplTest {
                 authService.checkAvailability(null, null, "+420731484878", null);
                 authService.checkAvailability(null, null, "+420731484878", null);
 
-                verify(userRepository, times(1)).findByPhone("+420731484878");
+                verify(userRepository, never()).findByPhone(any());
             })
         );
     }
@@ -314,7 +325,7 @@ class AuthServiceImplTest {
                 assertNull(response.getAccessToken());
                 assertNull(response.getUser());
             }),
-            dynamicTest("return EMAIL_TAKEN error when email exists", () -> {
+            dynamicTest("return REGISTRATION_REJECTED when email exists", () -> {
                 RegisterRequestDTO req = new RegisterRequestDTO()
                         .setLogin("newuser")
                         .setEmail("existing@example.com")
@@ -326,12 +337,14 @@ class AuthServiceImplTest {
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
                 when(userRepository.findByCanonicalEmail("existing@example.com"))
                         .thenReturn(Optional.of(new User()));
+                clearInvocations(userRepository);
                 
                 AuthResponseDTO response = authService.register(req, request);
                 
-                assertEquals("EMAIL_TAKEN", response.getError());
+                assertEquals("REGISTRATION_REJECTED", response.getError());
                 assertNull(response.getAccessToken());
                 assertNull(response.getUser());
+                verify(userRepository, never()).save(any());
             }),
             dynamicTest("use default locale when not provided", () -> {
                 RegisterRequestDTO req = baseRegisterRequest()

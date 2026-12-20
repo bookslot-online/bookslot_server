@@ -10,7 +10,7 @@ import lombok.experimental.Accessors;
 /**
  * DTO for authentication response.
  * 
- * @param error optional error code like LOGIN_TAKEN, EMAIL_TAKEN
+ * @param error optional error code like LOGIN_TAKEN, REGISTRATION_REJECTED
  */
 @Getter
 @Setter

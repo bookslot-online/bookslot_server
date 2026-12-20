@@ -2,8 +2,10 @@ package com.panasiuk.pidkati.service.email.impl;
 
 import com.panasiuk.pidkati.config.email.EmailVerificationProperties;
 import com.panasiuk.pidkati.exception.EmailSendRateLimitException;
+import com.panasiuk.pidkati.dto.email.EmailVerificationSendResponseDTO;
 import com.panasiuk.pidkati.model.email.EmailVerificationChallenge;
 import com.panasiuk.pidkati.model.email.EmailVerificationPurpose;
+import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.email.EmailVerificationChallengeRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.service.email.VerificationEmailService;
@@ -23,6 +25,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -106,6 +109,66 @@ class EmailVerificationServiceImplTest {
             () -> service.sendCode("three@example.com", EmailVerificationPurpose.REGISTER, null, "uk-UA", CLIENT_IP)
         );
         verify(verificationEmailService, never()).sendVerificationCode(eq("three@example.com"), anyString(), anyString());
+    }
+
+    @Test
+    void sendCodeForTakenRegisterEmailReturnsSuccessAndDoesNotMail() {
+        when(userRepository.findByCanonicalEmail("taken@example.com"))
+            .thenReturn(Optional.of(new User().setLogin("other")));
+
+        EmailVerificationSendResponseDTO response = service.sendCode(
+            "taken@example.com",
+            EmailVerificationPurpose.REGISTER,
+            null,
+            "uk-UA",
+            CLIENT_IP
+        );
+
+        assertNotNull(response.getChallengeId());
+        assertEquals("2026-05-30T12:10:00Z", response.getExpiresAt());
+        assertEquals("2026-05-30T12:00:15Z", response.getResendAvailableAt());
+        assertEquals(15, response.getResendCooldownSeconds());
+        verify(verificationEmailService, never()).sendVerificationCode(anyString(), anyString(), anyString());
+        verify(challengeRepository, never()).save(any());
+    }
+
+    @Test
+    void sendCodeForTakenCompleteAccountEmailReturnsSuccessAndDoesNotMail() {
+        when(userRepository.findByCanonicalEmail("taken@example.com"))
+            .thenReturn(Optional.of(new User().setLogin("other")));
+
+        EmailVerificationSendResponseDTO response = service.sendCode(
+            "taken@example.com",
+            EmailVerificationPurpose.COMPLETE_ACCOUNT,
+            null,
+            "uk-UA",
+            CLIENT_IP
+        );
+
+        assertNotNull(response.getChallengeId());
+        verify(verificationEmailService, never()).sendVerificationCode(anyString(), anyString(), anyString());
+        verify(challengeRepository, never()).save(any());
+    }
+
+    @Test
+    void sendCodeChangeEmailStillRejectsTakenAddress() {
+        when(userRepository.findById("me"))
+            .thenReturn(Optional.of(new User().setLogin("me").setEmail("me@example.com")));
+        when(userRepository.findByCanonicalEmail("taken@example.com"))
+            .thenReturn(Optional.of(new User().setLogin("other")));
+
+        IllegalArgumentException thrown = assertThrows(
+            IllegalArgumentException.class,
+            () -> service.sendCode(
+                "taken@example.com",
+                EmailVerificationPurpose.CHANGE_EMAIL,
+                "me",
+                "uk-UA",
+                CLIENT_IP
+            )
+        );
+        assertEquals("Email is already in use", thrown.getMessage());
+        verify(verificationEmailService, never()).sendVerificationCode(anyString(), anyString(), anyString());
     }
 
     @Test

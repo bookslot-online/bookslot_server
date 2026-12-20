@@ -88,59 +88,26 @@ public class AuthServiceImpl implements AuthService {
      * Checks the availability of a login and email.
      * 
      * <p>
-     * This method checks if the provided login and phone are available for registration.
-     * A login is available if no user with that ID exists. Email is always reported
-     * available so this public endpoint cannot be used as an existence oracle.
+     * Public check-availability must not be an existence oracle. Login, email, and
+     * phone are always reported available.
      * </p>
      * 
      * @param login the login to check, can be null or empty
      * @param email the email to check, can be null or empty
-     * @return a map containing "loginAvailable" and "emailAvailable" boolean values
+     * @return a map containing "loginAvailable", "emailAvailable", and "phoneAvailable"
      */
     @Override
+    @SuppressWarnings("unused")
     public Map<String, Boolean> checkAvailability(
             String login,
             String email,
             String phone,
             String excludeLogin) {
-        boolean loginAvailable = true;
-        boolean emailAvailable = true;
-        boolean phoneAvailable = true;
-
-        if (login != null && !login.isBlank()) {
-            String trimmedLogin = Objects.requireNonNull(login, "login").trim();
-            loginAvailable = availabilityCheckCache.getLogin(trimmedLogin)
-                    .orElseGet(() -> {
-                        boolean available = userRepository.findById(trimmedLogin).isEmpty();
-                        availabilityCheckCache.putLogin(trimmedLogin, available);
-                        return available;
-                    });
-        }
-        // Public check-availability must not be an email-existence oracle.
-        if (phone != null && !phone.isBlank()) {
-            String normalizedPhone = phoneNumberNormalizer.normalize(phone.trim());
-            String exclude = StringUtils.trimToNull(excludeLogin);
-            phoneAvailable = availabilityCheckCache.getPhone(normalizedPhone, exclude)
-                    .orElseGet(() -> {
-                        boolean available = resolvePhoneAvailable(normalizedPhone, exclude);
-                        availabilityCheckCache.putPhone(normalizedPhone, exclude, available);
-                        return available;
-                    });
-        }
-
         return Map.of(
-            "loginAvailable", loginAvailable,
-            "emailAvailable", emailAvailable,
-            "phoneAvailable", phoneAvailable
+            "loginAvailable", true,
+            "emailAvailable", true,
+            "phoneAvailable", true
         );
-    }
-
-    private boolean resolvePhoneAvailable(String normalizedPhone, String excludeLogin) {
-        Optional<User> owner = userRepository.findByPhone(normalizedPhone);
-        if (owner.isEmpty()) {
-            return true;
-        }
-        return excludeLogin != null && excludeLogin.equals(owner.get().getLogin());
     }
 
     /**
@@ -206,7 +173,7 @@ public class AuthServiceImpl implements AuthService {
             return new AuthResponseDTO()
                     .setAccessToken(null)
                     .setUser(null)
-                    .setError("EMAIL_TAKEN");
+                    .setError("REGISTRATION_REJECTED");
         }
         if (req.getTermsAcceptedAt() == null) {
             return new AuthResponseDTO()

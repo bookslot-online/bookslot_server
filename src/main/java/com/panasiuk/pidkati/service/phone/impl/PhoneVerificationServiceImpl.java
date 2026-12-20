@@ -98,6 +98,9 @@ public class PhoneVerificationServiceImpl implements PhoneVerificationService {
         } catch (RateLimitedException e) {
             throw new PhoneSendRateLimitException(e.getRetryAfterSeconds());
         }
+        if (purpose == PhoneVerificationPurpose.REGISTER && userRepository.existsByPhone(normalizedPhone)) {
+            return opaqueSendResponse();
+        }
         assertPhoneAvailable(normalizedPhone, purpose, userLogin);
 
         Instant now = Instant.now(clock);
@@ -258,6 +261,17 @@ public class PhoneVerificationServiceImpl implements PhoneVerificationService {
         }
     }
 
+    private PhoneVerificationSendResponseDTO opaqueSendResponse() {
+        Instant now = Instant.now(clock);
+        Instant expiresAt = now.plusSeconds(properties.getCodeTtlSeconds());
+        Instant resendAvailableAt = now.plusSeconds(properties.getResendCooldownSeconds());
+        return new PhoneVerificationSendResponseDTO()
+            .setChallengeId(UUID.randomUUID().toString())
+            .setExpiresAt(expiresAt.toString())
+            .setResendAvailableAt(resendAvailableAt.toString())
+            .setResendCooldownSeconds(properties.getResendCooldownSeconds());
+    }
+
     private void assertPhoneAvailable(String phone, PhoneVerificationPurpose purpose, String userLogin) {
         if (purpose == PhoneVerificationPurpose.CHANGE_PHONE
                 || purpose == PhoneVerificationPurpose.OAUTH_ONBOARDING) {
@@ -266,10 +280,6 @@ public class PhoneVerificationServiceImpl implements PhoneVerificationService {
                     throw new IllegalArgumentException("Phone number is already in use");
                 }
             });
-            return;
-        }
-        if (userRepository.existsByPhone(phone)) {
-            throw new IllegalArgumentException("Phone number is already in use");
         }
     }
 

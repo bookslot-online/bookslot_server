@@ -68,8 +68,9 @@ class AuthRestControllerTest {
             }),
             dynamicTest("return availability status when login is taken", () -> {
                 Map<String, Boolean> availability = Map.of(
-                    "loginAvailable", false,
-                    "emailAvailable", true
+                    "loginAvailable", true,
+                    "emailAvailable", true,
+                    "phoneAvailable", true
                 );
                 when(authService.checkAvailability("existinguser", "new@example.com", null, null))
                     .thenReturn(availability);
@@ -78,8 +79,9 @@ class AuthRestControllerTest {
                         .param("login", "existinguser")
                         .param("email", "new@example.com"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.loginAvailable").value(false))
-                    .andExpect(jsonPath("$.emailAvailable").value(true));
+                    .andExpect(jsonPath("$.loginAvailable").value(true))
+                    .andExpect(jsonPath("$.emailAvailable").value(true))
+                    .andExpect(jsonPath("$.phoneAvailable").value(true));
             }),
             dynamicTest("handle missing login parameter", () -> {
                 Map<String, Boolean> availability = Map.of(
@@ -146,11 +148,11 @@ class AuthRestControllerTest {
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.error").value("LOGIN_TAKEN"));
             }),
-            dynamicTest("return 409 when email is taken", () -> {
+            dynamicTest("return 409 when registration is rejected", () -> {
                 AuthResponseDTO response = new AuthResponseDTO()
                         .setAccessToken(null)
                         .setUser(null)
-                        .setError("EMAIL_TAKEN");
+                        .setError("REGISTRATION_REJECTED");
                 
                 when(authService.register(any(), any())).thenReturn(response);
                 
@@ -158,7 +160,7 @@ class AuthRestControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"login\":\"newuser\",\"email\":\"existing@example.com\",\"password\":\"password123\",\"firstName\":\"John\",\"lastName\":\"Doe\"}"))
                     .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.error").value("EMAIL_TAKEN"));
+                    .andExpect(jsonPath("$.error").value("REGISTRATION_REJECTED"));
             }),
             dynamicTest("return 400 when email is missing", () -> {
                 mockMvc.perform(post("/api/auth/register")

@@ -3,8 +3,10 @@ package com.panasiuk.pidkati.service.phone.impl;
 import com.panasiuk.pidkati.config.phone.PhoneVerificationProperties;
 import com.panasiuk.pidkati.exception.PhoneSendRateLimitException;
 import com.panasiuk.pidkati.exception.ResendCooldownException;
+import com.panasiuk.pidkati.dto.phone.PhoneVerificationSendResponseDTO;
 import com.panasiuk.pidkati.model.phone.PhoneVerificationChallenge;
 import com.panasiuk.pidkati.model.phone.PhoneVerificationPurpose;
+import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.phone.PhoneVerificationChallengeRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
@@ -87,6 +89,33 @@ class PhoneVerificationServiceImplTest {
 
         assertNotNull(response.getChallengeId());
         verify(smsSender).sendVerificationCode(eq(PHONE), anyString(), eq("uk-UA"));
+    }
+
+    @Test
+    void sendCodeForTakenRegisterPhoneReturnsSuccessAndDoesNotSms() {
+        when(userRepository.existsByPhone(PHONE)).thenReturn(true);
+
+        PhoneVerificationSendResponseDTO response =
+            service.sendCode(PHONE, PhoneVerificationPurpose.REGISTER, null, "uk-UA", CLIENT_IP);
+
+        assertNotNull(response.getChallengeId());
+        assertEquals("2026-05-30T12:10:00Z", response.getExpiresAt());
+        assertEquals("2026-05-30T12:01:00Z", response.getResendAvailableAt());
+        assertEquals(60, response.getResendCooldownSeconds());
+        verify(smsSender, never()).sendVerificationCode(anyString(), anyString(), anyString());
+        verify(challengeRepository, never()).save(any());
+    }
+
+    @Test
+    void sendCodeChangePhoneStillRejectsTakenNumber() {
+        when(userRepository.findByPhone(PHONE)).thenReturn(Optional.of(new User().setLogin("other")));
+
+        IllegalArgumentException thrown = assertThrows(
+            IllegalArgumentException.class,
+            () -> service.sendCode(PHONE, PhoneVerificationPurpose.CHANGE_PHONE, "me", "uk-UA", CLIENT_IP)
+        );
+        assertEquals("Phone number is already in use", thrown.getMessage());
+        verify(smsSender, never()).sendVerificationCode(anyString(), anyString(), anyString());
     }
 
     @Test

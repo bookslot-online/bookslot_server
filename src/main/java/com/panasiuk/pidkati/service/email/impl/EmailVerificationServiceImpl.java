@@ -98,6 +98,9 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         } catch (RateLimitedException e) {
             throw new EmailSendRateLimitException(e.getRetryAfterSeconds());
         }
+        if (shouldSkipAnonymousSend(normalizedEmail, purpose)) {
+            return opaqueSendResponse();
+        }
         assertEmailAllowed(normalizedEmail, purpose, userLogin);
 
         Instant now = Instant.now(clock);
@@ -275,9 +278,6 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             return;
         }
         if (purpose == EmailVerificationPurpose.REGISTER || purpose == EmailVerificationPurpose.COMPLETE_ACCOUNT) {
-            userEmailLookup.findAccount(email).ifPresent(existing -> {
-                throw new IllegalArgumentException("Email is already in use");
-            });
             return;
         }
         User user = userRepository.findById(userLogin)
@@ -285,6 +285,23 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         if (!Objects.equals(normalizeEmail(user.getEmail()), email)) {
             throw new IllegalArgumentException("Email does not match account");
         }
+    }
+
+    private boolean shouldSkipAnonymousSend(String email, EmailVerificationPurpose purpose) {
+        return (purpose == EmailVerificationPurpose.REGISTER
+                || purpose == EmailVerificationPurpose.COMPLETE_ACCOUNT)
+            && userEmailLookup.findAccount(email).isPresent();
+    }
+
+    private EmailVerificationSendResponseDTO opaqueSendResponse() {
+        Instant now = Instant.now(clock);
+        Instant expiresAt = now.plusSeconds(properties.getCodeTtlSeconds());
+        Instant resendAvailableAt = now.plusSeconds(properties.getResendCooldownSeconds());
+        return new EmailVerificationSendResponseDTO()
+            .setChallengeId(UUID.randomUUID().toString())
+            .setExpiresAt(expiresAt.toString())
+            .setResendAvailableAt(resendAvailableAt.toString())
+            .setResendCooldownSeconds(properties.getResendCooldownSeconds());
     }
 
     private void assertChallengeActive(EmailVerificationChallenge challenge) {
