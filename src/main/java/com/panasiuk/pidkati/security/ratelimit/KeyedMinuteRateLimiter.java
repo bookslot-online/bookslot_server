@@ -5,14 +5,11 @@ import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Fixed one-minute window per key. In-memory and per JVM: counters are not shared across
- * instances. Redis (or another shared store) is required for multi-instance deployments.
+ * Fixed one-minute window per key. In-memory and per JVM. {@link RateLimiterFactory} uses this
+ * when Redis is absent; with Redis, replicas share {@code auth-rl:min:} counters on the same
+ * {@code REDIS_URL} as bookings.
  */
-
-public final class KeyedMinuteRateLimiter {
-
-    public record Decision(boolean allowed, long retryAfterSeconds) {
-    }
+public final class KeyedMinuteRateLimiter implements MinuteRateLimiter {
 
     private record Window(long windowStartMs, int count) {
     }
@@ -29,6 +26,7 @@ public final class KeyedMinuteRateLimiter {
         this.maxPerMinute = Math.max(1, maxPerMinute);
     }
 
+    @Override
     public Decision tryAcquire(String key) {
         Instant now = Instant.now(clock);
         long nowMs = now.toEpochMilli();

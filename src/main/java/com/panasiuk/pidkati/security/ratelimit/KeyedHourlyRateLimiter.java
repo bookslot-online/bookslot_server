@@ -10,7 +10,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class KeyedHourlyRateLimiter {
+/**
+ * Rolling one-hour window per key. In-memory and per JVM. {@link RateLimiterFactory} uses this
+ * when Redis is absent; with Redis, replicas share {@code auth-rl:hr:} counters on the same
+ * {@code REDIS_URL} as bookings.
+ */
+public class KeyedHourlyRateLimiter implements HourlyRateLimiter {
 
     private final ConcurrentHashMap<String, List<Instant>> hitsByKey = new ConcurrentHashMap<>();
     private final Clock clock;
@@ -21,6 +26,7 @@ public class KeyedHourlyRateLimiter {
         this.maxPerHour = maxPerHour;
     }
 
+    @Override
     public void check(String key) {
         Instant now = Instant.now(clock);
         Instant cutoff = now.minus(Duration.ofHours(1));

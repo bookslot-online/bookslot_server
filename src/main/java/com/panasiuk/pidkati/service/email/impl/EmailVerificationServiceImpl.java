@@ -11,12 +11,14 @@ import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.exception.EmailSendRateLimitException;
 import com.panasiuk.pidkati.exception.RateLimitedException;
 import com.panasiuk.pidkati.exception.ResendCooldownException;
-import com.panasiuk.pidkati.security.ratelimit.KeyedHourlyRateLimiter;
+import com.panasiuk.pidkati.security.ratelimit.HourlyRateLimiter;
+import com.panasiuk.pidkati.security.ratelimit.RateLimiterFactory;
 import com.panasiuk.pidkati.service.email.EmailIdentity;
 import com.panasiuk.pidkati.service.email.EmailVerificationService;
 import com.panasiuk.pidkati.service.email.VerificationEmailService;
 import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -40,7 +42,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     private final PasswordEncoder passwordEncoder;
     private final EmailVerificationProperties properties;
     private final Clock clock;
-    private final KeyedHourlyRateLimiter ipSendLimiter;
+    private final HourlyRateLimiter ipSendLimiter;
     private final SecureRandom random = new SecureRandom();
 
     public EmailVerificationServiceImpl(
@@ -51,6 +53,27 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             PasswordEncoder passwordEncoder,
             EmailVerificationProperties properties,
             Clock clock) {
+        this(
+            challengeRepository,
+            userRepository,
+            userEmailLookup,
+            verificationEmailService,
+            passwordEncoder,
+            properties,
+            clock,
+            new RateLimiterFactory(clock));
+    }
+
+    @Autowired
+    public EmailVerificationServiceImpl(
+            EmailVerificationChallengeRepository challengeRepository,
+            UserRepository userRepository,
+            UserEmailLookup userEmailLookup,
+            VerificationEmailService verificationEmailService,
+            PasswordEncoder passwordEncoder,
+            EmailVerificationProperties properties,
+            Clock clock,
+            RateLimiterFactory rateLimiterFactory) {
         this.challengeRepository = challengeRepository;
         this.userRepository = userRepository;
         this.userEmailLookup = userEmailLookup;
@@ -58,7 +81,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         this.passwordEncoder = passwordEncoder;
         this.properties = properties;
         this.clock = clock;
-        this.ipSendLimiter = new KeyedHourlyRateLimiter(clock, properties.getMaxSendPerIpPerHour());
+        this.ipSendLimiter = rateLimiterFactory.hourlyLimiter("email-send", properties.getMaxSendPerIpPerHour());
     }
 
     @Override

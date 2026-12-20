@@ -8,7 +8,8 @@ import org.springframework.stereotype.Component;
 /**
  * Client IP extraction settings. {@code trustedProxyCount} is reserved for a later hop-count
  * strategy and is unused today (rightmost X-Forwarded-For hop, or CF-Connecting-IP when trusted).
- * In-memory limits are per JVM; Redis is required if more than one API replica shares a public VIP.
+ * One Railway API replica is enough for in-memory IP buckets; Redis on the same {@code REDIS_URL}
+ * as bookings shares counters if a second replica is added.
  */
 @Getter
 @Setter

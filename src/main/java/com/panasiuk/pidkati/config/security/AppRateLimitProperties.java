@@ -8,7 +8,8 @@ import org.springframework.stereotype.Component;
 /**
  * Per-IP flood caps. Independent of {@link LoginSecurityProperties} identifier+IP lock:
  * disabling login lock does not disable these buckets.
- * In-memory buckets are per JVM; use Redis (or another shared store) for multi-instance.
+ * One Railway API replica is enough for in-memory buckets. {@link com.panasiuk.pidkati.security.ratelimit.RateLimiterFactory}
+ * uses Redis on the same {@code REDIS_URL} as bookings so a second replica shares counters.
  */
 @Getter
 @Setter

@@ -26,7 +26,8 @@ public class PhoneVerificationProperties {
 
     /**
      * Max SMS sends per client IP within a rolling hour window.
-     * In-memory buckets are per JVM; use Redis (or another shared store) for multi-instance.
+     * In-memory unless {@link com.panasiuk.pidkati.security.ratelimit.RateLimiterFactory} has Redis
+     * ({@code REDIS_URL}, same as bookings) so replicas share the hourly bucket.
      */
     private int maxSendPerIpPerHour = 5;
 

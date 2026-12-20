@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.context.annotation.Profile;
@@ -44,33 +45,38 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
 
     private final DeviceUtils deviceUtils;
     private final AppRateLimitProperties properties;
-    private final KeyedMinuteRateLimiter loginLimiter;
-    private final KeyedMinuteRateLimiter authPostLimiter;
-    private final KeyedMinuteRateLimiter authGetLimiter;
-    private final KeyedMinuteRateLimiter publicAvailabilityLimiter;
-    private final KeyedMinuteRateLimiter publicGetLimiter;
-    private final KeyedMinuteRateLimiter publicPostLimiter;
-    private final KeyedMinuteRateLimiter authenticatedGetLimiter;
-    private final KeyedMinuteRateLimiter authenticatedWriteLimiter;
-    private final KeyedMinuteRateLimiter uploadLimiter;
-    private final KeyedMinuteRateLimiter paidSendLimiter;
-    private final KeyedMinuteRateLimiter paidAiLimiter;
+    private final MinuteRateLimiter loginLimiter;
+    private final MinuteRateLimiter authPostLimiter;
+    private final MinuteRateLimiter authGetLimiter;
+    private final MinuteRateLimiter publicAvailabilityLimiter;
+    private final MinuteRateLimiter publicGetLimiter;
+    private final MinuteRateLimiter publicPostLimiter;
+    private final MinuteRateLimiter authenticatedGetLimiter;
+    private final MinuteRateLimiter authenticatedWriteLimiter;
+    private final MinuteRateLimiter uploadLimiter;
+    private final MinuteRateLimiter paidSendLimiter;
+    private final MinuteRateLimiter paidAiLimiter;
     private final AtomicLong shedCount = new AtomicLong();
 
     public AuthAbuseFilter(DeviceUtils deviceUtils, AppRateLimitProperties properties, Clock clock) {
+        this(deviceUtils, properties, new RateLimiterFactory(clock));
+    }
+
+    @Autowired
+    public AuthAbuseFilter(DeviceUtils deviceUtils, AppRateLimitProperties properties, RateLimiterFactory factory) {
         this.deviceUtils = deviceUtils;
         this.properties = properties;
-        this.loginLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxLoginPostsPerMinute());
-        this.authPostLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxAuthPostsPerMinute());
-        this.authGetLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxAuthGetsPerMinute());
-        this.publicAvailabilityLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxPublicAvailabilityGetsPerMinute());
-        this.publicGetLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxPublicGetsPerMinute());
-        this.publicPostLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxPublicPostsPerMinute());
-        this.authenticatedGetLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxAuthenticatedGetsPerMinute());
-        this.authenticatedWriteLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxAuthenticatedWritesPerMinute());
-        this.uploadLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxUploadsPerMinute());
-        this.paidSendLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxPaidSendsPerMinute());
-        this.paidAiLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxPaidAiPostsPerMinute());
+        this.loginLimiter = factory.minuteLimiter("login", properties.getMaxLoginPostsPerMinute());
+        this.authPostLimiter = factory.minuteLimiter("auth-post", properties.getMaxAuthPostsPerMinute());
+        this.authGetLimiter = factory.minuteLimiter("auth-get", properties.getMaxAuthGetsPerMinute());
+        this.publicAvailabilityLimiter = factory.minuteLimiter("public-availability", properties.getMaxPublicAvailabilityGetsPerMinute());
+        this.publicGetLimiter = factory.minuteLimiter("public-get", properties.getMaxPublicGetsPerMinute());
+        this.publicPostLimiter = factory.minuteLimiter("public-post", properties.getMaxPublicPostsPerMinute());
+        this.authenticatedGetLimiter = factory.minuteLimiter("auth-get-api", properties.getMaxAuthenticatedGetsPerMinute());
+        this.authenticatedWriteLimiter = factory.minuteLimiter("auth-write", properties.getMaxAuthenticatedWritesPerMinute());
+        this.uploadLimiter = factory.minuteLimiter("upload", properties.getMaxUploadsPerMinute());
+        this.paidSendLimiter = factory.minuteLimiter("paid-send", properties.getMaxPaidSendsPerMinute());
+        this.paidAiLimiter = factory.minuteLimiter("paid-ai", properties.getMaxPaidAiPostsPerMinute());
     }
 
     @Override
@@ -91,13 +97,13 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
         String ip = deviceUtils.getClientIpAddress(request);
         String key = ip != null && !ip.isBlank() ? ip : "unknown";
 
-        KeyedMinuteRateLimiter.Decision decision = limiterFor(bucket).tryAcquire(key);
+        MinuteRateLimiter.Decision decision = limiterFor(bucket).tryAcquire(key);
         if (!decision.allowed()) {
             shed(request, response, errorCodeFor(bucket, requestPath(request)), decision.retryAfterSeconds());
             return;
         }
         if (bucket != Bucket.LOGIN && isMultipart(request)) {
-            KeyedMinuteRateLimiter.Decision upload = uploadLimiter.tryAcquire(key);
+            MinuteRateLimiter.Decision upload = uploadLimiter.tryAcquire(key);
             if (!upload.allowed()) {
                 shed(request, response, GENERIC_ERROR, upload.retryAfterSeconds());
                 return;
@@ -164,7 +170,7 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
         return query >= 0 ? path.substring(0, query) : path;
     }
 
-    private KeyedMinuteRateLimiter limiterFor(Bucket bucket) {
+    private MinuteRateLimiter limiterFor(Bucket bucket) {
         return switch (bucket) {
             case LOGIN -> loginLimiter;
             case AUTH_POST -> authPostLimiter;

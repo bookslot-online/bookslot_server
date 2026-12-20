@@ -10,12 +10,14 @@ import com.panasiuk.pidkati.model.phone.PhoneVerificationChallenge;
 import com.panasiuk.pidkati.model.phone.PhoneVerificationPurpose;
 import com.panasiuk.pidkati.repository.phone.PhoneVerificationChallengeRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
-import com.panasiuk.pidkati.security.ratelimit.KeyedHourlyRateLimiter;
+import com.panasiuk.pidkati.security.ratelimit.HourlyRateLimiter;
+import com.panasiuk.pidkati.security.ratelimit.RateLimiterFactory;
 import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import com.panasiuk.pidkati.service.phone.PhoneVerificationService;
 import com.panasiuk.pidkati.service.phone.SmsSender;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -40,8 +42,7 @@ public class PhoneVerificationServiceImpl implements PhoneVerificationService {
     private final PasswordEncoder passwordEncoder;
     private final PhoneVerificationProperties properties;
     private final Clock clock;
-    /** In-memory buckets are per JVM; use Redis (or another shared store) for multi-instance. */
-    private final KeyedHourlyRateLimiter ipSendLimiter;
+    private final HourlyRateLimiter ipSendLimiter;
     private final SecureRandom random = new SecureRandom();
 
     public PhoneVerificationServiceImpl(
@@ -52,6 +53,27 @@ public class PhoneVerificationServiceImpl implements PhoneVerificationService {
             PasswordEncoder passwordEncoder,
             PhoneVerificationProperties properties,
             Clock clock) {
+        this(
+            challengeRepository,
+            userRepository,
+            phoneNumberNormalizer,
+            smsSender,
+            passwordEncoder,
+            properties,
+            clock,
+            new RateLimiterFactory(clock));
+    }
+
+    @Autowired
+    public PhoneVerificationServiceImpl(
+            PhoneVerificationChallengeRepository challengeRepository,
+            UserRepository userRepository,
+            PhoneNumberNormalizer phoneNumberNormalizer,
+            SmsSender smsSender,
+            PasswordEncoder passwordEncoder,
+            PhoneVerificationProperties properties,
+            Clock clock,
+            RateLimiterFactory rateLimiterFactory) {
         this.challengeRepository = challengeRepository;
         this.userRepository = userRepository;
         this.phoneNumberNormalizer = phoneNumberNormalizer;
@@ -59,7 +81,7 @@ public class PhoneVerificationServiceImpl implements PhoneVerificationService {
         this.passwordEncoder = passwordEncoder;
         this.properties = properties;
         this.clock = clock;
-        this.ipSendLimiter = new KeyedHourlyRateLimiter(clock, properties.getMaxSendPerIpPerHour());
+        this.ipSendLimiter = rateLimiterFactory.hourlyLimiter("phone-send", properties.getMaxSendPerIpPerHour());
     }
 
     @Override

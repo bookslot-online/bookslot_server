@@ -21,7 +21,7 @@ class KeyedMinuteRateLimiterTest {
         assertTrue(limiter.tryAcquire("ip-1").allowed());
         assertTrue(limiter.tryAcquire("ip-1").allowed());
 
-        KeyedMinuteRateLimiter.Decision denied = limiter.tryAcquire("ip-1");
+        MinuteRateLimiter.Decision denied = limiter.tryAcquire("ip-1");
         assertFalse(denied.allowed());
         assertEquals(60, denied.retryAfterSeconds());
 

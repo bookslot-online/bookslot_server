@@ -1,25 +1,32 @@
 package com.panasiuk.pidkati.service.bookslot.i18n;
 
 import com.panasiuk.pidkati.config.gemini.PaidAiRateLimitProperties;
-import com.panasiuk.pidkati.security.ratelimit.KeyedHourlyRateLimiter;
+import com.panasiuk.pidkati.security.ratelimit.HourlyRateLimiter;
+import com.panasiuk.pidkati.security.ratelimit.RateLimiterFactory;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 
 /**
  * Hourly Gemini spend caps per client IP and per owner.
- * In-memory buckets are per JVM; use Redis (or another shared store) for multi-instance.
+ * In-memory unless {@link RateLimiterFactory} has Redis ({@code REDIS_URL}, same as bookings).
  */
 @Component
 public class PaidAiRateLimiter {
 
-    private final KeyedHourlyRateLimiter ipLimiter;
-    private final KeyedHourlyRateLimiter userLimiter;
+    private final HourlyRateLimiter ipLimiter;
+    private final HourlyRateLimiter userLimiter;
 
     public PaidAiRateLimiter(PaidAiRateLimitProperties properties, Clock clock) {
-        this.ipLimiter = new KeyedHourlyRateLimiter(clock, properties.getMaxPerIpPerHour());
-        this.userLimiter = new KeyedHourlyRateLimiter(clock, properties.getMaxPerUserPerHour());
+        this(properties, new RateLimiterFactory(clock));
+    }
+
+    @Autowired
+    public PaidAiRateLimiter(PaidAiRateLimitProperties properties, RateLimiterFactory factory) {
+        this.ipLimiter = factory.hourlyLimiter("paid-ai-ip", properties.getMaxPerIpPerHour());
+        this.userLimiter = factory.hourlyLimiter("paid-ai-user", properties.getMaxPerUserPerHour());
     }
 
     public void assertMaySpend(String login, String clientIp) {
