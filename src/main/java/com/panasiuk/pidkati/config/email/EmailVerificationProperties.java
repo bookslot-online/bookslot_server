@@ -19,5 +19,7 @@ public class EmailVerificationProperties {
 
     private int resendCooldownSeconds = 15;
 
-    private int maxSendPerHour = 20;
+    private int maxSendPerHour = 5;
+
+    private int maxSendPerIpPerHour = 8;
 }

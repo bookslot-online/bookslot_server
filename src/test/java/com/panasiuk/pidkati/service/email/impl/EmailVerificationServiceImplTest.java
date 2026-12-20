@@ -1,0 +1,134 @@
+package com.panasiuk.pidkati.service.email.impl;
+
+import com.panasiuk.pidkati.config.email.EmailVerificationProperties;
+import com.panasiuk.pidkati.exception.EmailSendRateLimitException;
+import com.panasiuk.pidkati.model.email.EmailVerificationChallenge;
+import com.panasiuk.pidkati.model.email.EmailVerificationPurpose;
+import com.panasiuk.pidkati.repository.email.EmailVerificationChallengeRepository;
+import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.service.email.VerificationEmailService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
+class EmailVerificationServiceImplTest {
+
+    private static final Instant NOW = Instant.parse("2026-05-30T12:00:00Z");
+    private static final String CLIENT_IP = "198.51.100.7";
+
+    @Mock
+    private EmailVerificationChallengeRepository challengeRepository;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private VerificationEmailService verificationEmailService;
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
+    private EmailVerificationServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        EmailVerificationProperties properties = new EmailVerificationProperties();
+        properties.setCodeTtlSeconds(600);
+        properties.setTokenTtlSeconds(900);
+        properties.setMaxAttempts(5);
+        properties.setResendCooldownSeconds(15);
+        properties.setMaxSendPerHour(5);
+        properties.setMaxSendPerIpPerHour(2);
+
+        service = new EmailVerificationServiceImpl(
+            challengeRepository,
+            userRepository,
+            verificationEmailService,
+            passwordEncoder,
+            properties,
+            Clock.fixed(NOW, ZoneOffset.UTC)
+        );
+        lenient().when(passwordEncoder.encode(anyString())).thenReturn("hash");
+        lenient().when(challengeRepository.save(any(EmailVerificationChallenge.class)))
+            .thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    @Test
+    void sendCodeCanonicalizesGmailDotsAndSendsToCanonicalMailbox() {
+        stubSuccessfulSend("antiques@gmail.com");
+
+        service.sendCode(
+            "a.n.tiq.ue.s@gmail.com",
+            EmailVerificationPurpose.REGISTER,
+            null,
+            "uk-UA",
+            CLIENT_IP
+        );
+
+        ArgumentCaptor<EmailVerificationChallenge> captor =
+            ArgumentCaptor.forClass(EmailVerificationChallenge.class);
+        verify(challengeRepository).save(captor.capture());
+        assertEquals("antiques@gmail.com", captor.getValue().getEmail());
+        verify(verificationEmailService).sendVerificationCode(eq("antiques@gmail.com"), anyString(), eq("uk-UA"));
+    }
+
+    @Test
+    void sendCodeThrowsEmailSendRateLimitOnThirdIpSendWithDifferentEmails() {
+        stubSuccessfulSend("one@example.com");
+        stubSuccessfulSend("two@example.com");
+
+        service.sendCode("one@example.com", EmailVerificationPurpose.REGISTER, null, "uk-UA", CLIENT_IP);
+        service.sendCode("two@example.com", EmailVerificationPurpose.REGISTER, null, "uk-UA", CLIENT_IP);
+
+        assertThrows(
+            EmailSendRateLimitException.class,
+            () -> service.sendCode("three@example.com", EmailVerificationPurpose.REGISTER, null, "uk-UA", CLIENT_IP)
+        );
+        verify(verificationEmailService, never()).sendVerificationCode(eq("three@example.com"), anyString(), anyString());
+    }
+
+    @Test
+    void sendCodeRejectsSmsGatewayAndNeverSends() {
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> service.sendCode(
+                "8642487259@tmomail.net",
+                EmailVerificationPurpose.REGISTER,
+                null,
+                "uk-UA",
+                CLIENT_IP
+            )
+        );
+        verify(verificationEmailService, never()).sendVerificationCode(anyString(), anyString(), anyString());
+    }
+
+    private void stubSuccessfulSend(String canonicalEmail) {
+        when(userRepository.findByEmail(canonicalEmail)).thenReturn(Optional.empty());
+        when(challengeRepository.findFirstByEmailAndPurposeOrderByCodeSentAtDesc(
+            canonicalEmail, EmailVerificationPurpose.REGISTER
+        )).thenReturn(Optional.empty());
+        when(challengeRepository.countByEmailAndCodeSentAtAfter(eq(canonicalEmail), any(Instant.class))).thenReturn(0L);
+        when(challengeRepository.findByEmailAndPurposeAndConsumedFalse(
+            canonicalEmail, EmailVerificationPurpose.REGISTER
+        )).thenReturn(List.of());
+    }
+}

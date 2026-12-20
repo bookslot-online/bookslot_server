@@ -7,7 +7,9 @@ import com.panasiuk.pidkati.dto.email.EmailVerificationVerifyResponseDTO;
 import com.panasiuk.pidkati.model.email.EmailVerificationPurpose;
 import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.common.utils.DeviceUtils;
 import com.panasiuk.pidkati.service.email.EmailVerificationService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.ResponseEntity;
@@ -26,11 +28,13 @@ public class EmailVerificationController {
 
     private final EmailVerificationService emailVerificationService;
     private final UserRepository userRepository;
+    private final DeviceUtils deviceUtils;
 
     @PostMapping("/send")
     public ResponseEntity<EmailVerificationSendResponseDTO> send(
             @RequestBody EmailVerificationSendRequestDTO request,
-            Authentication auth) {
+            Authentication auth,
+            HttpServletRequest httpRequest) {
         EmailVerificationPurpose purpose = request.getPurpose();
         String userLogin = resolveUserLogin(purpose, auth);
         String locale = resolveLocale(request.getLocale(), userLogin);
@@ -38,7 +42,8 @@ public class EmailVerificationController {
             request.getEmail(),
             purpose,
             userLogin,
-            locale
+            locale,
+            deviceUtils.getClientIpAddress(httpRequest)
         );
         return ResponseEntity.ok(response);
     }
