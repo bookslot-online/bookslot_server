@@ -11,6 +11,7 @@ import com.panasiuk.pidkati.repository.phone.PhoneVerificationChallengeRepositor
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import com.panasiuk.pidkati.service.phone.SmsSender;
+import com.panasiuk.pidkati.service.users.PasswordResetTokens;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -235,28 +236,41 @@ class PhoneVerificationServiceImplTest {
 
         var response = service.verifyCode("challenge-1", PHONE, "123456");
 
-        assertNotNull(response.getVerificationToken());
+        String raw = response.getVerificationToken();
+        assertNotNull(raw);
         assertEquals(PHONE, response.getPhone());
+        assertNotEquals(raw, challenge.getVerificationToken());
+        assertEquals(PasswordResetTokens.sha256Hex(raw), challenge.getVerificationToken());
     }
 
     @Test
-    void consumeTokenMarksChallengeAsUsed() {
+    void consumeTokenLooksUpSha256HashAndIsSingleUse() {
+        String raw = "phone-follow-on-token";
+        String hash = PasswordResetTokens.sha256Hex(raw);
         PhoneVerificationChallenge challenge = new PhoneVerificationChallenge()
             .setId("challenge-1")
             .setPhone(PHONE)
             .setPurpose(PhoneVerificationPurpose.REGISTER)
-            .setVerificationToken("token-1")
+            .setVerificationToken(hash)
             .setVerificationTokenExpiresAt(NOW.plusSeconds(300))
             .setConsumed(false);
 
-        when(challengeRepository.findByVerificationTokenAndConsumedFalse("token-1"))
-            .thenReturn(Optional.of(challenge));
+        when(challengeRepository.findByVerificationTokenAndConsumedFalse(hash))
+            .thenAnswer(inv -> challenge.isConsumed() ? Optional.empty() : Optional.of(challenge));
         when(challengeRepository.save(any(PhoneVerificationChallenge.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        service.consumeToken("token-1", PHONE, PhoneVerificationPurpose.REGISTER, null);
+        service.consumeToken(raw, PHONE, PhoneVerificationPurpose.REGISTER, null);
 
         ArgumentCaptor<PhoneVerificationChallenge> captor = ArgumentCaptor.forClass(PhoneVerificationChallenge.class);
         verify(challengeRepository).save(captor.capture());
         assertTrue(captor.getValue().isConsumed());
+        verify(challengeRepository).findByVerificationTokenAndConsumedFalse(hash);
+        verify(challengeRepository, never()).findByVerificationTokenAndConsumedFalse(raw);
+
+        IllegalArgumentException thrown = assertThrows(
+            IllegalArgumentException.class,
+            () -> service.consumeToken(raw, PHONE, PhoneVerificationPurpose.REGISTER, null)
+        );
+        assertEquals("Invalid or expired phone verification", thrown.getMessage());
     }
 }

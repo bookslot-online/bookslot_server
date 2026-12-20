@@ -16,6 +16,7 @@ import com.panasiuk.pidkati.service.email.EmailVerificationService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
+import com.panasiuk.pidkati.service.users.PasswordResetTokens;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,7 @@ class PhoneOrderInviteServiceTest {
     private static final String PHONE = "+380501234567";
     private static final String ORDER_ID = "order-123";
     private static final String TOKEN = "invite-token-abc";
+    private static final String TOKEN_HASH = PasswordResetTokens.sha256Hex(TOKEN);
 
     @Mock private PhoneOrderAccountInviteTokenRepository tokenRepository;
     @Mock private UserRepository userRepository;
@@ -71,7 +73,7 @@ class PhoneOrderInviteServiceTest {
     void issueInvite_invalidatesPriorTokens_savesNewToken_sendsSms() {
         User user = phoneOnlyUser();
         ShopOrder order = new ShopOrder().setId(ORDER_ID);
-        PhoneOrderAccountInviteToken prior = new PhoneOrderAccountInviteToken().setToken("old").setUserLogin(LOGIN);
+        PhoneOrderAccountInviteToken prior = new PhoneOrderAccountInviteToken().setId("old-id").setUserLogin(LOGIN);
         when(tokenRepository.findByUserLoginAndConsumedFalse(eq(LOGIN))).thenReturn(List.of(prior));
 
         service.issueInvite(user, order);
@@ -79,14 +81,20 @@ class PhoneOrderInviteServiceTest {
         verify(tokenRepository).saveAll(List.of(prior));
         assertThat(prior.isConsumed()).isTrue();
         ArgumentCaptor<PhoneOrderAccountInviteToken> captor = ArgumentCaptor.forClass(PhoneOrderAccountInviteToken.class);
+        ArgumentCaptor<String> smsToken = ArgumentCaptor.forClass(String.class);
         verify(tokenRepository).save(captor.capture());
+        verify(inviteSmsService).sendInvite(eq(user), eq(order), smsToken.capture());
         PhoneOrderAccountInviteToken saved = captor.getValue();
+        String raw = smsToken.getValue();
         assertThat(saved.getUserLogin()).isEqualTo(LOGIN);
         assertThat(saved.getOrderId()).isEqualTo(ORDER_ID);
         assertThat(saved.getPhone()).isEqualTo(PHONE);
         assertThat(saved.isConsumed()).isFalse();
         assertThat(saved.getExpiresAt()).isNotNull();
-        verify(inviteSmsService).sendInvite(eq(user), eq(order), eq(saved.getToken()));
+        assertThat(saved.getId()).isNotBlank();
+        assertThat(saved.getId()).isNotEqualTo(raw);
+        assertThat(saved.getTokenHash()).isNotEqualTo(raw);
+        assertThat(saved.getTokenHash()).isEqualTo(PasswordResetTokens.sha256Hex(raw));
     }
 
     @Test
@@ -100,7 +108,7 @@ class PhoneOrderInviteServiceTest {
     void validateInvite_returnsMaskedPhoneAndStatus() {
         User user = phoneOnlyUser();
         ShopOrder order = new ShopOrder().setId(ORDER_ID);
-        when(tokenRepository.findByTokenAndConsumedFalse(eq(TOKEN))).thenReturn(Optional.of(validToken()));
+        when(tokenRepository.findByTokenHashAndConsumedFalse(eq(TOKEN_HASH))).thenReturn(Optional.of(validToken()));
         when(userRepository.findById(eq(LOGIN))).thenReturn(Optional.of(user));
         when(shopOrderRepository.findById(eq(ORDER_ID))).thenReturn(Optional.of(order));
 
@@ -116,7 +124,7 @@ class PhoneOrderInviteServiceTest {
     @Test
     void validateInvite_expiredToken_throws() {
         PhoneOrderAccountInviteToken expired = validToken().setExpiresAt(Instant.parse("2026-01-01T00:00:00Z"));
-        when(tokenRepository.findByTokenAndConsumedFalse(eq(TOKEN))).thenReturn(Optional.of(expired));
+        when(tokenRepository.findByTokenHashAndConsumedFalse(eq(TOKEN_HASH))).thenReturn(Optional.of(expired));
 
         assertThatThrownBy(() -> service.validateInvite(TOKEN))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -125,7 +133,7 @@ class PhoneOrderInviteServiceTest {
 
     @Test
     void validateInvite_consumedToken_throws() {
-        when(tokenRepository.findByTokenAndConsumedFalse(eq(TOKEN))).thenReturn(Optional.empty());
+        when(tokenRepository.findByTokenHashAndConsumedFalse(eq(TOKEN_HASH))).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.validateInvite(TOKEN))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -134,7 +142,7 @@ class PhoneOrderInviteServiceTest {
     @Test
     void completeAccount_setsEmailAndPassword_andSignsIn() {
         User user = phoneOnlyUser();
-        when(tokenRepository.findByTokenAndConsumedFalse(eq(TOKEN))).thenReturn(Optional.of(validToken()));
+        when(tokenRepository.findByTokenHashAndConsumedFalse(eq(TOKEN_HASH))).thenReturn(Optional.of(validToken()));
         when(userRepository.findById(eq(LOGIN))).thenReturn(Optional.of(user));
         when(userRepository.existsByEmail(eq("ivan@example.com"))).thenReturn(false);
         when(passwordEncoder.encode(eq("secret123"))).thenReturn("hashed");
@@ -167,7 +175,7 @@ class PhoneOrderInviteServiceTest {
     @Test
     void completeAccount_emailAlreadyInUse_throws() {
         User user = phoneOnlyUser();
-        when(tokenRepository.findByTokenAndConsumedFalse(eq(TOKEN))).thenReturn(Optional.of(validToken()));
+        when(tokenRepository.findByTokenHashAndConsumedFalse(eq(TOKEN_HASH))).thenReturn(Optional.of(validToken()));
         when(userRepository.findById(eq(LOGIN))).thenReturn(Optional.of(user));
         when(userRepository.existsByEmail(eq("taken@example.com"))).thenReturn(true);
 
@@ -186,7 +194,7 @@ class PhoneOrderInviteServiceTest {
     @Test
     void completeAccount_alreadyCompleteAccount_throws() {
         User complete = phoneOnlyUser().setEmail("ivan@example.com").setPassword("hashed");
-        when(tokenRepository.findByTokenAndConsumedFalse(eq(TOKEN))).thenReturn(Optional.of(validToken()));
+        when(tokenRepository.findByTokenHashAndConsumedFalse(eq(TOKEN_HASH))).thenReturn(Optional.of(validToken()));
         when(userRepository.findById(eq(LOGIN))).thenReturn(Optional.of(complete));
 
         PhoneOrderInviteCompleteRequestDTO req = new PhoneOrderInviteCompleteRequestDTO();
@@ -200,6 +208,36 @@ class PhoneOrderInviteServiceTest {
                 .hasMessageContaining("already complete");
     }
 
+    @Test
+    void completeAccount_consumeOnce_secondUseRejected() {
+        User user = phoneOnlyUser();
+        PhoneOrderAccountInviteToken stored = validToken();
+        when(tokenRepository.findByTokenHashAndConsumedFalse(eq(TOKEN_HASH)))
+                .thenAnswer(inv -> stored.isConsumed() ? Optional.empty() : Optional.of(stored));
+        when(userRepository.findById(eq(LOGIN))).thenReturn(Optional.of(user));
+        when(userRepository.existsByEmail(eq("ivan@example.com"))).thenReturn(false);
+        when(passwordEncoder.encode(eq("secret123"))).thenReturn("hashed");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(authSessionService.resolveContext(eq(httpRequest)))
+                .thenReturn(new AuthSessionContext().setDeviceId("dev").setDeviceInfo("info"));
+        when(authSessionService.createSession(any(User.class), any(AuthSessionContext.class), any(), any()))
+                .thenReturn(new AuthResponseDTO().setAccessToken(null).setNewUser(true));
+
+        PhoneOrderInviteCompleteRequestDTO req = new PhoneOrderInviteCompleteRequestDTO();
+        req.setToken(TOKEN);
+        req.setEmail("ivan@example.com");
+        req.setPassword("secret123");
+        req.setEmailVerificationToken("email-token");
+
+        service.completeAccount(req, httpRequest);
+        assertThat(stored.isConsumed()).isTrue();
+
+        assertThatThrownBy(() -> service.completeAccount(req, httpRequest))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("expired");
+        verify(tokenRepository, never()).findByTokenHashAndConsumedFalse(TOKEN);
+    }
+
     private User phoneOnlyUser() {
         return new User()
                 .setLogin(LOGIN)
@@ -211,7 +249,8 @@ class PhoneOrderInviteServiceTest {
 
     private PhoneOrderAccountInviteToken validToken() {
         return new PhoneOrderAccountInviteToken()
-                .setToken(TOKEN)
+                .setId("invite-doc-id")
+                .setTokenHash(TOKEN_HASH)
                 .setUserLogin(LOGIN)
                 .setOrderId(ORDER_ID)
                 .setPhone(PHONE)

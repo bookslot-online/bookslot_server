@@ -3,12 +3,14 @@ package com.panasiuk.pidkati.service.email.impl;
 import com.panasiuk.pidkati.config.email.EmailVerificationProperties;
 import com.panasiuk.pidkati.exception.EmailSendRateLimitException;
 import com.panasiuk.pidkati.dto.email.EmailVerificationSendResponseDTO;
+import com.panasiuk.pidkati.dto.email.EmailVerificationVerifyResponseDTO;
 import com.panasiuk.pidkati.model.email.EmailVerificationChallenge;
 import com.panasiuk.pidkati.model.email.EmailVerificationPurpose;
 import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.email.EmailVerificationChallengeRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.service.email.VerificationEmailService;
+import com.panasiuk.pidkati.service.users.PasswordResetTokens;
 import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,8 +27,10 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -184,6 +188,58 @@ class EmailVerificationServiceImplTest {
             )
         );
         verify(verificationEmailService, never()).sendVerificationCode(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void verifyCodePersistsSha256OfFollowOnTokenNotPlaintext() {
+        EmailVerificationChallenge challenge = registerChallenge();
+        when(challengeRepository.findById("challenge-1")).thenReturn(Optional.of(challenge));
+        when(passwordEncoder.matches("123456", "hash")).thenReturn(true);
+
+        EmailVerificationVerifyResponseDTO response =
+            service.verifyCode("challenge-1", "user@example.com", "123456");
+
+        String raw = response.getVerificationToken();
+        assertNotNull(raw);
+        assertNotEquals(raw, challenge.getVerificationToken());
+        assertEquals(PasswordResetTokens.sha256Hex(raw), challenge.getVerificationToken());
+    }
+
+    @Test
+    void consumeTokenLooksUpSha256HashAndIsSingleUse() {
+        String raw = "email-follow-on-token";
+        String hash = PasswordResetTokens.sha256Hex(raw);
+        EmailVerificationChallenge challenge = registerChallenge()
+            .setVerificationToken(hash)
+            .setVerificationTokenExpiresAt(NOW.plusSeconds(300));
+        when(challengeRepository.findByVerificationTokenAndConsumedFalse(hash))
+            .thenAnswer(inv -> challenge.isConsumed() ? Optional.empty() : Optional.of(challenge));
+
+        service.consumeToken(raw, "user@example.com", EmailVerificationPurpose.REGISTER, null);
+
+        ArgumentCaptor<EmailVerificationChallenge> captor =
+            ArgumentCaptor.forClass(EmailVerificationChallenge.class);
+        verify(challengeRepository).save(captor.capture());
+        assertTrue(captor.getValue().isConsumed());
+        verify(challengeRepository).findByVerificationTokenAndConsumedFalse(hash);
+        verify(challengeRepository, never()).findByVerificationTokenAndConsumedFalse(raw);
+
+        IllegalArgumentException thrown = assertThrows(
+            IllegalArgumentException.class,
+            () -> service.consumeToken(raw, "user@example.com", EmailVerificationPurpose.REGISTER, null)
+        );
+        assertEquals("Invalid or expired email verification", thrown.getMessage());
+    }
+
+    private EmailVerificationChallenge registerChallenge() {
+        return new EmailVerificationChallenge()
+            .setId("challenge-1")
+            .setEmail("user@example.com")
+            .setPurpose(EmailVerificationPurpose.REGISTER)
+            .setCodeHash("hash")
+            .setExpiresAt(NOW.plusSeconds(300))
+            .setAttempts(0)
+            .setConsumed(false);
     }
 
     private void stubSuccessfulSend(String canonicalEmail) {

@@ -16,6 +16,7 @@ import com.panasiuk.pidkati.security.ratelimit.RateLimiterFactory;
 import com.panasiuk.pidkati.service.email.EmailIdentity;
 import com.panasiuk.pidkati.service.email.EmailVerificationService;
 import com.panasiuk.pidkati.service.email.VerificationEmailService;
+import com.panasiuk.pidkati.service.users.PasswordResetTokens;
 import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -170,7 +171,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         }
 
         String token = UUID.randomUUID().toString();
-        challenge.setVerificationToken(token);
+        challenge.setVerificationToken(PasswordResetTokens.sha256Hex(token));
         challenge.setVerificationTokenExpiresAt(now.plusSeconds(properties.getTokenTtlSeconds()));
         challengeRepository.save(challenge);
 
@@ -192,7 +193,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         String normalizedEmail = normalizeEmail(email);
 
         EmailVerificationChallenge challenge = challengeRepository
-            .findByVerificationTokenAndConsumedFalse(verificationToken)
+            .findByVerificationTokenAndConsumedFalse(PasswordResetTokens.sha256Hex(verificationToken))
             .orElseThrow(() -> new IllegalArgumentException("Invalid or expired email verification"));
 
         assertChallengeActive(challenge);

@@ -17,7 +17,10 @@ import java.time.Instant;
 public class PhoneOrderAccountInviteToken {
 
     @Id
-    private String token;
+    private String id;
+
+    @Indexed(unique = true)
+    private String tokenHash;
 
     private String userLogin;
 

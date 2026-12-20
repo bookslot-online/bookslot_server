@@ -16,6 +16,7 @@ import com.panasiuk.pidkati.service.email.EmailVerificationService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
+import com.panasiuk.pidkati.service.users.PasswordResetTokens;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import com.panasiuk.pidkati.security.auth.ServletResponses;
 import jakarta.servlet.http.HttpServletRequest;
@@ -71,7 +72,8 @@ public class PhoneOrderInviteService {
         Instant now = clock.instant();
         String tokenValue = UUID.randomUUID().toString();
         PhoneOrderAccountInviteToken token = new PhoneOrderAccountInviteToken()
-                .setToken(tokenValue)
+                .setId(UUID.randomUUID().toString())
+                .setTokenHash(PasswordResetTokens.sha256Hex(tokenValue))
                 .setUserLogin(user.getLogin())
                 .setOrderId(order != null ? order.getId() : null)
                 .setPhone(user.getPhone())
@@ -159,7 +161,7 @@ public class PhoneOrderInviteService {
             throw new IllegalArgumentException("Invalid or expired invite link");
         }
         PhoneOrderAccountInviteToken token = tokenRepository
-                .findByTokenAndConsumedFalse(tokenValue.trim())
+                .findByTokenHashAndConsumedFalse(PasswordResetTokens.sha256Hex(tokenValue.trim()))
                 .orElseThrow(() -> new IllegalArgumentException("Invalid or expired invite link"));
         if (token.getExpiresAt() == null || token.getExpiresAt().isBefore(clock.instant())) {
             throw new IllegalArgumentException("Invalid or expired invite link");

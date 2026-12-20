@@ -8,7 +8,7 @@ import java.util.Optional;
 
 public interface PhoneOrderAccountInviteTokenRepository extends MongoRepository<PhoneOrderAccountInviteToken, String> {
 
-    Optional<PhoneOrderAccountInviteToken> findByTokenAndConsumedFalse(String token);
+    Optional<PhoneOrderAccountInviteToken> findByTokenHashAndConsumedFalse(String tokenHash);
 
     List<PhoneOrderAccountInviteToken> findByUserLoginAndConsumedFalse(String userLogin);
 }
