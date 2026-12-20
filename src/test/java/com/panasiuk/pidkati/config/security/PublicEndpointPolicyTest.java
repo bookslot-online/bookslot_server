@@ -41,13 +41,13 @@ class PublicEndpointPolicyTest {
         assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/oauth/google/start"));
         assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/captcha"));
         assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/captcha/verify"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/logout"));
     }
 
     @Test
-    void csrfRequiredForAuthenticatedApiMutationsAndLogout() {
+    void csrfRequiredForAuthenticatedApiMutations() {
         assertFalse(PublicEndpointPolicy.csrfIgnored("/api/v1/users/me"));
         assertFalse(PublicEndpointPolicy.csrfIgnored("/api/v1/users/sessions"));
-        assertFalse(PublicEndpointPolicy.csrfIgnored("/api/auth/logout"));
         assertFalse(PublicEndpointPolicy.csrfIgnored("/api/auth/password-reset/confirm"));
         assertFalse(PublicEndpointPolicy.csrfIgnored("/api/log"));
     }

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 public class AuthCookieService {
 
     public static final String COOKIE_NAME = "at";
+    public static final String CSRF_COOKIE_NAME = "XSRF-TOKEN";
     public static final int MAX_AGE_SECONDS = 36000;
 
     public void setAccessToken(HttpServletRequest request, HttpServletResponse response, String token) {
@@ -24,7 +25,8 @@ public class AuthCookieService {
         if (response == null) {
             return;
         }
-        addCookie(request, response, "", 0);
+        expireCookie(request, response, COOKIE_NAME, true);
+        expireCookie(request, response, CSRF_COOKIE_NAME, false);
     }
 
     public String read(HttpServletRequest request) {
@@ -41,14 +43,36 @@ public class AuthCookieService {
     }
 
     private void addCookie(HttpServletRequest request, HttpServletResponse response, String value, int maxAge) {
+        writeCookie(request, response, COOKIE_NAME, value, maxAge, true, AuthCookieDomain.forHost(request == null ? null : request.getServerName()));
+    }
+
+    private void expireCookie(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            String name,
+            boolean httpOnly) {
+        writeCookie(request, response, name, "", 0, httpOnly, null);
+        String domain = request == null ? null : AuthCookieDomain.forHost(request.getServerName());
+        if (domain != null) {
+            writeCookie(request, response, name, "", 0, httpOnly, domain);
+        }
+    }
+
+    private void writeCookie(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            String name,
+            String value,
+            int maxAge,
+            boolean httpOnly,
+            String domain) {
         boolean secure = request != null && request.isSecure();
-        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(COOKIE_NAME, value == null ? "" : value)
-                .httpOnly(true)
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(name, value == null ? "" : value)
+                .httpOnly(httpOnly)
                 .secure(secure)
                 .sameSite("Lax")
                 .path("/")
                 .maxAge(maxAge);
-        String domain = request == null ? null : AuthCookieDomain.forHost(request.getServerName());
         if (domain != null) {
             builder.domain(domain);
         }

@@ -86,6 +86,28 @@ class AuthCookieServiceTest {
     }
 
     @Test
+    void clear_expiresHostOnlyAndDomainAtAndCsrfCookies() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setSecure(true);
+        request.setServerName("api.bookslot.online");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        authCookieService.clear(request, response);
+
+        var headers = response.getHeaders(HttpHeaders.SET_COOKIE);
+        assertTrue(headers.stream().anyMatch(h ->
+                h.startsWith(AuthCookieService.COOKIE_NAME + "=") && h.contains("Max-Age=0") && !h.toLowerCase().contains("domain=")));
+        assertTrue(headers.stream().anyMatch(h ->
+                h.startsWith(AuthCookieService.COOKIE_NAME + "=") && h.contains("Max-Age=0") && h.contains("Domain=bookslot.online")));
+        assertTrue(headers.stream().anyMatch(h ->
+                h.startsWith(AuthCookieService.CSRF_COOKIE_NAME + "=") && h.contains("Max-Age=0") && !h.contains("HttpOnly")));
+        assertTrue(headers.stream().anyMatch(h ->
+                h.startsWith(AuthCookieService.CSRF_COOKIE_NAME + "=")
+                        && h.contains("Max-Age=0")
+                        && h.contains("Domain=bookslot.online")));
+    }
+
+    @Test
     void read_returnsAtCookieValue() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setCookies(new Cookie(AuthCookieService.COOKIE_NAME, "from-cookie"));

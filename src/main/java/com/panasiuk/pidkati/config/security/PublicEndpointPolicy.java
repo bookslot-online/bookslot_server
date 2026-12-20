@@ -38,7 +38,8 @@ public final class PublicEndpointPolicy {
             "/api/auth/oauth/*/callback",
             "/api/auth/oauth/*/start",
             "/api/auth/captcha",
-            "/api/auth/captcha/**"
+            "/api/auth/captcha/**",
+            "/api/auth/logout"
     };
 
     private PublicEndpointPolicy() {
