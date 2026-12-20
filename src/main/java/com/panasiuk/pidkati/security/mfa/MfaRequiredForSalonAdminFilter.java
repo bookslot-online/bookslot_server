@@ -77,6 +77,9 @@ public class MfaRequiredForSalonAdminFilter extends OncePerRequestFilter {
         if (path.startsWith("/api/v1/bookslot/public/")) {
             return false;
         }
+        if (path.startsWith("/api/v1/bookslot/platform/")) {
+            return false;
+        }
         return path.startsWith("/api/v1/bookslot/");
     }
 

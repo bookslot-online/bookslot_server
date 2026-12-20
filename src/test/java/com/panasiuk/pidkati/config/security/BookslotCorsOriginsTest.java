@@ -34,7 +34,8 @@ class BookslotCorsOriginsTest {
         List<String> origins = BookslotCorsOrigins.patterns(true, true);
         assertTrue(origins.contains("https://*.ngrok-free.dev"));
         assertTrue(origins.contains("https://*.trycloudflare.com"));
-        assertTrue(origins.contains("http://localhost:3000"));
-        assertTrue(origins.contains("http://*.localhost:3000"));
+        assertTrue(origins.contains("http://localhost:*"));
+        assertTrue(origins.contains("http://127.0.0.1:*"));
+        assertTrue(origins.contains("http://*.localhost:*"));
     }
 }

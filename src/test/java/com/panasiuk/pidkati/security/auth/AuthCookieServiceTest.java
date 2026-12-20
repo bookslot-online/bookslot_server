@@ -31,6 +31,33 @@ class AuthCookieServiceTest {
     }
 
     @Test
+    void setAccessToken_sharesCookieAcrossBookslotHosts() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setSecure(true);
+        request.setServerName("api.bookslot.online");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        authCookieService.setAccessToken(request, response, "jwt-value");
+
+        String header = response.getHeader(HttpHeaders.SET_COOKIE);
+        assertNotNull(header);
+        assertTrue(header.contains("Domain=bookslot.online"));
+    }
+
+    @Test
+    void setAccessToken_doesNotSetDomainOnLocalhost() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setServerName("localhost");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        authCookieService.setAccessToken(request, response, "jwt-value");
+
+        String header = response.getHeader(HttpHeaders.SET_COOKIE);
+        assertNotNull(header);
+        assertFalse(header.toLowerCase().contains("domain="));
+    }
+
+    @Test
     void setAccessToken_setsSecureWhenRequestIsSecure() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setSecure(true);

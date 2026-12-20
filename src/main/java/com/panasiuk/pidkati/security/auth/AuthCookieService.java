@@ -42,13 +42,16 @@ public class AuthCookieService {
 
     private void addCookie(HttpServletRequest request, HttpServletResponse response, String value, int maxAge) {
         boolean secure = request != null && request.isSecure();
-        ResponseCookie cookie = ResponseCookie.from(COOKIE_NAME, value == null ? "" : value)
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(COOKIE_NAME, value == null ? "" : value)
                 .httpOnly(true)
                 .secure(secure)
                 .sameSite("Lax")
                 .path("/")
-                .maxAge(maxAge)
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+                .maxAge(maxAge);
+        String domain = request == null ? null : AuthCookieDomain.forHost(request.getServerName());
+        if (domain != null) {
+            builder.domain(domain);
+        }
+        response.addHeader(HttpHeaders.SET_COOKIE, builder.build().toString());
     }
 }

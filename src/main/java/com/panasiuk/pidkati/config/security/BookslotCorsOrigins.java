@@ -17,8 +17,9 @@ public final class BookslotCorsOrigins {
         origins.add("https://bookslot.online");
         origins.add("https://*.bookslot.online");
         if (includeLocalhost) {
-            origins.add("http://localhost:3000");
-            origins.add("http://*.localhost:3000");
+            origins.add("http://localhost:*");
+            origins.add("http://127.0.0.1:*");
+            origins.add("http://*.localhost:*");
         }
         if (allowDevTunnels) {
             origins.add("https://*.ngrok-free.dev");

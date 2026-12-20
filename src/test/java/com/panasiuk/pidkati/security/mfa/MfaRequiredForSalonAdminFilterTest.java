@@ -101,6 +101,18 @@ class MfaRequiredForSalonAdminFilterTest {
     }
 
     @Test
+    void platformWorkspaceQueue_isExcluded() throws Exception {
+        when(request.getRequestURI()).thenReturn("/api/v1/bookslot/platform/workspaces");
+        when(request.getContextPath()).thenReturn("");
+        authenticate("owner");
+
+        filter.doFilter(request, response, chain);
+
+        verify(chain).doFilter(request, response);
+        verify(userRepository, never()).findById("owner");
+    }
+
+    @Test
     void publicBookslotPath_isExcluded() throws Exception {
         when(request.getRequestURI()).thenReturn("/api/v1/bookslot/public/availability");
         when(request.getContextPath()).thenReturn("");
