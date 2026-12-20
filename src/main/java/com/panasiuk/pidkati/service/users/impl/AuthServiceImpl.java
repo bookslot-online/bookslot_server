@@ -83,9 +83,9 @@ public class AuthServiceImpl implements AuthService {
      * Checks the availability of a login and email.
      * 
      * <p>
-     * This method checks if the provided login and email are available for registration.
-     * A login is available if no user with that ID exists. An email is available if
-     * no user with that email exists (case-insensitive).
+     * This method checks if the provided login and phone are available for registration.
+     * A login is available if no user with that ID exists. Email is always reported
+     * available so this public endpoint cannot be used as an existence oracle.
      * </p>
      * 
      * @param login the login to check, can be null or empty
@@ -111,15 +111,7 @@ public class AuthServiceImpl implements AuthService {
                         return available;
                     });
         }
-        if (email != null && !email.isBlank()) {
-            String trimmedEmail = Objects.requireNonNull(email, "email").trim().toLowerCase(Locale.ROOT);
-            emailAvailable = availabilityCheckCache.getEmail(trimmedEmail)
-                    .orElseGet(() -> {
-                        boolean available = !userRepository.existsByEmail(trimmedEmail);
-                        availabilityCheckCache.putEmail(trimmedEmail, available);
-                        return available;
-                    });
-        }
+        // Public check-availability must not be an email-existence oracle.
         if (phone != null && !phone.isBlank()) {
             String normalizedPhone = phoneNumberNormalizer.normalize(phone.trim());
             String exclude = StringUtils.trimToNull(excludeLogin);

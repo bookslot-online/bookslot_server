@@ -134,12 +134,23 @@ class AuthServiceImplTest {
         );
     }
 
+    @Test
+    void checkAvailability_doesNotQueryUserRepositoryForEmail() {
+        when(userRepository.existsByEmail("taken@example.com")).thenReturn(true);
+        availabilityCheckCache.putEmail("taken@example.com", false);
+
+        Map<String, Boolean> result = authService.checkAvailability(null, "taken@example.com", null, null);
+
+        assertTrue(result.get("emailAvailable"));
+        verify(userRepository, never()).existsByEmail(any());
+        verify(userRepository, never()).findByEmail(any());
+    }
+
     @TestFactory
     Stream<DynamicTest> testCheckAvailability() {
         return Stream.of(
             dynamicTest("return true for available login and email", () -> {
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
-                when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
                 
                 Map<String, Boolean> result = authService.checkAvailability("newuser", "new@example.com", null, null);
                 assertTrue(result.get("loginAvailable"));
@@ -148,23 +159,21 @@ class AuthServiceImplTest {
             dynamicTest("return false for taken login", () -> {
                 User existingUser = new User();
                 when(userRepository.findById("existinguser")).thenReturn(Optional.of(existingUser));
-                when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
                 
                 Map<String, Boolean> result = authService.checkAvailability("existinguser", "new@example.com", null, null);
                 assertFalse(result.get("loginAvailable"));
                 assertTrue(result.get("emailAvailable"));
             }),
-            dynamicTest("return false for taken email", () -> {
+            dynamicTest("return true for taken email without looking it up", () -> {
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
                 when(userRepository.existsByEmail("existing@example.com")).thenReturn(true);
                 
                 Map<String, Boolean> result = authService.checkAvailability("newuser", "existing@example.com", null, null);
                 assertTrue(result.get("loginAvailable"));
-                assertFalse(result.get("emailAvailable"));
+                assertTrue(result.get("emailAvailable"));
+                verify(userRepository, never()).existsByEmail(any());
             }),
             dynamicTest("handle null login", () -> {
-                when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
-                
                 Map<String, Boolean> result = authService.checkAvailability(null, "new@example.com", null, null);
                 assertTrue(result.get("loginAvailable"));
                 assertTrue(result.get("emailAvailable"));
@@ -178,17 +187,14 @@ class AuthServiceImplTest {
             }),
             dynamicTest("trim login and email", () -> {
                 when(userRepository.findById("newuser")).thenReturn(Optional.empty());
-                when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
                 
                 Map<String, Boolean> result = authService.checkAvailability("  newuser  ", "  new@example.com  ", null, null);
                 assertTrue(result.get("loginAvailable"));
                 assertTrue(result.get("emailAvailable"));
                 verify(userRepository).findById("newuser");
-                verify(userRepository).existsByEmail("new@example.com");
+                verify(userRepository, never()).existsByEmail(any());
             }),
             dynamicTest("handle blank login", () -> {
-                when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
-                
                 Map<String, Boolean> result = authService.checkAvailability("   ", "new@example.com", null, null);
                 assertTrue(result.get("loginAvailable"));
                 assertTrue(result.get("emailAvailable"));
