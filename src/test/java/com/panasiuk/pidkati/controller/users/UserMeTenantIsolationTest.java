@@ -48,6 +48,8 @@ class UserMeTenantIsolationTest {
     private UserPasswordSetupService userPasswordSetupService;
     @Mock
     private AuthSessionService authSessionService;
+    @Mock
+    private com.panasiuk.pidkati.service.security.SensitiveChangeStepUpService sensitiveChangeStepUpService;
 
     private UserRestController controller;
 
@@ -61,7 +63,8 @@ class UserMeTenantIsolationTest {
             accountDeletionService,
             userPasswordSetupService,
             authSessionService,
-            new AvailabilityCheckCache()
+            new AvailabilityCheckCache(),
+            sensitiveChangeStepUpService
         );
     }
 

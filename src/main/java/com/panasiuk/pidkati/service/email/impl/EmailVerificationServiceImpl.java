@@ -16,6 +16,7 @@ import com.panasiuk.pidkati.security.ratelimit.RateLimiterFactory;
 import com.panasiuk.pidkati.service.email.EmailIdentity;
 import com.panasiuk.pidkati.service.email.EmailVerificationService;
 import com.panasiuk.pidkati.service.email.VerificationEmailService;
+import com.panasiuk.pidkati.service.security.GenericOtpVerify;
 import com.panasiuk.pidkati.service.users.PasswordResetTokens;
 import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import org.apache.commons.lang3.StringUtils;
@@ -135,39 +136,38 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     @Override
     public EmailVerificationVerifyResponseDTO verifyCode(String challengeId, String email, String code) {
         if (StringUtils.isBlank(challengeId)) {
-            throw new IllegalArgumentException("Challenge ID is required");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
         String normalizedEmail = normalizeEmail(email);
         String normalizedCode = normalizeCode(code);
         if (!normalizedCode.matches(CODE_REGEX)) {
-            throw new IllegalArgumentException("Invalid code");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
 
         EmailVerificationChallenge challenge = challengeRepository.findById(challengeId)
-            .orElseThrow(() -> new IllegalArgumentException("Verification challenge not found"));
+            .orElseThrow(() -> new IllegalArgumentException(GenericOtpVerify.MESSAGE));
 
-        assertChallengeActive(challenge);
+        if (challenge.isConsumed()) {
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
+        }
         if (!Objects.equals(challenge.getEmail(), normalizedEmail)) {
-            throw new IllegalArgumentException("Email does not match verification session");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
 
         Instant now = Instant.now(clock);
         if (now.isAfter(challenge.getExpiresAt())) {
             markConsumed(challenge);
-            throw new IllegalArgumentException("Verification code expired");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
 
         if (challenge.getAttempts() >= properties.getMaxAttempts()) {
-            throw new IllegalArgumentException("Too many verification attempts");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
 
         challenge.setAttempts(challenge.getAttempts() + 1);
         if (!passwordEncoder.matches(normalizedCode, challenge.getCodeHash())) {
             challengeRepository.save(challenge);
-            if (challenge.getAttempts() >= properties.getMaxAttempts()) {
-                throw new IllegalArgumentException("Too many verification attempts");
-            }
-            throw new IllegalArgumentException("Invalid code");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
 
         String token = UUID.randomUUID().toString();

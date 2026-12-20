@@ -8,4 +8,6 @@ import lombok.Setter;
 public class SetPasswordRequestDTO {
 
     private String password;
+    private String currentPassword;
+    private String mfaCode;
 }

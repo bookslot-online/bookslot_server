@@ -3,6 +3,8 @@ package com.panasiuk.pidkati.service.users.impl;
 import com.panasiuk.pidkati.dto.users.AuthResponseDTO;
 import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.service.security.SalonAdminRoles;
+import com.panasiuk.pidkati.service.security.SensitiveChangeStepUpService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.PasswordPolicyValidator;
@@ -22,10 +24,16 @@ public class UserPasswordSetupServiceImpl implements UserPasswordSetupService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthSessionService authSessionService;
+    private final SensitiveChangeStepUpService sensitiveChangeStepUpService;
 
     @Override
     @Transactional
-    public AuthResponseDTO setupInitialPassword(String login, String password, HttpServletRequest request) {
+    public AuthResponseDTO setupInitialPassword(
+            String login,
+            String password,
+            String currentPassword,
+            String mfaCode,
+            HttpServletRequest request) {
         if (login == null || login.isBlank()) {
             throw new IllegalArgumentException("Authentication required");
         }
@@ -35,7 +43,10 @@ public class UserPasswordSetupServiceImpl implements UserPasswordSetupService {
             .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (UserPasswordCredentials.isEnabled(user)) {
-            throw new IllegalStateException("Password is already configured");
+            if (!SalonAdminRoles.requiresPrivilegedStepUp(user)) {
+                throw new IllegalStateException("Password is already configured");
+            }
+            sensitiveChangeStepUpService.requireIfSalonAdmin(user, currentPassword, mfaCode);
         }
 
         user.setPassword(passwordEncoder.encode(password));

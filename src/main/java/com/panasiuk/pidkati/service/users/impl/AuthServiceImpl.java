@@ -312,8 +312,9 @@ public class AuthServiceImpl implements AuthService {
 
         User user = userOpt.get();
         if (!user.isActive() && !accountDeletionService.isPendingDeletion(user)) {
+            DummyIdentityTiming.padUnknownIdentity(passwordEncoder, req.getPassword());
             loginAttemptThrottleService.recordFailure(request, identifier);
-            return null; // Will be handled as 403
+            return null;
         }
 
         if (!passwordEncoder.matches(req.getPassword(), user.getPassword())) {

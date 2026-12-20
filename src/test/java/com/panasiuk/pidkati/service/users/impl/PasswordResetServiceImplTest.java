@@ -168,6 +168,37 @@ class PasswordResetServiceImplTest {
     }
 
     @Test
+    void confirmReset_ineligibleAccount_sameMessageAsUnknownToken() {
+        String hash = PasswordResetTokens.sha256Hex(TOKEN);
+        PasswordResetToken token = new PasswordResetToken()
+            .setId("token-doc-id")
+            .setTokenHash(hash)
+            .setUserLogin(LOGIN)
+            .setEmail(EMAIL)
+            .setCreatedAt(NOW)
+            .setExpiresAt(NOW.plusSeconds(3600))
+            .setConsumed(false);
+        when(tokenRepository.findByTokenHashAndConsumedFalse(hash)).thenReturn(Optional.of(token));
+        when(userRepository.findById(LOGIN)).thenReturn(Optional.of(
+            new User().setLogin(LOGIN).setEmail(EMAIL).setActive(false)
+        ));
+
+        IllegalArgumentException ineligible = assertThrows(
+            IllegalArgumentException.class,
+            () -> passwordResetService.confirmReset(TOKEN, "Password1!")
+        );
+        when(tokenRepository.findByTokenHashAndConsumedFalse(hash)).thenReturn(Optional.empty());
+        IllegalArgumentException unknown = assertThrows(
+            IllegalArgumentException.class,
+            () -> passwordResetService.confirmReset(TOKEN, "Password1!")
+        );
+
+        assertEquals("Invalid or expired reset link", ineligible.getMessage());
+        assertEquals(unknown.getMessage(), ineligible.getMessage());
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
     void confirmReset_rejectsPasswordMissingUppercase() {
         IllegalArgumentException thrown = assertThrows(
             IllegalArgumentException.class,

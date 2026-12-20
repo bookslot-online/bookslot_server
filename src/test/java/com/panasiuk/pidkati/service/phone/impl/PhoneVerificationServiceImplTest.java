@@ -191,7 +191,7 @@ class PhoneVerificationServiceImplTest {
             IllegalArgumentException.class,
             () -> service.verifyCode("challenge-1", PHONE, "123456")
         );
-        assertEquals("Too many verification attempts", ex.getMessage());
+        assertEquals("Invalid or expired verification code", ex.getMessage());
         assertFalse(challenge.isConsumed());
         verify(challengeRepository, never()).save(any());
     }

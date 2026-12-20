@@ -598,6 +598,28 @@ class AuthServiceImplTest {
         verify(loginAttemptThrottleService).recordFailure(request, "unknown@example.com");
     }
 
+    @Test
+    void login_inactiveUser_runsPasswordMatchesOnTimingStub() {
+        LoginRequestDTO req = new LoginRequestDTO()
+                .setEmail("user@example.com")
+                .setPassword(VALID_PASSWORD);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+
+        User user = new User();
+        user.setLogin("user1");
+        user.setPassword("encodedPassword");
+        user.setActive(false);
+
+        when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+
+        Object result = authService.login(req, request);
+
+        assertNull(result);
+        verify(passwordEncoder).matches(VALID_PASSWORD, DummyIdentityTiming.BCRYPT_TIMING_STUB);
+        verify(passwordEncoder, never()).matches(VALID_PASSWORD, "encodedPassword");
+        verify(loginAttemptThrottleService).recordFailure(request, "user@example.com");
+    }
+
     @TestFactory
     Stream<DynamicTest> testLogin() {
         return Stream.of(
@@ -730,7 +752,6 @@ class AuthServiceImplTest {
                 user.setActive(false);
                 
                 when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
-                when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 
                 Object result = authService.login(req, request);
                 

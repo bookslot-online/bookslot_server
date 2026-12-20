@@ -5,5 +5,10 @@ import jakarta.servlet.http.HttpServletRequest;
 
 public interface UserPasswordSetupService {
 
-    AuthResponseDTO setupInitialPassword(String login, String password, HttpServletRequest request);
+    AuthResponseDTO setupInitialPassword(
+            String login,
+            String password,
+            String currentPassword,
+            String mfaCode,
+            HttpServletRequest request);
 }

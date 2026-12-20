@@ -15,6 +15,7 @@ import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
 import com.panasiuk.pidkati.service.users.UserParameterTenantKeys;
+import com.panasiuk.pidkati.service.security.SensitiveChangeStepUpService;
 import com.panasiuk.pidkati.service.users.UserPasswordSetupService;
 import com.panasiuk.pidkati.service.users.UserProfileCompletion;
 import com.panasiuk.pidkati.security.auth.ServletResponses;
@@ -45,6 +46,7 @@ public class UserRestController {
     private final UserPasswordSetupService userPasswordSetupService;
     private final AuthSessionService authSessionService;
     private final AvailabilityCheckCache availabilityCheckCache;
+    private final SensitiveChangeStepUpService sensitiveChangeStepUpService;
 
     @GetMapping("/me")
     public ResponseEntity<SanitizedUserDTO> me(Authentication auth) {
@@ -66,6 +68,8 @@ public class UserRestController {
         AuthResponseDTO response = userPasswordSetupService.setupInitialPassword(
             auth.getName(),
             req != null ? req.getPassword() : null,
+            req != null ? req.getCurrentPassword() : null,
+            req != null ? req.getMfaCode() : null,
             request
         );
         return ResponseEntity.ok(response);
@@ -104,7 +108,14 @@ public class UserRestController {
         if (req.getFirstName() != null) u.setFirstName(req.getFirstName());
         if (req.getLastName() != null) u.setLastName(req.getLastName());
         if (req.getEmail() != null) {
-            applyEmailUpdate(u, login, req.getEmail(), req.getEmailVerificationToken());
+            applyEmailUpdate(
+                u,
+                login,
+                req.getEmail(),
+                req.getEmailVerificationToken(),
+                req.getCurrentPassword(),
+                req.getMfaCode()
+            );
         }
         if (req.getPhone() != null) {
             applyPhoneUpdate(u, login, req.getPhone(), req.getPhoneVerificationToken(), req.getEmailVerificationToken());
@@ -161,7 +172,13 @@ public class UserRestController {
         user.setLocale(normalizedLocale);
     }
 
-    private void applyEmailUpdate(User user, String login, String rawEmail, String verificationToken) {
+    private void applyEmailUpdate(
+            User user,
+            String login,
+            String rawEmail,
+            String verificationToken,
+            String currentPassword,
+            String mfaCode) {
         if (StringUtils.isBlank(rawEmail)) {
             throw new IllegalArgumentException("Email is required");
         }
@@ -174,6 +191,7 @@ public class UserRestController {
         if (StringUtils.isBlank(verificationToken)) {
             throw new IllegalArgumentException("Email verification is required");
         }
+        sensitiveChangeStepUpService.requireIfSalonAdmin(user, currentPassword, mfaCode);
         emailVerificationService.consumeToken(
             verificationToken,
             normalizedEmail,
@@ -235,6 +253,8 @@ public class UserRestController {
         private String phone;
         private String phoneVerificationToken;
         private String emailVerificationToken;
+        private String currentPassword;
+        private String mfaCode;
         private String locale;
         private String zoneId;
         private BigDecimal age;
@@ -254,6 +274,10 @@ public class UserRestController {
         public void setPhoneVerificationToken(String phoneVerificationToken) { this.phoneVerificationToken = phoneVerificationToken; }
         public String getEmailVerificationToken() { return emailVerificationToken; }
         public void setEmailVerificationToken(String emailVerificationToken) { this.emailVerificationToken = emailVerificationToken; }
+        public String getCurrentPassword() { return currentPassword; }
+        public void setCurrentPassword(String currentPassword) { this.currentPassword = currentPassword; }
+        public String getMfaCode() { return mfaCode; }
+        public void setMfaCode(String mfaCode) { this.mfaCode = mfaCode; }
         public String getLocale() { return locale; }
         public void setLocale(String locale) { this.locale = locale; }
         public String getZoneId() { return zoneId; }

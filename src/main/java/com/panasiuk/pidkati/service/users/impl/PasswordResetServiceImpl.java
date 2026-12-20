@@ -98,7 +98,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         User user = userRepository.findById(token.getUserLogin())
             .orElseThrow(() -> new IllegalArgumentException("Invalid or expired reset link"));
         if (!canResetPassword(user)) {
-            throw new IllegalArgumentException("Account is not eligible for password reset");
+            throw new IllegalArgumentException("Invalid or expired reset link");
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));

@@ -1,6 +1,7 @@
 package com.panasiuk.pidkati.config.security;
 
 import com.panasiuk.pidkati.security.jwt.JwtAuthenticationFilter;
+import com.panasiuk.pidkati.security.mfa.MfaRequiredForSalonAdminFilter;
 import com.panasiuk.pidkati.security.ratelimit.AuthAbuseFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,11 +30,16 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final AuthAbuseFilter authAbuseFilter;
+    private final MfaRequiredForSalonAdminFilter mfaRequiredForSalonAdminFilter;
 
     @Autowired
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, AuthAbuseFilter authAbuseFilter) {
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            AuthAbuseFilter authAbuseFilter,
+            MfaRequiredForSalonAdminFilter mfaRequiredForSalonAdminFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.authAbuseFilter = authAbuseFilter;
+        this.mfaRequiredForSalonAdminFilter = mfaRequiredForSalonAdminFilter;
     }
 
     @Bean
@@ -63,6 +69,7 @@ public class SecurityConfig {
 
         // Register JWT first so it gets a Spring Security order; AuthAbuse can then run before it.
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterAfter(mfaRequiredForSalonAdminFilter, JwtAuthenticationFilter.class);
         http.addFilterBefore(authAbuseFilter, JwtAuthenticationFilter.class);
         http.addFilterAfter(new CsrfCookieRequestFilter(), CsrfFilter.class);
         return http.build();

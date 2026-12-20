@@ -15,6 +15,7 @@ import com.panasiuk.pidkati.security.ratelimit.RateLimiterFactory;
 import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import com.panasiuk.pidkati.service.phone.PhoneVerificationService;
 import com.panasiuk.pidkati.service.phone.SmsSender;
+import com.panasiuk.pidkati.service.security.GenericOtpVerify;
 import com.panasiuk.pidkati.service.users.PasswordResetTokens;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -140,39 +141,38 @@ public class PhoneVerificationServiceImpl implements PhoneVerificationService {
     @Override
     public PhoneVerificationVerifyResponseDTO verifyCode(String challengeId, String phone, String code) {
         if (StringUtils.isBlank(challengeId)) {
-            throw new IllegalArgumentException("Challenge ID is required");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
         String normalizedPhone = phoneNumberNormalizer.normalize(phone);
         String normalizedCode = normalizeCode(code);
         if (!normalizedCode.matches(CODE_REGEX)) {
-            throw new IllegalArgumentException("Invalid code");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
 
         PhoneVerificationChallenge challenge = challengeRepository.findById(challengeId)
-            .orElseThrow(() -> new IllegalArgumentException("Verification challenge not found"));
+            .orElseThrow(() -> new IllegalArgumentException(GenericOtpVerify.MESSAGE));
 
-        assertChallengeActive(challenge);
+        if (challenge.isConsumed()) {
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
+        }
         if (!Objects.equals(challenge.getPhone(), normalizedPhone)) {
-            throw new IllegalArgumentException("Phone number does not match verification session");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
 
         Instant now = Instant.now(clock);
         if (now.isAfter(challenge.getExpiresAt())) {
             markConsumed(challenge);
-            throw new IllegalArgumentException("Verification code expired");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
 
         if (challenge.getAttempts() >= properties.getMaxAttempts()) {
-            throw new IllegalArgumentException("Too many verification attempts");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
 
         challenge.setAttempts(challenge.getAttempts() + 1);
         if (!isCodeValid(challenge, normalizedPhone, normalizedCode)) {
             challengeRepository.save(challenge);
-            if (challenge.getAttempts() >= properties.getMaxAttempts()) {
-                throw new IllegalArgumentException("Too many verification attempts");
-            }
-            throw new IllegalArgumentException("Invalid code");
+            throw new IllegalArgumentException(GenericOtpVerify.MESSAGE);
         }
 
         String token = UUID.randomUUID().toString();

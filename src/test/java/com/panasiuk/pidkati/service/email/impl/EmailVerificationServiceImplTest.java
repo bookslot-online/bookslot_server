@@ -191,6 +191,26 @@ class EmailVerificationServiceImplTest {
     }
 
     @Test
+    void verifyCode_unknownAndWrongCode_shareOneMessage() {
+        when(challengeRepository.findById("missing")).thenReturn(Optional.empty());
+        EmailVerificationChallenge challenge = registerChallenge();
+        when(challengeRepository.findById("challenge-1")).thenReturn(Optional.of(challenge));
+        when(passwordEncoder.matches("000000", "hash")).thenReturn(false);
+
+        IllegalArgumentException unknown = assertThrows(
+            IllegalArgumentException.class,
+            () -> service.verifyCode("missing", "user@example.com", "123456")
+        );
+        IllegalArgumentException wrong = assertThrows(
+            IllegalArgumentException.class,
+            () -> service.verifyCode("challenge-1", "user@example.com", "000000")
+        );
+
+        assertEquals(unknown.getMessage(), wrong.getMessage());
+        assertEquals("Invalid or expired verification code", unknown.getMessage());
+    }
+
+    @Test
     void verifyCodePersistsSha256OfFollowOnTokenNotPlaintext() {
         EmailVerificationChallenge challenge = registerChallenge();
         when(challengeRepository.findById("challenge-1")).thenReturn(Optional.of(challenge));

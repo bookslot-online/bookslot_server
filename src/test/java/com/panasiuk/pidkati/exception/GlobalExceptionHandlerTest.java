@@ -114,6 +114,16 @@ class GlobalExceptionHandlerTest {
         public void throwRateLimited() {
             throw new RateLimitedException(1800);
         }
+
+        @org.springframework.web.bind.annotation.GetMapping("/test/mfa-verify-not-found")
+        public void throwMfaVerifyNotFound() {
+            throw new MfaVerifyFailedException(MfaVerifyFailedException.Reason.CHALLENGE_NOT_FOUND);
+        }
+
+        @org.springframework.web.bind.annotation.GetMapping("/test/mfa-verify-invalid")
+        public void throwMfaVerifyInvalid() {
+            throw new MfaVerifyFailedException(MfaVerifyFailedException.Reason.INVALID_CODE);
+        }
     }
 
     @TestFactory
@@ -242,6 +252,12 @@ class GlobalExceptionHandlerTest {
                     .andExpect(header().string("Retry-After", "1800"))
                     .andExpect(jsonPath("$.errorCode").value("RATE_LIMITED"))
                     .andExpect(jsonPath("$.retryAfterSeconds").value(1800));
+            }),
+            dynamicTest("MFA verify missing and invalid share one error", () -> {
+                mockMvc.perform(get("/test/mfa-verify-not-found"))
+                    .andExpect(jsonPath("$.error").value("MFA_VERIFY_FAILED"));
+                mockMvc.perform(get("/test/mfa-verify-invalid"))
+                    .andExpect(jsonPath("$.error").value("MFA_VERIFY_FAILED"));
             })
         );
     }

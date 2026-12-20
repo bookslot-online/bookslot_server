@@ -3,6 +3,7 @@ package com.panasiuk.pidkati.service.users.impl;
 import com.panasiuk.pidkati.dto.users.AuthResponseDTO;
 import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.service.security.SensitiveChangeStepUpService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
@@ -15,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -36,6 +38,9 @@ class UserPasswordSetupServiceImplTest {
 
     @Mock
     private AuthSessionService authSessionService;
+
+    @Mock
+    private SensitiveChangeStepUpService sensitiveChangeStepUpService;
 
     @InjectMocks
     private UserPasswordSetupServiceImpl userPasswordSetupService;
@@ -59,7 +64,8 @@ class UserPasswordSetupServiceImplTest {
         when(authSessionService.resolveContext(request)).thenReturn(context);
         when(authSessionService.createSession(any(User.class), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(session);
 
-        AuthResponseDTO result = userPasswordSetupService.setupInitialPassword("oauth-user", "Secret1!", request);
+        AuthResponseDTO result = userPasswordSetupService.setupInitialPassword(
+            "oauth-user", "Secret1!", null, null, request);
 
         assertNull(result.getAccessToken());
         assertTrue(UserPasswordCredentials.isEnabled(user));
@@ -70,7 +76,30 @@ class UserPasswordSetupServiceImplTest {
     void rejectsWeakPassword() {
         HttpServletRequest request = mock(HttpServletRequest.class);
         assertThrows(IllegalArgumentException.class, () ->
-            userPasswordSetupService.setupInitialPassword("oauth-user", "short", request)
+            userPasswordSetupService.setupInitialPassword("oauth-user", "short", null, null, request)
         );
+    }
+
+    @Test
+    void salonOwnerPasswordChange_requiresStepUp() {
+        User user = new User();
+        user.setLogin("owner");
+        user.setRoles(List.of("SALON_OWNER"));
+        Map<String, Object> params = new HashMap<>();
+        params.put(UserPasswordCredentials.PARAM_PASSWORD_CREDENTIALS_ENABLED, true);
+        user.setParameters(params);
+
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(userRepository.findById("owner")).thenReturn(Optional.of(user));
+        doThrow(new IllegalArgumentException("Current password or MFA code is required"))
+            .when(sensitiveChangeStepUpService)
+            .requireIfSalonAdmin(user, null, null);
+
+        IllegalArgumentException thrown = assertThrows(
+            IllegalArgumentException.class,
+            () -> userPasswordSetupService.setupInitialPassword("owner", "Secret1!", null, null, request)
+        );
+        assertEquals("Current password or MFA code is required", thrown.getMessage());
+        verify(passwordEncoder, never()).encode(any());
     }
 }
