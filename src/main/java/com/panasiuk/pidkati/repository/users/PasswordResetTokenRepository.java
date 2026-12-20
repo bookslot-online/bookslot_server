@@ -13,5 +13,5 @@ public interface PasswordResetTokenRepository extends MongoRepository<PasswordRe
 
     List<PasswordResetToken> findByUserLoginAndConsumedFalse(String userLogin);
 
-    Optional<PasswordResetToken> findByTokenAndConsumedFalse(String token);
+    Optional<PasswordResetToken> findByTokenHashAndConsumedFalse(String tokenHash);
 }

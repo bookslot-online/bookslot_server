@@ -16,7 +16,10 @@ import java.time.Instant;
 public class PasswordResetToken {
 
     @Id
-    private String token;
+    private String id;
+
+    @Indexed(unique = true)
+    private String tokenHash;
 
     private String userLogin;
 

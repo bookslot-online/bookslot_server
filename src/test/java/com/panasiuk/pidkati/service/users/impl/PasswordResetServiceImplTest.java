@@ -9,10 +9,12 @@ import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.service.email.PasswordResetEmailService;
 import com.panasiuk.pidkati.service.users.ActiveSessionService;
 import com.panasiuk.pidkati.service.users.DummyIdentityTiming;
+import com.panasiuk.pidkati.service.users.PasswordResetTokens;
 import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,6 +27,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -127,6 +130,44 @@ class PasswordResetServiceImplTest {
     }
 
     @Test
+    void savedToken_hasHashNotRawSecret() {
+        User user = eligibleUser();
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(tokenRepository.countByEmailAndCreatedAtAfter(any(), any())).thenReturn(0L);
+        when(tokenRepository.findByUserLoginAndConsumedFalse(LOGIN)).thenReturn(List.of());
+        when(tokenRepository.save(any(PasswordResetToken.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+        passwordResetService.requestReset(EMAIL);
+
+        ArgumentCaptor<PasswordResetToken> saved = ArgumentCaptor.forClass(PasswordResetToken.class);
+        ArgumentCaptor<String> emailed = ArgumentCaptor.forClass(String.class);
+        verify(tokenRepository).save(saved.capture());
+        verify(passwordResetEmailService).sendPasswordResetLink(eq(user), emailed.capture());
+
+        String raw = emailed.getValue();
+        PasswordResetToken token = saved.getValue();
+        assertNotEquals(raw, token.getTokenHash());
+        assertEquals(PasswordResetTokens.sha256Hex(raw), token.getTokenHash());
+        assertNotEquals(raw, token.getId());
+    }
+
+    @Test
+    void confirmReset_looksUpSha256HashNotRaw() {
+        stubValidResetToken();
+        when(passwordEncoder.encode("Password1!")).thenReturn("encoded");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(tokenRepository.save(any(PasswordResetToken.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+        when(tokenRepository.findByUserLoginAndConsumedFalse(LOGIN)).thenReturn(List.of());
+
+        passwordResetService.confirmReset(TOKEN, "Password1!");
+
+        verify(tokenRepository).findByTokenHashAndConsumedFalse(PasswordResetTokens.sha256Hex(TOKEN));
+        verify(tokenRepository, never()).findByTokenHashAndConsumedFalse(TOKEN);
+    }
+
+    @Test
     void confirmReset_rejectsPasswordMissingUppercase() {
         IllegalArgumentException thrown = assertThrows(
             IllegalArgumentException.class,
@@ -163,14 +204,16 @@ class PasswordResetServiceImplTest {
     }
 
     private void stubValidResetToken() {
+        String hash = PasswordResetTokens.sha256Hex(TOKEN);
         PasswordResetToken token = new PasswordResetToken()
-            .setToken(TOKEN)
+            .setId("token-doc-id")
+            .setTokenHash(hash)
             .setUserLogin(LOGIN)
             .setEmail(EMAIL)
             .setCreatedAt(NOW)
             .setExpiresAt(NOW.plusSeconds(3600))
             .setConsumed(false);
-        when(tokenRepository.findByTokenAndConsumedFalse(TOKEN)).thenReturn(Optional.of(token));
+        when(tokenRepository.findByTokenHashAndConsumedFalse(hash)).thenReturn(Optional.of(token));
         when(userRepository.findById(LOGIN)).thenReturn(Optional.of(eligibleUser()));
     }
 }

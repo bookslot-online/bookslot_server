@@ -11,6 +11,7 @@ import com.panasiuk.pidkati.service.users.ActiveSessionService;
 import com.panasiuk.pidkati.service.users.DummyIdentityTiming;
 import com.panasiuk.pidkati.service.users.PasswordPolicyValidator;
 import com.panasiuk.pidkati.service.users.PasswordResetService;
+import com.panasiuk.pidkati.service.users.PasswordResetTokens;
 import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import lombok.RequiredArgsConstructor;
@@ -67,7 +68,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         String tokenValue = UUID.randomUUID().toString();
         Instant now = clock.instant();
         PasswordResetToken token = new PasswordResetToken()
-            .setToken(tokenValue)
+            .setTokenHash(PasswordResetTokens.sha256Hex(tokenValue))
             .setUserLogin(user.getLogin())
             .setEmail(email)
             .setCreatedAt(now)
@@ -86,7 +87,8 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         }
         PasswordPolicyValidator.validateNewPassword(newPassword);
 
-        PasswordResetToken token = tokenRepository.findByTokenAndConsumedFalse(tokenValue.trim())
+        PasswordResetToken token = tokenRepository
+            .findByTokenHashAndConsumedFalse(PasswordResetTokens.sha256Hex(tokenValue.trim()))
             .orElseThrow(() -> new IllegalArgumentException("Invalid or expired reset link"));
 
         if (token.getExpiresAt() == null || token.getExpiresAt().isBefore(clock.instant())) {
