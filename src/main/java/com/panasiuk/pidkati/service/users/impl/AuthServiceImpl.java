@@ -21,6 +21,7 @@ import com.panasiuk.pidkati.service.security.MfaChallengeService;
 import com.panasiuk.pidkati.service.users.AccountDeletionService;
 import com.panasiuk.pidkati.service.users.ActiveSessionService;
 import com.panasiuk.pidkati.service.users.AuthService;
+import com.panasiuk.pidkati.service.users.DummyIdentityTiming;
 import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
 import com.panasiuk.pidkati.service.users.LoginAttemptThrottleService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
@@ -327,6 +328,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         if (userOpt.isEmpty()) {
+            DummyIdentityTiming.padUnknownIdentity(passwordEncoder, req.getPassword());
             loginAttemptThrottleService.recordFailure(request, identifier);
             return null; // Will be handled as 401
         }

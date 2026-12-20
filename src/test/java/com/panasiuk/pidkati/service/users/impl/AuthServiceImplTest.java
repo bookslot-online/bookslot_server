@@ -19,6 +19,7 @@ import com.panasiuk.pidkati.service.email.EmailVerificationService;
 import com.panasiuk.pidkati.service.phone.PhoneVerificationService;
 import com.panasiuk.pidkati.service.security.MfaChallengeService;
 import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
+import com.panasiuk.pidkati.service.users.DummyIdentityTiming;
 import com.panasiuk.pidkati.service.users.LoginAttemptThrottleService;
 import com.panasiuk.pidkati.service.users.ActiveSessionService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
@@ -26,6 +27,7 @@ import com.panasiuk.pidkati.service.users.AuthSessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -523,6 +525,21 @@ class AuthServiceImplTest {
             .setAccessToken("token123")
             .setUser(new SanitizedUserDTO())
             .setError(null);
+    }
+
+    @Test
+    void login_unknownEmail_runsPasswordMatchesOnTimingStub() {
+        LoginRequestDTO req = new LoginRequestDTO()
+                .setEmail("unknown@example.com")
+                .setPassword(VALID_PASSWORD);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(userRepository.findByEmail("unknown@example.com")).thenReturn(Optional.empty());
+
+        Object result = authService.login(req, request);
+
+        assertNull(result);
+        verify(passwordEncoder).matches(VALID_PASSWORD, DummyIdentityTiming.BCRYPT_TIMING_STUB);
+        verify(loginAttemptThrottleService).recordFailure(request, "unknown@example.com");
     }
 
     @TestFactory
