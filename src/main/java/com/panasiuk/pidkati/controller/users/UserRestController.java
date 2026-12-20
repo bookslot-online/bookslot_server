@@ -14,6 +14,7 @@ import com.panasiuk.pidkati.service.users.AccountDeletionService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
+import com.panasiuk.pidkati.service.users.UserParameterTenantKeys;
 import com.panasiuk.pidkati.service.users.UserPasswordSetupService;
 import com.panasiuk.pidkati.service.users.UserProfileCompletion;
 import jakarta.servlet.http.HttpServletRequest;
@@ -114,11 +115,24 @@ public class UserRestController {
         if (req.getAge() != null) u.setAge(req.getAge());
         if (req.getNote() != null) u.setNote(req.getNote());
         if (req.getParameters() != null) {
+            Map<String, Object> existing = u.getParameters();
             Map<String, Object> merged = new LinkedHashMap<>();
-            if (u.getParameters() != null) {
-                merged.putAll(u.getParameters());
+            if (existing != null) {
+                merged.putAll(existing);
             }
-            merged.putAll(req.getParameters());
+            merged.putAll(UserParameterTenantKeys.stripClientOverrides(req.getParameters()));
+            if (existing != null) {
+                existing.forEach((k, v) -> {
+                    if (k != null) {
+                        String normalized = k.toLowerCase(java.util.Locale.ROOT);
+                        if ("workspaceid".equals(normalized)
+                                || "bookslotworkspaceid".equals(normalized)
+                                || "owneruserid".equals(normalized)) {
+                            merged.put(k, v);
+                        }
+                    }
+                });
+            }
             u.setParameters(merged);
         }
         if (req.getExpirationDate() != null) u.setExpirationDate(req.getExpirationDate());

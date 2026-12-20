@@ -279,7 +279,7 @@ class AuthServiceImplTest {
                 when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
                     User user = invocation.getArgument(0);
                     assertTrue(user.getRoles().contains("USER"));
-                    assertTrue(user.getRoles().contains("SALON_OWNER"));
+                    assertFalse(user.getRoles().contains("SALON_OWNER"));
                     assertEquals(req.getTermsAcceptedAt(), user.getTermsAcceptedAt());
                     return savedUser;
                 });

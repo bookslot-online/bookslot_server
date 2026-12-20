@@ -258,7 +258,7 @@ public class AuthServiceImpl implements AuthService {
         user.setAge(java.math.BigDecimal.ZERO);
         user.setNote(null);
         user.setActive(true);
-        user.setRoles(List.of("USER", "SALON_OWNER"));
+        user.setRoles(List.of("USER"));
         Map<String, Object> params = new java.util.HashMap<>();
         if (req.getLanguage() != null) {
             params.put("language", req.getLanguage());
