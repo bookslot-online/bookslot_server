@@ -173,6 +173,64 @@ class AuthAbuseFilterTest {
         assertEquals(200, write.getStatus());
     }
 
+    @Test
+    void emailVerificationSendUsesPaidSendNotAuthPost() throws Exception {
+        properties.setMaxPaidSendsPerMinute(1);
+        properties.setMaxAuthPostsPerMinute(40);
+        filter = new AuthAbuseFilter(deviceUtils, properties, clock);
+
+        post("/api/auth/email-verification/send");
+        MockHttpServletResponse second = post("/api/auth/email-verification/send");
+        assertEquals(429, second.getStatus());
+        assertTrue(second.getContentAsString().contains("AUTH_RATE_LIMITED"));
+
+        MockHttpServletResponse register = post("/api/auth/register");
+        assertEquals(200, register.getStatus());
+    }
+
+    @Test
+    void mfaEmailSendUsesPaidSendWithGenericErrorCode() throws Exception {
+        properties.setMaxPaidSendsPerMinute(1);
+        properties.setMaxAuthenticatedWritesPerMinute(40);
+        filter = new AuthAbuseFilter(deviceUtils, properties, clock);
+
+        post("/api/v1/mfa/email/send");
+        MockHttpServletResponse second = post("/api/v1/mfa/email/send");
+        assertEquals(429, second.getStatus());
+        assertTrue(second.getContentAsString().contains("RATE_LIMITED"));
+        assertTrue(!second.getContentAsString().contains("AUTH_RATE_LIMITED"));
+    }
+
+    @Test
+    void translateLocaleUsesPaidAiNotWriteBucket() throws Exception {
+        properties.setMaxPaidAiPostsPerMinute(1);
+        properties.setMaxAuthenticatedWritesPerMinute(40);
+        filter = new AuthAbuseFilter(deviceUtils, properties, clock);
+
+        post("/api/v1/bookslot/admin/workspaces/ws1/translations/locale");
+        MockHttpServletResponse second =
+            post("/api/v1/bookslot/admin/workspaces/ws1/translations/locale");
+        assertEquals(429, second.getStatus());
+        assertTrue(second.getContentAsString().contains("RATE_LIMITED"));
+
+        MockHttpServletResponse patch = post("/api/v1/bookslot/admin/workspaces/ws1");
+        assertEquals(200, patch.getStatus());
+    }
+
+    @Test
+    void paidSendAndAiClassification() {
+        assertEquals(AuthAbuseFilter.Bucket.PAID_SEND,
+            filter.classify(new MockHttpServletRequest("POST", "/api/auth/phone-verification/send")));
+        assertEquals(AuthAbuseFilter.Bucket.PAID_SEND,
+            filter.classify(new MockHttpServletRequest("POST", "/api/auth/password-reset/request")));
+        assertEquals(AuthAbuseFilter.Bucket.PAID_SEND,
+            filter.classify(new MockHttpServletRequest("POST", "/api/v1/mfa/sms/send")));
+        assertEquals(AuthAbuseFilter.Bucket.PAID_AI,
+            filter.classify(new MockHttpServletRequest("POST", "/api/v1/bookslot/admin/workspaces/ws1/translations/run")));
+        assertEquals(AuthAbuseFilter.Bucket.LOGIN,
+            filter.classify(new MockHttpServletRequest("POST", "/api/auth/mfa/verify")));
+    }
+
     private MockHttpServletResponse post(String path) throws Exception {
         return exchange("POST", path, null);
     }

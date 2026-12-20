@@ -34,7 +34,9 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
         PUBLIC_AVAILABILITY,
         PUBLIC_GET,
         AUTH_GET_API,
-        AUTH_WRITE
+        AUTH_WRITE,
+        PAID_SEND,
+        PAID_AI
     }
 
     private static final String AUTH_ERROR = "AUTH_RATE_LIMITED";
@@ -51,6 +53,8 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
     private final KeyedMinuteRateLimiter authenticatedGetLimiter;
     private final KeyedMinuteRateLimiter authenticatedWriteLimiter;
     private final KeyedMinuteRateLimiter uploadLimiter;
+    private final KeyedMinuteRateLimiter paidSendLimiter;
+    private final KeyedMinuteRateLimiter paidAiLimiter;
     private final AtomicLong shedCount = new AtomicLong();
 
     public AuthAbuseFilter(DeviceUtils deviceUtils, AppRateLimitProperties properties, Clock clock) {
@@ -65,6 +69,8 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
         this.authenticatedGetLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxAuthenticatedGetsPerMinute());
         this.authenticatedWriteLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxAuthenticatedWritesPerMinute());
         this.uploadLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxUploadsPerMinute());
+        this.paidSendLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxPaidSendsPerMinute());
+        this.paidAiLimiter = new KeyedMinuteRateLimiter(clock, properties.getMaxPaidAiPostsPerMinute());
     }
 
     @Override
@@ -87,7 +93,7 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
 
         KeyedMinuteRateLimiter.Decision decision = limiterFor(bucket).tryAcquire(key);
         if (!decision.allowed()) {
-            shed(request, response, errorCodeFor(bucket), decision.retryAfterSeconds());
+            shed(request, response, errorCodeFor(bucket, requestPath(request)), decision.retryAfterSeconds());
             return;
         }
         if (bucket != Bucket.LOGIN && isMultipart(request)) {
@@ -116,6 +122,9 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
             || "PATCH".equalsIgnoreCase(method)
             || "DELETE".equalsIgnoreCase(method);
 
+        if (post && isPaidSend(path)) {
+            return Bucket.PAID_SEND;
+        }
         if (post && (path.equals("/api/auth/login") || path.startsWith("/api/auth/mfa/"))) {
             return Bucket.LOGIN;
         }
@@ -133,6 +142,9 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
         }
         if (post && path.startsWith("/api/v1/bookslot/public/")) {
             return Bucket.PUBLIC_POST;
+        }
+        if (post && isPaidAi(path)) {
+            return Bucket.PAID_AI;
         }
         if (get && path.startsWith("/api/v1/")) {
             return Bucket.AUTH_GET_API;
@@ -162,15 +174,33 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
             case PUBLIC_GET -> publicGetLimiter;
             case AUTH_GET_API -> authenticatedGetLimiter;
             case AUTH_WRITE -> authenticatedWriteLimiter;
+            case PAID_SEND -> paidSendLimiter;
+            case PAID_AI -> paidAiLimiter;
             case SKIP -> throw new IllegalStateException("SKIP has no limiter");
         };
     }
 
-    private static String errorCodeFor(Bucket bucket) {
+    private static String errorCodeFor(Bucket bucket, String path) {
+        if (bucket == Bucket.PAID_SEND && path.startsWith("/api/auth")) {
+            return AUTH_ERROR;
+        }
         return switch (bucket) {
             case LOGIN, AUTH_POST, AUTH_GET -> AUTH_ERROR;
             default -> GENERIC_ERROR;
         };
+    }
+
+    private static boolean isPaidSend(String path) {
+        return path.equals("/api/auth/email-verification/send")
+            || path.equals("/api/auth/phone-verification/send")
+            || path.equals("/api/auth/password-reset/request")
+            || path.equals("/api/v1/mfa/email/send")
+            || path.equals("/api/v1/mfa/sms/send");
+    }
+
+    private static boolean isPaidAi(String path) {
+        return path.startsWith("/api/v1/bookslot/")
+            && (path.endsWith("/translations/locale") || path.endsWith("/translations/run"));
     }
 
     private static boolean isMultipart(HttpServletRequest request) {
