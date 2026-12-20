@@ -49,6 +49,7 @@ app:
   mfa:
     issuer: ${MFA_ISSUER:BOOKSLOT}
     email-subject: ${MFA_EMAIL_SUBJECT:}
+    encryption-key: ${MFA_TOKEN_ENCRYPTION_KEY}
   login:
     max-failed-attempts: ${LOGIN_MAX_FAILED_ATTEMPTS:8}
     lockout-seconds: ${LOGIN_LOCKOUT_SECONDS:900}

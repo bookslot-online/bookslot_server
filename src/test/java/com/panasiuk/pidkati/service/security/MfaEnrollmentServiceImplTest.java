@@ -50,7 +50,7 @@ class MfaEnrollmentServiceImplTest {
         SmsSender smsSender = mock(SmsSender.class);
         PhoneNumberNormalizer phoneNumberNormalizer = mock(PhoneNumberNormalizer.class);
 
-        MfaEnrollmentServiceImpl service = new MfaEnrollmentServiceImpl(
+        MfaEnrollmentServiceImpl service = enrollmentService(
             userRepository,
             totpService,
             passwordEncoder,
@@ -99,7 +99,7 @@ class MfaEnrollmentServiceImplTest {
         SmsSender smsSender = mock(SmsSender.class);
         PhoneNumberNormalizer phoneNumberNormalizer = mock(PhoneNumberNormalizer.class);
 
-        MfaEnrollmentServiceImpl service = new MfaEnrollmentServiceImpl(
+        MfaEnrollmentServiceImpl service = enrollmentService(
             userRepository,
             totpService,
             passwordEncoder,
@@ -115,12 +115,13 @@ class MfaEnrollmentServiceImplTest {
         var first = service.startTotpSetup("user1");
         assertEquals("SECRET1", first.getSecret());
         assertNotNull(first.getOtpauthUrl());
-        assertEquals("SECRET1", user.getMfa().getPendingTotpSecret());
+        assertNotEquals("SECRET1", user.getMfa().getPendingTotpSecret());
+        assertEquals("SECRET1", testCipher().decrypt(user.getMfa().getPendingTotpSecret()));
 
         var second = service.startTotpSetup("user1");
         assertEquals("SECRET1", second.getSecret());
         assertNotNull(second.getOtpauthUrl());
-        assertEquals("SECRET1", user.getMfa().getPendingTotpSecret());
+        assertEquals("SECRET1", testCipher().decrypt(user.getMfa().getPendingTotpSecret()));
         verify(totpService, times(1)).generateSecret();
     }
 
@@ -153,7 +154,7 @@ class MfaEnrollmentServiceImplTest {
         when(phoneNumberNormalizer.normalize("+420123456789")).thenReturn("+420123456789");
         when(smsSender.checkVerificationCode("+420123456789", "835467")).thenReturn(true);
 
-        MfaEnrollmentServiceImpl service = new MfaEnrollmentServiceImpl(
+        MfaEnrollmentServiceImpl service = enrollmentService(
             userRepository,
             totpService,
             passwordEncoder,
@@ -172,5 +173,73 @@ class MfaEnrollmentServiceImplTest {
         verify(credentialLockService).clearFailures(user.getMfa());
         assertFalse(user.getMfa().isEnabled());
         assertNull(user.getMfa().getMethod());
+    }
+
+    @Test
+    void verifyTotpSetup_encryptsSecret_andAcceptsLegacyPlaintextPending() {
+        UserRepository userRepository = mock(UserRepository.class);
+        TotpService totpService = mock(TotpService.class);
+        User user = new User()
+            .setLogin("user1")
+            .setEmail("user@example.com")
+            .setMfa(new UserMfaSettings().setPendingTotpSecret("JBSWY3DPEHPK3PXP"));
+        when(userRepository.findById("user1")).thenReturn(Optional.of(user));
+        when(userRepository.save(Mockito.any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(totpService.verifyCode("JBSWY3DPEHPK3PXP", "123456", 0)).thenReturn(true);
+
+        MfaRecoveryCodeService recoveryCodeService = mock(MfaRecoveryCodeService.class);
+        when(recoveryCodeService.generatePlainCodes()).thenReturn(java.util.List.of("aabbccddeeff0011"));
+        when(recoveryCodeService.hashPlainCodes(any(), any())).thenReturn(java.util.List.of("hash"));
+
+        MfaEnrollmentServiceImpl service = enrollmentService(
+            userRepository,
+            totpService,
+            new BCryptPasswordEncoder(),
+            mock(VerificationEmailService.class),
+            mock(SmsSender.class),
+            mock(PhoneNumberNormalizer.class),
+            new MfaProperties(),
+            recoveryCodeService,
+            mock(MfaCredentialLockService.class),
+            Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC)
+        );
+
+        service.verifyTotpSetup("user1", "123456");
+        assertNull(user.getMfa().getPendingTotpSecret());
+        assertNotEquals("JBSWY3DPEHPK3PXP", user.getMfa().getTotpSecret());
+        assertEquals("JBSWY3DPEHPK3PXP", testCipher().decrypt(user.getMfa().getTotpSecret()));
+    }
+
+    private static TotpSecretCipher testCipher() {
+        MfaProperties properties = new MfaProperties();
+        properties.setEncryptionKey(TotpSecretCipherTest.TEST_KEY);
+        return new TotpSecretCipher(properties);
+    }
+
+    private static MfaEnrollmentServiceImpl enrollmentService(
+        UserRepository userRepository,
+        TotpService totpService,
+        PasswordEncoder passwordEncoder,
+        VerificationEmailService verificationEmailService,
+        SmsSender smsSender,
+        PhoneNumberNormalizer phoneNumberNormalizer,
+        MfaProperties properties,
+        MfaRecoveryCodeService recoveryCodeService,
+        MfaCredentialLockService credentialLockService,
+        Clock clock
+    ) {
+        return new MfaEnrollmentServiceImpl(
+            userRepository,
+            totpService,
+            testCipher(),
+            passwordEncoder,
+            verificationEmailService,
+            smsSender,
+            phoneNumberNormalizer,
+            properties,
+            recoveryCodeService,
+            credentialLockService,
+            clock
+        );
     }
 }

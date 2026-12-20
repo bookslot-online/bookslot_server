@@ -55,6 +55,8 @@ app:
   mfa:
     issuer: ${MFA_ISSUER:SUSHIBOSS}
     email-subject: ${MFA_EMAIL_SUBJECT:}
+    # Labeled test key default for local/dev only. Prod has no default.
+    encryption-key: ${MFA_TOKEN_ENCRYPTION_KEY:test-only-totp-enc-key-32bytes!!}
   login:
     max-failed-attempts: 8
     lockout-seconds: 900

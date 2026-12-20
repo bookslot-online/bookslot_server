@@ -1,10 +1,13 @@
 package com.panasiuk.pidkati.security.ratelimit;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
+import java.util.Arrays;
 
 /**
  * One Railway API replica is enough for in-memory; implement Redis anyway so a second replica
@@ -24,15 +27,32 @@ public class RateLimiterFactory {
     private final Clock clock;
 
     public RateLimiterFactory(Clock clock) {
-        this(null, clock);
+        this(null, clock, null);
     }
 
     @Autowired
     public RateLimiterFactory(
             @Autowired(required = false) RedisTemplate<String, String> redisTemplate,
-            Clock clock) {
+            Clock clock,
+            Environment environment) {
+        if (isProd(environment) && redisTemplate == null) {
+            throw new IllegalStateException("Redis is required for rate limiting in prod");
+        }
         this.redisTemplate = redisTemplate;
         this.clock = clock;
+    }
+
+    private static boolean isProd(Environment environment) {
+        if (environment == null) {
+            return false;
+        }
+        if (environment.acceptsProfiles(Profiles.of("prod"))) {
+            return true;
+        }
+        String active = environment.getProperty("spring.profiles.active", "");
+        return Arrays.stream(active.split(","))
+            .map(String::trim)
+            .anyMatch("prod"::equals);
     }
 
     public MinuteRateLimiter minuteLimiter(String bucket, int maxPerMinute) {

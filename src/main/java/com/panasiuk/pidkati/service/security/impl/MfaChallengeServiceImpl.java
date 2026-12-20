@@ -19,6 +19,7 @@ import com.panasiuk.pidkati.service.phone.SmsSender;
 import com.panasiuk.pidkati.service.security.MfaLoginVerifyThrottleService;
 import com.panasiuk.pidkati.service.security.MfaLoginVerifyUserLock;
 import com.panasiuk.pidkati.service.security.MfaRecoveryCodeService;
+import com.panasiuk.pidkati.service.security.TotpSecretCipher;
 import com.panasiuk.pidkati.service.security.TotpService;
 import com.panasiuk.pidkati.service.users.AccountDeletionService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
@@ -49,6 +50,7 @@ public class MfaChallengeServiceImpl implements MfaChallengeService {
     private final MfaChallengeRepository challengeRepository;
     private final UserRepository userRepository;
     private final TotpService totpService;
+    private final TotpSecretCipher totpSecretCipher;
     private final PasswordEncoder passwordEncoder;
     private final VerificationEmailService verificationEmailService;
     private final SmsSender smsSender;
@@ -251,7 +253,7 @@ public class MfaChallengeServiceImpl implements MfaChallengeService {
             }
             String digitsOnly = rawCode.replaceAll("\\D", "");
             if (digitsOnly.matches(CODE_REGEX)) {
-                return totpService.verifyCode(mfa.getTotpSecret(), digitsOnly, 0);
+                return totpService.verifyCode(totpSecretCipher.decrypt(mfa.getTotpSecret()), digitsOnly, 0);
             }
             if (recoveryCodeService.looksLikeRecoveryCode(rawCode)) {
                 boolean ok = recoveryCodeService.tryConsume(mfa, rawCode, passwordEncoder);

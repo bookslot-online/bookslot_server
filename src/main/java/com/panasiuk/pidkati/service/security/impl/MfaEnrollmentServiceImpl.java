@@ -16,6 +16,7 @@ import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import com.panasiuk.pidkati.service.phone.SmsSender;
 import com.panasiuk.pidkati.service.security.MfaEnrollmentService;
 import com.panasiuk.pidkati.service.security.MfaRecoveryCodeService;
+import com.panasiuk.pidkati.service.security.TotpSecretCipher;
 import com.panasiuk.pidkati.service.security.TotpService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +39,7 @@ public class MfaEnrollmentServiceImpl implements MfaEnrollmentService {
 
     private final UserRepository userRepository;
     private final TotpService totpService;
+    private final TotpSecretCipher totpSecretCipher;
     private final PasswordEncoder passwordEncoder;
     private final VerificationEmailService verificationEmailService;
     private final SmsSender smsSender;
@@ -66,13 +68,15 @@ public class MfaEnrollmentServiceImpl implements MfaEnrollmentService {
     public MfaTotpSetupResponseDTO startTotpSetup(String login) {
         User user = requireUser(login);
         UserMfaSettings mfa = ensureMfaSettings(user);
-        String secret = mfa.getPendingTotpSecret();
-        if (secret == null || secret.isBlank()) {
+        String storedPending = mfa.getPendingTotpSecret();
+        String secret;
+        if (storedPending == null || storedPending.isBlank()) {
             secret = totpService.generateSecret();
-            mfa.setPendingTotpSecret(secret);
+            mfa.setPendingTotpSecret(totpSecretCipher.encrypt(secret));
             mfa.setTotpSetupFailedAttempts(0);
             log.debug("MFA TOTP setup started: login={}, secretMask={}, reusedPending=false", login, maskSecret(secret));
         } else {
+            secret = totpSecretCipher.decrypt(storedPending);
             log.debug("MFA TOTP setup reused pending secret: login={}, secretMask={}", login, maskSecret(secret));
         }
         userRepository.save(user);
@@ -87,7 +91,8 @@ public class MfaEnrollmentServiceImpl implements MfaEnrollmentService {
     public MfaTotpVerifyResponseDTO verifyTotpSetup(String login, String code) {
         User user = requireUser(login);
         UserMfaSettings mfa = ensureMfaSettings(user);
-        String pending = mfa.getPendingTotpSecret();
+        String storedPending = mfa.getPendingTotpSecret();
+        String pending = totpSecretCipher.decrypt(storedPending);
         String normalizedCode = normalizeCode(code);
         if (pending == null || pending.isBlank()) {
             log.warn("MFA TOTP verify failed: setup not started for login={}", login);
@@ -112,7 +117,7 @@ public class MfaEnrollmentServiceImpl implements MfaEnrollmentService {
         mfa.setTotpSetupFailedAttempts(0);
         java.util.List<String> plainCodes = recoveryCodeService.generatePlainCodes();
         mfa.setRecoveryCodeHashes(recoveryCodeService.hashPlainCodes(plainCodes, passwordEncoder));
-        mfa.setTotpSecret(pending);
+        mfa.setTotpSecret(totpSecretCipher.encrypt(pending));
         mfa.setPendingTotpSecret(null);
         mfa.setEnabled(true);
         mfa.setMethod(MfaMethod.TOTP);
@@ -130,7 +135,7 @@ public class MfaEnrollmentServiceImpl implements MfaEnrollmentService {
         }
         mfaCredentialLockService.assertNotLocked(mfa);
         String normalized = normalizeCode(totpCode);
-        if (!normalized.matches(CODE_REGEX) || !totpService.verifyCode(mfa.getTotpSecret(), normalized, 0)) {
+        if (!normalized.matches(CODE_REGEX) || !totpService.verifyCode(totpSecretCipher.decrypt(mfa.getTotpSecret()), normalized, 0)) {
             mfaCredentialLockService.recordFailure(user, mfa);
             throw new IllegalArgumentException("Invalid code");
         }
@@ -243,7 +248,7 @@ public class MfaEnrollmentServiceImpl implements MfaEnrollmentService {
         boolean valid;
         if (mfa.getMethod() == MfaMethod.TOTP) {
             String normalized = normalizeCode(code);
-            if (normalized.matches(CODE_REGEX) && totpService.verifyCode(mfa.getTotpSecret(), normalized, 0)) {
+            if (normalized.matches(CODE_REGEX) && totpService.verifyCode(totpSecretCipher.decrypt(mfa.getTotpSecret()), normalized, 0)) {
                 valid = true;
             } else {
                 valid = recoveryCodeService.tryConsume(mfa, code, passwordEncoder);

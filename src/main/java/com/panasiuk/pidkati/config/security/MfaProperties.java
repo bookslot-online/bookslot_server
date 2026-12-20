@@ -17,6 +17,12 @@ public class MfaProperties {
     /** Display name in Authenticator apps (otpauth issuer). Override via app.mfa.issuer / MFA_ISSUER. */
     private String issuer = "SUSHIBOSS";
 
+    /**
+     * AES-256-GCM key for TOTP secrets at rest. Bind {@code MFA_TOKEN_ENCRYPTION_KEY}.
+     * Prod must set this with no YAML default.
+     */
+    private String encryptionKey;
+
     private int totpDigits = 6;
 
     private int totpPeriodSeconds = 30;
