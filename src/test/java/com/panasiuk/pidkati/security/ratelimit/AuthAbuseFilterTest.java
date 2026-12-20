@@ -227,8 +227,25 @@ class AuthAbuseFilterTest {
             filter.classify(new MockHttpServletRequest("POST", "/api/v1/mfa/sms/send")));
         assertEquals(AuthAbuseFilter.Bucket.PAID_AI,
             filter.classify(new MockHttpServletRequest("POST", "/api/v1/bookslot/admin/workspaces/ws1/translations/run")));
+        assertEquals(AuthAbuseFilter.Bucket.PAID_SEND,
+            filter.classify(new MockHttpServletRequest("POST", "/api/auth/mfa/resend")));
         assertEquals(AuthAbuseFilter.Bucket.LOGIN,
             filter.classify(new MockHttpServletRequest("POST", "/api/auth/mfa/verify")));
+    }
+
+    @Test
+    void mfaResendUsesPaidSendNotLoginLimiter() throws Exception {
+        properties.setMaxPaidSendsPerMinute(1);
+        properties.setMaxLoginPostsPerMinute(12);
+        filter = new AuthAbuseFilter(deviceUtils, properties, clock);
+
+        post("/api/auth/mfa/resend");
+        MockHttpServletResponse second = post("/api/auth/mfa/resend");
+        assertEquals(429, second.getStatus());
+        assertTrue(second.getContentAsString().contains("AUTH_RATE_LIMITED"));
+
+        MockHttpServletResponse login = post("/api/auth/login");
+        assertEquals(200, login.getStatus());
     }
 
     private MockHttpServletResponse post(String path) throws Exception {

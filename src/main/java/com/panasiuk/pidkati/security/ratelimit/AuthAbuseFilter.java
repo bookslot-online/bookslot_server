@@ -194,6 +194,7 @@ public class AuthAbuseFilter extends OncePerRequestFilter {
         return path.equals("/api/auth/email-verification/send")
             || path.equals("/api/auth/phone-verification/send")
             || path.equals("/api/auth/password-reset/request")
+            || path.equals("/api/auth/mfa/resend")
             || path.equals("/api/v1/mfa/email/send")
             || path.equals("/api/v1/mfa/sms/send");
     }
