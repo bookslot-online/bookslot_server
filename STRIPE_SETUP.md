@@ -10,8 +10,8 @@
 ### 2. Конфігурація в `application-dev.yml`
 ```yaml
 stripe:
-  secret-key: sk_test_51SeZkR4agWrBYjUnlxwuqx15pQyvBGccZJXIfjXRwwjoDwmEZNgEoC2AkkH522BZdBWbWifIbOpFboxMMHSo3Tj300higFR3VE
-  webhook-secret: whsec_2097694b92ae182119124bbb6045e4dd3d159f8a926d6fe0e00f3ff4e0969e73
+  secret-key: ${STRIPE_SECRET_KEY}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET}
 ```
 
 ### 3. Запуск webhook forwarding
