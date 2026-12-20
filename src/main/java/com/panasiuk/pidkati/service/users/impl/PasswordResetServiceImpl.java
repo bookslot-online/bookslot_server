@@ -8,6 +8,8 @@ import com.panasiuk.pidkati.repository.users.PasswordResetTokenRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.service.email.PasswordResetEmailService;
 import com.panasiuk.pidkati.service.users.ActiveSessionService;
+import com.panasiuk.pidkati.service.users.DummyIdentityTiming;
+import com.panasiuk.pidkati.service.users.PasswordPolicyValidator;
 import com.panasiuk.pidkati.service.users.PasswordResetService;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import lombok.RequiredArgsConstructor;
@@ -46,13 +48,15 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
         Optional<User> userOpt = userRepository.findByEmail(email);
         if (userOpt.isEmpty() || !canResetPassword(userOpt.get())) {
+            padResetEnumeration();
             return;
         }
 
         Instant hourAgo = clock.instant().minus(1, ChronoUnit.HOURS);
         long recent = tokenRepository.countByEmailAndCreatedAtAfter(email, hourAgo);
         if (recent >= properties.getMaxRequestsPerHour()) {
-            throw new IllegalArgumentException("Too many password reset requests. Try again later.");
+            padResetEnumeration();
+            return;
         }
 
         User user = userOpt.get();
@@ -78,9 +82,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         if (StringUtils.isBlank(tokenValue)) {
             throw new IllegalArgumentException("Invalid or expired reset link");
         }
-        if (StringUtils.isBlank(newPassword) || newPassword.length() < 8) {
-            throw new IllegalArgumentException("Password must be at least 8 characters");
-        }
+        PasswordPolicyValidator.validateNewPassword(newPassword);
 
         PasswordResetToken token = tokenRepository.findByTokenAndConsumedFalse(tokenValue.trim())
             .orElseThrow(() -> new IllegalArgumentException("Invalid or expired reset link"));
@@ -103,6 +105,10 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         tokenRepository.save(token);
         invalidateActiveTokens(user.getLogin());
         activeSessionService.deleteAllSessions(user.getLogin());
+    }
+
+    private void padResetEnumeration() {
+        DummyIdentityTiming.padUnknownIdentity(passwordEncoder, DummyIdentityTiming.RESET_PAD_SECRET);
     }
 
     private boolean canResetPassword(User user) {
