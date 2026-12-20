@@ -6,7 +6,12 @@ import com.panasiuk.pidkati.model.email.EmailVerificationPurpose;
 
 public interface EmailVerificationService {
 
-    EmailVerificationSendResponseDTO sendCode(String email, EmailVerificationPurpose purpose, String userLogin, String locale);
+    EmailVerificationSendResponseDTO sendCode(
+            String email,
+            EmailVerificationPurpose purpose,
+            String userLogin,
+            String locale,
+            String clientIp);
 
     EmailVerificationVerifyResponseDTO verifyCode(String challengeId, String email, String code);
 

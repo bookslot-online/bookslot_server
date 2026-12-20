@@ -6,7 +6,12 @@ import com.panasiuk.pidkati.model.phone.PhoneVerificationPurpose;
 
 public interface PhoneVerificationService {
 
-    PhoneVerificationSendResponseDTO sendCode(String phone, PhoneVerificationPurpose purpose, String userLogin, String locale);
+    PhoneVerificationSendResponseDTO sendCode(
+            String phone,
+            PhoneVerificationPurpose purpose,
+            String userLogin,
+            String locale,
+            String clientIp);
 
     PhoneVerificationVerifyResponseDTO verifyCode(String challengeId, String phone, String code);
 

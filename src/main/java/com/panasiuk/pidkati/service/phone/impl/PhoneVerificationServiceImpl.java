@@ -3,16 +3,17 @@ package com.panasiuk.pidkati.service.phone.impl;
 import com.panasiuk.pidkati.config.phone.PhoneVerificationProperties;
 import com.panasiuk.pidkati.dto.phone.PhoneVerificationSendResponseDTO;
 import com.panasiuk.pidkati.exception.PhoneSendRateLimitException;
+import com.panasiuk.pidkati.exception.RateLimitedException;
 import com.panasiuk.pidkati.exception.ResendCooldownException;
 import com.panasiuk.pidkati.dto.phone.PhoneVerificationVerifyResponseDTO;
 import com.panasiuk.pidkati.model.phone.PhoneVerificationChallenge;
 import com.panasiuk.pidkati.model.phone.PhoneVerificationPurpose;
 import com.panasiuk.pidkati.repository.phone.PhoneVerificationChallengeRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.security.ratelimit.KeyedHourlyRateLimiter;
 import com.panasiuk.pidkati.service.phone.PhoneNumberNormalizer;
 import com.panasiuk.pidkati.service.phone.PhoneVerificationService;
 import com.panasiuk.pidkati.service.phone.SmsSender;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,7 +28,6 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class PhoneVerificationServiceImpl implements PhoneVerificationService {
 
@@ -40,16 +40,42 @@ public class PhoneVerificationServiceImpl implements PhoneVerificationService {
     private final PasswordEncoder passwordEncoder;
     private final PhoneVerificationProperties properties;
     private final Clock clock;
+    /** In-memory buckets are per JVM; use Redis (or another shared store) for multi-instance. */
+    private final KeyedHourlyRateLimiter ipSendLimiter;
     private final SecureRandom random = new SecureRandom();
+
+    public PhoneVerificationServiceImpl(
+            PhoneVerificationChallengeRepository challengeRepository,
+            UserRepository userRepository,
+            PhoneNumberNormalizer phoneNumberNormalizer,
+            SmsSender smsSender,
+            PasswordEncoder passwordEncoder,
+            PhoneVerificationProperties properties,
+            Clock clock) {
+        this.challengeRepository = challengeRepository;
+        this.userRepository = userRepository;
+        this.phoneNumberNormalizer = phoneNumberNormalizer;
+        this.smsSender = smsSender;
+        this.passwordEncoder = passwordEncoder;
+        this.properties = properties;
+        this.clock = clock;
+        this.ipSendLimiter = new KeyedHourlyRateLimiter(clock, properties.getMaxSendPerIpPerHour());
+    }
 
     @Override
     public PhoneVerificationSendResponseDTO sendCode(
             String phone,
             PhoneVerificationPurpose purpose,
             String userLogin,
-            String locale) {
+            String locale,
+            String clientIp) {
         validatePurposeAccess(purpose, userLogin);
         String normalizedPhone = phoneNumberNormalizer.normalize(phone);
+        try {
+            ipSendLimiter.check(ipKey(clientIp));
+        } catch (RateLimitedException e) {
+            throw new PhoneSendRateLimitException(e.getRetryAfterSeconds());
+        }
         assertPhoneAvailable(normalizedPhone, purpose, userLogin);
 
         Instant now = Instant.now(clock);
@@ -246,6 +272,13 @@ public class PhoneVerificationServiceImpl implements PhoneVerificationService {
             return "";
         }
         return code.trim().replaceAll("\\D", "");
+    }
+
+    private String ipKey(String clientIp) {
+        if (StringUtils.isBlank(clientIp)) {
+            return "sms-send:unknown";
+        }
+        return "sms-send:" + clientIp.trim();
     }
 
     private String resolveLocale(String locale) {

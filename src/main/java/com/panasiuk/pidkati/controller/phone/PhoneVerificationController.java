@@ -7,7 +7,9 @@ import com.panasiuk.pidkati.dto.phone.PhoneVerificationVerifyResponseDTO;
 import com.panasiuk.pidkati.model.phone.PhoneVerificationPurpose;
 import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.users.UserRepository;
+import com.panasiuk.pidkati.common.utils.DeviceUtils;
 import com.panasiuk.pidkati.service.phone.PhoneVerificationService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.ResponseEntity;
@@ -26,11 +28,13 @@ public class PhoneVerificationController {
 
     private final PhoneVerificationService phoneVerificationService;
     private final UserRepository userRepository;
+    private final DeviceUtils deviceUtils;
 
     @PostMapping("/send")
     public ResponseEntity<PhoneVerificationSendResponseDTO> send(
             @RequestBody PhoneVerificationSendRequestDTO request,
-            Authentication auth) {
+            Authentication auth,
+            HttpServletRequest httpRequest) {
         PhoneVerificationPurpose purpose = request.getPurpose();
         String userLogin = resolveUserLogin(purpose, auth);
         String locale = resolveLocale(request.getLocale(), userLogin);
@@ -38,7 +42,8 @@ public class PhoneVerificationController {
             request.getPhone(),
             purpose,
             userLogin,
-            locale
+            locale,
+            deviceUtils.getClientIpAddress(httpRequest)
         );
         return ResponseEntity.ok(response);
     }

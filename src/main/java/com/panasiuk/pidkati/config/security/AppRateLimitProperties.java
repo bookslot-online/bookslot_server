@@ -35,4 +35,8 @@ public class AppRateLimitProperties {
     private int maxAuthenticatedWritesPerMinute = 120;
 
     private int maxUploadsPerMinute = 15;
+
+    private int maxPaidSendsPerMinute = 5;
+
+    private int maxPaidAiPostsPerMinute = 3;
 }

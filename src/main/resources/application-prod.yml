@@ -53,7 +53,8 @@ app:
     lockout-seconds: ${LOGIN_LOCKOUT_SECONDS:900}
   email-verification:
     resend-cooldown-seconds: ${EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS:15}
-    max-send-per-hour: ${EMAIL_VERIFICATION_MAX_SEND_PER_HOUR:20}
+    max-send-per-hour: ${EMAIL_VERIFICATION_MAX_SEND_PER_HOUR:5}
+    max-send-per-ip-per-hour: ${EMAIL_VERIFICATION_MAX_SEND_PER_IP_PER_HOUR:8}
   account-deletion:
     grace-period-days: ${ACCOUNT_DELETION_GRACE_PERIOD_DAYS:30}
   phone-verification:

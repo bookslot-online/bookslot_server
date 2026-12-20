@@ -9,10 +9,12 @@ import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.email.EmailVerificationChallengeRepository;
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.exception.EmailSendRateLimitException;
+import com.panasiuk.pidkati.exception.RateLimitedException;
 import com.panasiuk.pidkati.exception.ResendCooldownException;
+import com.panasiuk.pidkati.security.ratelimit.KeyedHourlyRateLimiter;
+import com.panasiuk.pidkati.service.email.EmailIdentity;
 import com.panasiuk.pidkati.service.email.EmailVerificationService;
 import com.panasiuk.pidkati.service.email.VerificationEmailService;
-import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,17 +24,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 @Service
-@RequiredArgsConstructor
 public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private static final String CODE_REGEX = "\\d{6}";
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
 
     private final EmailVerificationChallengeRepository challengeRepository;
     private final UserRepository userRepository;
@@ -40,16 +38,39 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     private final PasswordEncoder passwordEncoder;
     private final EmailVerificationProperties properties;
     private final Clock clock;
+    private final KeyedHourlyRateLimiter ipSendLimiter;
     private final SecureRandom random = new SecureRandom();
+
+    public EmailVerificationServiceImpl(
+            EmailVerificationChallengeRepository challengeRepository,
+            UserRepository userRepository,
+            VerificationEmailService verificationEmailService,
+            PasswordEncoder passwordEncoder,
+            EmailVerificationProperties properties,
+            Clock clock) {
+        this.challengeRepository = challengeRepository;
+        this.userRepository = userRepository;
+        this.verificationEmailService = verificationEmailService;
+        this.passwordEncoder = passwordEncoder;
+        this.properties = properties;
+        this.clock = clock;
+        this.ipSendLimiter = new KeyedHourlyRateLimiter(clock, properties.getMaxSendPerIpPerHour());
+    }
 
     @Override
     public EmailVerificationSendResponseDTO sendCode(
             String email,
             EmailVerificationPurpose purpose,
             String userLogin,
-            String locale) {
+            String locale,
+            String clientIp) {
         validatePurposeAccess(purpose, userLogin);
         String normalizedEmail = normalizeEmail(email);
+        try {
+            ipSendLimiter.check(ipKey(clientIp));
+        } catch (RateLimitedException e) {
+            throw new EmailSendRateLimitException(e.getRetryAfterSeconds());
+        }
         assertEmailAllowed(normalizedEmail, purpose, userLogin);
 
         Instant now = Instant.now(clock);
@@ -263,14 +284,16 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     }
 
     private String normalizeEmail(String email) {
-        if (StringUtils.isBlank(email)) {
-            throw new IllegalArgumentException("Email is required");
+        String canonical = EmailIdentity.canonicalize(email);
+        EmailIdentity.assertSendable(canonical);
+        return canonical;
+    }
+
+    private String ipKey(String clientIp) {
+        if (StringUtils.isBlank(clientIp)) {
+            return "email-send:unknown";
         }
-        String normalized = email.trim().toLowerCase(Locale.ROOT);
-        if (!EMAIL_PATTERN.matcher(normalized).matches()) {
-            throw new IllegalArgumentException("Invalid email format");
-        }
-        return normalized;
+        return "email-send:" + clientIp.trim();
     }
 
     private String resolveLocale(String locale, String userLogin) {
