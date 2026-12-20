@@ -83,6 +83,15 @@ class BookslotBillingServiceTest {
                     .filter(s -> subscriptionId.equals(s.getStripeSubscriptionId()))
                     .findFirst();
         });
+        lenient().when(subscriptionRepository.findByStripeCheckoutSessionId(any())).thenAnswer(invocation -> {
+            String sessionId = invocation.getArgument(0);
+            if (sessionId == null || sessionId.toString().isBlank()) {
+                return Optional.empty();
+            }
+            return store.values().stream()
+                    .filter(s -> sessionId.equals(s.getStripeCheckoutSessionId()))
+                    .findFirst();
+        });
         lenient().when(subscriptionRepository.save(any(BookslotSubscription.class))).thenAnswer(invocation -> {
             BookslotSubscription saved = invocation.getArgument(0);
             store.put(saved.getWorkspaceId(), saved);
@@ -213,6 +222,35 @@ class BookslotBillingServiceTest {
 
         assertEquals("ws_owner", resolved);
         verify(subscriptionRepository, never()).findByWorkspaceId(any());
+    }
+
+    @Test
+    void applyFromStripe_firstCheckout_mapsBySessionId_notMetadataWorkspace() {
+        stubPublishedWorkspace("ws_checkout", "checkouthost");
+        store.put("ws_checkout", new BookslotSubscription()
+                .setWorkspaceId("ws_checkout")
+                .setStatus(BookslotBillingStatus.TRIAL)
+                .setStripeCheckoutSessionId("cs_first"));
+        store.put("ws_other", new BookslotSubscription()
+                .setWorkspaceId("ws_other")
+                .setStatus(BookslotBillingStatus.TRIAL));
+
+        BookslotBillingDto dto = service.applyFromStripe(
+                "ws_other",
+                BookslotBillingStatus.ACTIVE,
+                T0.plus(Duration.ofDays(30)),
+                false,
+                "cus_new",
+                "sub_new",
+                "cs_first");
+
+        assertEquals("ws_checkout", dto.getWorkspaceId());
+        assertEquals(BookslotBillingStatus.ACTIVE, store.get("ws_checkout").getStatus());
+        assertEquals("cus_new", store.get("ws_checkout").getStripeCustomerId());
+        assertEquals("sub_new", store.get("ws_checkout").getStripeSubscriptionId());
+        assertEquals(BookslotBillingStatus.TRIAL, store.get("ws_other").getStatus());
+        assertNull(store.get("ws_other").getStripeCustomerId());
+        assertNull(store.get("ws_other").getStripeSubscriptionId());
     }
 
     @Test

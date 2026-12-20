@@ -31,6 +31,7 @@ public class BookslotSubscription {
     private Instant pastDueSince;
     @Indexed(unique = true, sparse = true)
     private String stripeCustomerId;
+    @Indexed(unique = true, sparse = true)
     private String stripeCheckoutSessionId;
     @Indexed(unique = true, sparse = true)
     private String stripeSubscriptionId;

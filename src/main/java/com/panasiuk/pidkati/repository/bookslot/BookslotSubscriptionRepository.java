@@ -12,5 +12,7 @@ public interface BookslotSubscriptionRepository extends MongoRepository<Bookslot
 
     Optional<BookslotSubscription> findByStripeCustomerId(String stripeCustomerId);
 
+    Optional<BookslotSubscription> findByStripeCheckoutSessionId(String stripeCheckoutSessionId);
+
     void deleteByWorkspaceId(String workspaceId);
 }

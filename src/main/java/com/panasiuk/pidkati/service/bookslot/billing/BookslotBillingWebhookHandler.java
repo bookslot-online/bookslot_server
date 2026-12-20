@@ -78,7 +78,8 @@ public class BookslotBillingWebhookHandler {
                 null,
                 null,
                 session.getCustomer(),
-                session.getSubscription());
+                session.getSubscription(),
+                session.getId());
     }
 
     private void handleSubscription(Event event, boolean deleted) {

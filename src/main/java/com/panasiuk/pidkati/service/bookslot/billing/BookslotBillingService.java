@@ -175,7 +175,26 @@ public class BookslotBillingService {
             Boolean cancelAtPeriodEnd,
             String stripeCustomerId,
             String stripeSubscriptionId) {
-        String resolvedWorkspaceId = resolveWorkspaceId(workspaceId, stripeSubscriptionId, stripeCustomerId);
+        return applyFromStripe(
+                workspaceId,
+                status,
+                currentPeriodEnd,
+                cancelAtPeriodEnd,
+                stripeCustomerId,
+                stripeSubscriptionId,
+                null);
+    }
+
+    public BookslotBillingDto applyFromStripe(
+            String workspaceId,
+            BookslotBillingStatus status,
+            Instant currentPeriodEnd,
+            Boolean cancelAtPeriodEnd,
+            String stripeCustomerId,
+            String stripeSubscriptionId,
+            String stripeCheckoutSessionId) {
+        String resolvedWorkspaceId = resolveWorkspaceId(
+                workspaceId, stripeSubscriptionId, stripeCustomerId, stripeCheckoutSessionId);
         if (resolvedWorkspaceId == null) {
             return null;
         }
@@ -222,6 +241,14 @@ public class BookslotBillingService {
      * Resolves tenant from unique Stripe ids only. {@code workspaceId} from metadata or clients is ignored.
      */
     public String resolveWorkspaceId(String workspaceId, String stripeSubscriptionId, String stripeCustomerId) {
+        return resolveWorkspaceId(workspaceId, stripeSubscriptionId, stripeCustomerId, null);
+    }
+
+    public String resolveWorkspaceId(
+            String workspaceId,
+            String stripeSubscriptionId,
+            String stripeCustomerId,
+            String stripeCheckoutSessionId) {
         if (stripeCustomerId != null && !stripeCustomerId.isBlank()) {
             String found = subscriptionRepository.findByStripeCustomerId(stripeCustomerId)
                     .map(BookslotSubscription::getWorkspaceId)
@@ -231,7 +258,15 @@ public class BookslotBillingService {
             }
         }
         if (stripeSubscriptionId != null && !stripeSubscriptionId.isBlank()) {
-            return subscriptionRepository.findByStripeSubscriptionId(stripeSubscriptionId)
+            String found = subscriptionRepository.findByStripeSubscriptionId(stripeSubscriptionId)
+                    .map(BookslotSubscription::getWorkspaceId)
+                    .orElse(null);
+            if (found != null && !found.isBlank()) {
+                return found;
+            }
+        }
+        if (stripeCheckoutSessionId != null && !stripeCheckoutSessionId.isBlank()) {
+            return subscriptionRepository.findByStripeCheckoutSessionId(stripeCheckoutSessionId)
                     .map(BookslotSubscription::getWorkspaceId)
                     .orElse(null);
         }

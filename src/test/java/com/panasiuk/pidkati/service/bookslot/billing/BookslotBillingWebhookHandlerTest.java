@@ -1,6 +1,11 @@
 package com.panasiuk.pidkati.service.bookslot.billing;
 
 import com.panasiuk.pidkati.common.utils.StripeEventDeserializer;
+import com.panasiuk.pidkati.config.bookslot.BookslotBillingProperties;
+import com.panasiuk.pidkati.model.bookslot.BookslotSubscription;
+import com.panasiuk.pidkati.model.bookslot.BookslotWorkspace;
+import com.panasiuk.pidkati.repository.bookslot.BookslotSubscriptionRepository;
+import com.panasiuk.pidkati.repository.bookslot.BookslotWorkspaceRepository;
 import com.stripe.model.Event;
 import com.stripe.model.Invoice;
 import com.stripe.model.Subscription;
@@ -11,9 +16,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -160,6 +169,7 @@ class BookslotBillingWebhookHandlerTest {
                 "workspaceId", "ws_victim"));
         when(session.getCustomer()).thenReturn("cus_owner");
         when(session.getSubscription()).thenReturn("sub_owner");
+        when(session.getId()).thenReturn("cs_first");
 
         handler.handle(event);
 
@@ -169,6 +179,58 @@ class BookslotBillingWebhookHandlerTest {
                 null,
                 null,
                 "cus_owner",
-                "sub_owner");
+                "sub_owner",
+                "cs_first");
+    }
+
+    @Test
+    void handle_checkoutCompleted_firstSession_appliesThatWorkspaceNotAnother() {
+        BookslotBillingProperties properties = new BookslotBillingProperties();
+        properties.setPaymentsEnabled(true);
+        Map<String, BookslotSubscription> store = new HashMap<>();
+        BookslotSubscriptionRepository subscriptionRepository =
+                org.mockito.Mockito.mock(BookslotSubscriptionRepository.class);
+        BookslotWorkspaceRepository workspaceRepository =
+                org.mockito.Mockito.mock(BookslotWorkspaceRepository.class);
+        when(subscriptionRepository.findByWorkspaceId(any())).thenAnswer(invocation ->
+                Optional.ofNullable(store.get(invocation.getArgument(0))));
+        when(subscriptionRepository.findByStripeCustomerId(any())).thenReturn(Optional.empty());
+        when(subscriptionRepository.findByStripeSubscriptionId(any())).thenReturn(Optional.empty());
+        when(subscriptionRepository.findByStripeCheckoutSessionId("cs_first")).thenAnswer(invocation ->
+                Optional.ofNullable(store.get("ws_checkout")));
+        when(subscriptionRepository.save(any(BookslotSubscription.class))).thenAnswer(invocation -> {
+            BookslotSubscription saved = invocation.getArgument(0);
+            store.put(saved.getWorkspaceId(), saved);
+            return saved;
+        });
+        when(workspaceRepository.findById("ws_checkout")).thenReturn(Optional.of(
+                new BookslotWorkspace().setId("ws_checkout").setHostLabel("checkouthost").setPublished(true)));
+        store.put("ws_checkout", new BookslotSubscription()
+                .setWorkspaceId("ws_checkout")
+                .setStatus(BookslotBillingStatus.TRIAL)
+                .setStripeCheckoutSessionId("cs_first"));
+        store.put("ws_other", new BookslotSubscription()
+                .setWorkspaceId("ws_other")
+                .setStatus(BookslotBillingStatus.TRIAL));
+        BookslotBillingService realBilling = new BookslotBillingService(
+                subscriptionRepository, workspaceRepository, properties);
+        handler = new BookslotBillingWebhookHandler(realBilling, eventDeserializer);
+
+        when(event.getType()).thenReturn("checkout.session.completed");
+        when(eventDeserializer.deserializeSession(event)).thenReturn(session);
+        when(session.getMetadata()).thenReturn(Map.of(
+                "purpose", "bookslot_billing",
+                "workspaceId", "ws_other"));
+        when(session.getCustomer()).thenReturn("cus_new");
+        when(session.getSubscription()).thenReturn("sub_new");
+        when(session.getId()).thenReturn("cs_first");
+
+        handler.handle(event);
+
+        assertEquals(BookslotBillingStatus.ACTIVE, store.get("ws_checkout").getStatus());
+        assertEquals("cus_new", store.get("ws_checkout").getStripeCustomerId());
+        assertEquals("sub_new", store.get("ws_checkout").getStripeSubscriptionId());
+        assertEquals(BookslotBillingStatus.TRIAL, store.get("ws_other").getStatus());
+        assertNull(store.get("ws_other").getStripeCustomerId());
     }
 }
