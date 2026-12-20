@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(SessionRestController.class)
-@Import(WebMvcSliceTestConfig.class)
+@Import({WebMvcSliceTestConfig.class, com.panasiuk.pidkati.security.auth.AuthCookieService.class})
 class SessionRestControllerTest {
 
     @Autowired
@@ -76,7 +76,8 @@ class SessionRestControllerTest {
                 
                 mockMvc.perform(delete("/api/v1/users/sessions/device123")
                         .with(authentication(auth)))
-                    .andExpect(status().isNoContent());
+                    .andExpect(status().isNoContent())
+                    .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=0")));
             }),
             dynamicTest("Return 401 when not authenticated", () -> {
                 mockMvc.perform(delete("/api/v1/users/sessions/device123"))
@@ -93,7 +94,8 @@ class SessionRestControllerTest {
                 
                 mockMvc.perform(delete("/api/v1/users/sessions")
                         .with(authentication(auth)))
-                    .andExpect(status().isNoContent());
+                    .andExpect(status().isNoContent())
+                    .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=0")));
             }),
             dynamicTest("Return 401 when not authenticated", () -> {
                 mockMvc.perform(delete("/api/v1/users/sessions"))

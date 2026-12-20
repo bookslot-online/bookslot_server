@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -124,12 +125,12 @@ class BookslotClaimServiceTest {
         AuthSessionContext ctx = new AuthSessionContext().setDeviceId("device-1");
         when(authSessionService.resolveContext(httpRequest)).thenReturn(ctx);
         AuthResponseDTO session = new AuthResponseDTO();
-        session.setAccessToken("jwt-new");
-        when(authSessionService.createSession(prospect, ctx)).thenReturn(session);
+        session.setAccessToken(null);
+        when(authSessionService.createSession(eq(prospect), eq(ctx), any(), any())).thenReturn(session);
 
         OnboardingWorkspaceResponse response = service.claim(RAW, ACCEPTED_AT, httpRequest);
 
-        assertEquals("jwt-new", response.getAccessToken());
+        assertNull(response.getAccessToken());
         assertEquals(BookslotClaimStatus.CLAIMED, workspace.getClaimStatus());
         assertEquals("maria", workspace.getOwnerUserId());
         assertEquals(ACCEPTED_AT, workspace.getContentResponsibilityAcceptedAt());
@@ -217,12 +218,12 @@ class BookslotClaimServiceTest {
         AuthSessionContext ctx = new AuthSessionContext().setDeviceId("device-1");
         when(authSessionService.resolveContext(httpRequest)).thenReturn(ctx);
         AuthResponseDTO session = new AuthResponseDTO();
-        session.setAccessToken("jwt-again");
-        when(authSessionService.createSession(prospect, ctx)).thenReturn(session);
+        session.setAccessToken(null);
+        when(authSessionService.createSession(eq(prospect), eq(ctx), any(), any())).thenReturn(session);
 
         OnboardingWorkspaceResponse response = service.claim(RAW, ACCEPTED_AT, httpRequest);
 
-        assertEquals("jwt-again", response.getAccessToken());
+        assertNull(response.getAccessToken());
         assertEquals("maria", workspace.getOwnerUserId());
         verify(workspaceRepository, never()).save(any());
         verify(billingService, never()).startTrialIfAbsent(any());

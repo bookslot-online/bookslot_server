@@ -37,6 +37,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -112,13 +113,13 @@ class BookslotOnboardingServiceTest {
         });
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(authSessionService.resolveContext(request)).thenReturn(context);
-        when(authSessionService.createSession(any(User.class), eq(context)))
-                .thenReturn(new AuthResponseDTO().setAccessToken("fresh-jwt"));
+        when(authSessionService.createSession(any(User.class), eq(context), any(), any()))
+                .thenReturn(new AuthResponseDTO().setAccessToken(null));
 
         OnboardingWorkspaceResponse response = service.create(
                 new CreateOnboardingWorkspaceRequest().setHostLabel("MariaNails"), request);
 
-        assertEquals("fresh-jwt", response.getAccessToken());
+        assertNull(response.getAccessToken());
         assertEquals("marianails", response.getWorkspace().getHostLabel());
         assertEquals("ws_marianails", owner.getParameters().get("workspaceId"));
         assertTrue(owner.getRoles().contains("SALON_OWNER"));
@@ -136,8 +137,8 @@ class BookslotOnboardingServiceTest {
         when(workspaceRepository.save(any(BookslotWorkspace.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(authSessionService.resolveContext(request)).thenReturn(context);
-        when(authSessionService.createSession(any(User.class), eq(context)))
-                .thenReturn(new AuthResponseDTO().setAccessToken("fresh-jwt"));
+        when(authSessionService.createSession(any(User.class), eq(context), any(), any()))
+                .thenReturn(new AuthResponseDTO().setAccessToken(null));
 
         OnboardingWorkspaceResponse response = service.create(
                 new CreateOnboardingWorkspaceRequest().setHostLabel("MariaNails").setDefaultCurrency("uah"),
@@ -159,14 +160,14 @@ class BookslotOnboardingServiceTest {
                 .setPublished(false);
         when(workspaceRepository.findById("ws_marianails")).thenReturn(Optional.of(existing));
         when(authSessionService.resolveContext(request)).thenReturn(context);
-        when(authSessionService.createSession(any(User.class), eq(context)))
-                .thenReturn(new AuthResponseDTO().setAccessToken("same-user-jwt"));
+        when(authSessionService.createSession(any(User.class), eq(context), any(), any()))
+                .thenReturn(new AuthResponseDTO().setAccessToken(null));
 
         OnboardingWorkspaceResponse response = service.create(
                 new CreateOnboardingWorkspaceRequest().setHostLabel("marianails"), request);
 
         assertEquals("ws_marianails", response.getWorkspace().getId());
-        assertEquals("same-user-jwt", response.getAccessToken());
+        assertNull(response.getAccessToken());
         verify(workspaceRepository, never()).save(any(BookslotWorkspace.class));
     }
 

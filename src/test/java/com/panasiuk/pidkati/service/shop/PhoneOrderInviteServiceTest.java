@@ -141,8 +141,8 @@ class PhoneOrderInviteServiceTest {
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(authSessionService.resolveContext(eq(httpRequest)))
                 .thenReturn(new AuthSessionContext().setDeviceId("dev").setDeviceInfo("info"));
-        when(authSessionService.createSession(any(User.class), any(AuthSessionContext.class)))
-                .thenReturn(new AuthResponseDTO().setAccessToken("jwt").setNewUser(true));
+        when(authSessionService.createSession(any(User.class), any(AuthSessionContext.class), any(), any()))
+                .thenReturn(new AuthResponseDTO().setAccessToken(null).setNewUser(true));
 
         PhoneOrderInviteCompleteRequestDTO req = new PhoneOrderInviteCompleteRequestDTO();
         req.setToken(TOKEN);
@@ -154,7 +154,7 @@ class PhoneOrderInviteServiceTest {
 
         AuthResponseDTO result = service.completeAccount(req, httpRequest);
 
-        assertThat(result.getAccessToken()).isEqualTo("jwt");
+        assertThat(result.getAccessToken()).isNull();
         assertThat(user.getEmail()).isEqualTo("ivan@example.com");
         assertThat(user.getPassword()).isEqualTo("hashed");
         verify(emailVerificationService).consumeToken(eq("email-token"), eq("ivan@example.com"),

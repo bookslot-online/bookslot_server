@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(AuthRestController.class)
-@Import(WebMvcSliceTestConfig.class)
+@Import({WebMvcSliceTestConfig.class, com.panasiuk.pidkati.security.auth.AuthCookieService.class})
 class AuthRestControllerTest {
 
     @Autowired
@@ -107,7 +107,7 @@ class AuthRestControllerTest {
                         .setLastName("Doe");
                 
                 AuthResponseDTO response = new AuthResponseDTO()
-                        .setAccessToken("token123")
+                        .setAccessToken(null)
                         .setUser(null)
                         .setError(null);
                 
@@ -117,7 +117,7 @@ class AuthRestControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"login\":\"newuser\",\"email\":\"new@example.com\",\"password\":\"password123\",\"firstName\":\"John\",\"lastName\":\"Doe\"}"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.accessToken").value("token123"));
+                    .andExpect(jsonPath("$.accessToken").doesNotExist());
             }),
             dynamicTest("return 409 when login is taken", () -> {
                 AuthResponseDTO response = new AuthResponseDTO()
@@ -185,7 +185,7 @@ class AuthRestControllerTest {
         return Stream.of(
             dynamicTest("login successfully with email", () -> {
                 AuthResponseDTO response = new AuthResponseDTO()
-                        .setAccessToken("token123")
+                        .setAccessToken(null)
                         .setUser(null)
                         .setError(null);
                 
@@ -195,11 +195,11 @@ class AuthRestControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"user@example.com\",\"password\":\"password123\"}"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.accessToken").value("token123"));
+                    .andExpect(jsonPath("$.accessToken").doesNotExist());
             }),
             dynamicTest("login successfully with login", () -> {
                 AuthResponseDTO response = new AuthResponseDTO()
-                        .setAccessToken("token123")
+                        .setAccessToken(null)
                         .setUser(null)
                         .setError(null);
                 
@@ -209,11 +209,11 @@ class AuthRestControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"login\":\"user1\",\"password\":\"password123\"}"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.accessToken").value("token123"));
+                    .andExpect(jsonPath("$.accessToken").doesNotExist());
             }),
             dynamicTest("login successfully with phone", () -> {
                 AuthResponseDTO response = new AuthResponseDTO()
-                        .setAccessToken("token123")
+                        .setAccessToken(null)
                         .setUser(null)
                         .setError(null);
 
@@ -223,7 +223,7 @@ class AuthRestControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"phone\":\"+420731484878\",\"password\":\"password123\"}"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.accessToken").value("token123"));
+                    .andExpect(jsonPath("$.accessToken").doesNotExist());
             }),
             dynamicTest("return 401 for invalid credentials", () -> {
                 when(authService.login(any(), any())).thenReturn(null);
@@ -260,6 +260,11 @@ class AuthRestControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"password\":\"password123\"}"))
                     .andExpect(status().isBadRequest());
+            }),
+            dynamicTest("logout clears session cookie", () -> {
+                mockMvc.perform(post("/api/auth/logout"))
+                    .andExpect(status().isNoContent())
+                    .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=0")));
             })
         );
     }

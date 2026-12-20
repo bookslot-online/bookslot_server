@@ -15,6 +15,7 @@ import com.panasiuk.pidkati.service.users.OAuthLoginService;
 import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import com.panasiuk.pidkati.service.users.oauth.OAuthUserInfo;
+import com.panasiuk.pidkati.security.auth.ServletResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -93,7 +94,8 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
         }
 
         AuthSessionContext context = authSessionService.resolveContext(request);
-        AuthResponseDTO session = authSessionService.createSession(user, context).setNewUser(isNewUser);
+        AuthResponseDTO session = authSessionService.createSession(user, context, request, ServletResponses.current())
+            .setNewUser(isNewUser);
         loginAttemptThrottleService.clearOnSuccess(request, email);
         return session;
     }

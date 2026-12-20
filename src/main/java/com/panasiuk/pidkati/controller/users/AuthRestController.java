@@ -6,8 +6,10 @@ import com.panasiuk.pidkati.dto.users.AuthResponseDTO;
 import com.panasiuk.pidkati.dto.users.LoginRequestDTO;
 import com.panasiuk.pidkati.dto.users.RegisterRequestDTO;
 import com.panasiuk.pidkati.dto.users.SessionLimitResponseDTO;
+import com.panasiuk.pidkati.security.auth.AuthCookieService;
 import com.panasiuk.pidkati.service.users.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,7 @@ import java.util.Map;
 public class AuthRestController {
 
     private final AuthService authService;
+    private final AuthCookieService authCookieService;
 
     @GetMapping("/check-availability")
     public Map<String, Boolean> checkAvailability(
@@ -80,6 +83,12 @@ public class AuthRestController {
         }
         
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
+        authCookieService.clear(request, response);
+        return ResponseEntity.noContent().build();
     }
 
 }

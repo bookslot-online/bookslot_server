@@ -3,16 +3,19 @@ package com.panasiuk.pidkati.security.jwt;
 import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.service.users.ActiveSessionService;
+import com.panasiuk.pidkati.security.auth.AuthCookieService;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
 import java.util.Map;
@@ -24,26 +27,31 @@ import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-@SpringBootTest
+@ExtendWith(MockitoExtension.class)
 class JwtAuthenticationFilterTest {
 
-    @Autowired
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    @MockitoBean
+    @Mock
     private JwtTokenService jwtTokenService;
 
-    @MockitoBean
+    @Mock
     private UserRepository userRepository;
 
-    @MockitoBean
+    @Mock
     private ActiveSessionService activeSessionService;
 
+    @BeforeEach
+    void setUpFilter() {
+        jwtAuthenticationFilter = new JwtAuthenticationFilter(
+                jwtTokenService, userRepository, activeSessionService, new AuthCookieService());
+        SecurityContextHolder.clearContext();
+    }
+
     /**
-     * Dynamic tests inside a single {@code @TestFactory} share the same Spring test
-     * instance and therefore the same {@code @MockitoBean} mocks and the shared
-     * {@link SecurityContextHolder}. Resetting both before every case keeps each
-     * scenario isolated.
+     * Dynamic tests inside a single {@code @TestFactory} share the same instance
+     * and {@link SecurityContextHolder}. Resetting both before every case keeps
+     * each scenario isolated.
      */
     private void resetTestState() {
         reset(jwtTokenService, userRepository, activeSessionService);
@@ -56,6 +64,7 @@ class JwtAuthenticationFilterTest {
         user.setActive(true);
         user.setPhone("+380501234567");
         user.setParameters(Map.of("passwordCredentialsEnabled", true));
+        user.setRoles(List.of("USER"));
         return user;
     }
 
@@ -64,6 +73,7 @@ class JwtAuthenticationFilterTest {
         user.setLogin(login);
         user.setActive(true);
         user.setParameters(Map.of("passwordCredentialsEnabled", true));
+        user.setRoles(List.of("USER"));
         return user;
     }
 
@@ -72,8 +82,7 @@ class JwtAuthenticationFilterTest {
         when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer " + token);
         when(jwtTokenService.isValid(token)).thenReturn(true);
         when(jwtTokenService.getLogin(token)).thenReturn(login);
-        when(jwtTokenService.getDeviceId(token)).thenReturn(null);
-        when(jwtTokenService.getRoles(token)).thenReturn(List.of("USER"));
+        lenient().when(jwtTokenService.getDeviceId(token)).thenReturn(null);
         when(userRepository.findById(login)).thenReturn(Optional.of(user));
     }
 
@@ -95,7 +104,6 @@ class JwtAuthenticationFilterTest {
                 when(jwtTokenService.isValid(token)).thenReturn(true);
                 when(jwtTokenService.getLogin(token)).thenReturn(login);
                 when(jwtTokenService.getDeviceId(token)).thenReturn(null);
-                when(jwtTokenService.getRoles(token)).thenReturn(List.of("USER"));
                 when(userRepository.findById(login)).thenReturn(Optional.of(user));
 
                 jwtAuthenticationFilter.doFilterInternal(request, response, chain);
@@ -188,7 +196,6 @@ class JwtAuthenticationFilterTest {
                 when(jwtTokenService.isValid(token)).thenReturn(true);
                 when(jwtTokenService.getLogin(token)).thenReturn(login);
                 when(jwtTokenService.getDeviceId(token)).thenReturn(deviceId);
-                when(jwtTokenService.getRoles(token)).thenReturn(List.of("USER"));
                 when(userRepository.findById(login)).thenReturn(Optional.of(user));
                 when(activeSessionService.sessionExists(login, deviceId)).thenReturn(true);
 
@@ -197,7 +204,7 @@ class JwtAuthenticationFilterTest {
                 verify(activeSessionService).sessionExists(login, deviceId);
                 verify(chain).doFilter(request, response);
             }),
-            dynamicTest("Self-heal session when session does not exist", () -> {
+            dynamicTest("Skip authentication when session does not exist", () -> {
                 resetTestState();
                 HttpServletRequest request = mock(HttpServletRequest.class);
                 HttpServletResponse response = mock(HttpServletResponse.class);
@@ -213,16 +220,67 @@ class JwtAuthenticationFilterTest {
                 when(jwtTokenService.isValid(token)).thenReturn(true);
                 when(jwtTokenService.getLogin(token)).thenReturn(login);
                 when(jwtTokenService.getDeviceId(token)).thenReturn(deviceId);
-                when(jwtTokenService.getRoles(token)).thenReturn(List.of("USER"));
                 when(userRepository.findById(login)).thenReturn(Optional.of(user));
                 when(activeSessionService.sessionExists(login, deviceId)).thenReturn(false);
 
                 jwtAuthenticationFilter.doFilterInternal(request, response, chain);
 
                 verify(activeSessionService).sessionExists(login, deviceId);
-                verify(activeSessionService).createOrUpdateSession(eq(login), eq(deviceId), any(), any(), any());
+                verify(activeSessionService, never()).createOrUpdateSession(any(), any(), any(), any(), any());
                 verify(chain).doFilter(request, response);
+                assertNull(SecurityContextHolder.getContext().getAuthentication());
+            }),
+            dynamicTest("Authenticate from cookie at before Bearer", () -> {
+                resetTestState();
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                HttpServletResponse response = mock(HttpServletResponse.class);
+                FilterChain chain = mock(FilterChain.class);
+
+                String cookieToken = "cookieToken";
+                String login = "user1";
+                User user = completeActiveUser(login);
+                user.setRoles(List.of("USER"));
+
+                when(request.getCookies()).thenReturn(new Cookie[]{new Cookie(AuthCookieService.COOKIE_NAME, cookieToken)});
+                lenient().when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer ignoredBearer");
+                when(jwtTokenService.isValid(cookieToken)).thenReturn(true);
+                when(jwtTokenService.getLogin(cookieToken)).thenReturn(login);
+                when(jwtTokenService.getDeviceId(cookieToken)).thenReturn(null);
+                when(userRepository.findById(login)).thenReturn(Optional.of(user));
+
+                jwtAuthenticationFilter.doFilterInternal(request, response, chain);
+
                 assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+                verify(jwtTokenService).isValid(cookieToken);
+                verify(jwtTokenService, never()).isValid("ignoredBearer");
+                verify(chain).doFilter(request, response);
+            }),
+            dynamicTest("Authorities come from Mongo user roles not JWT claims", () -> {
+                resetTestState();
+                HttpServletRequest request = mock(HttpServletRequest.class);
+                HttpServletResponse response = mock(HttpServletResponse.class);
+                FilterChain chain = mock(FilterChain.class);
+
+                String token = "validToken";
+                String login = "user1";
+                User user = completeActiveUser(login);
+                user.setRoles(List.of("SALON_OWNER"));
+
+                when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer " + token);
+                when(jwtTokenService.isValid(token)).thenReturn(true);
+                when(jwtTokenService.getLogin(token)).thenReturn(login);
+                when(jwtTokenService.getDeviceId(token)).thenReturn(null);
+                when(userRepository.findById(login)).thenReturn(Optional.of(user));
+
+                jwtAuthenticationFilter.doFilterInternal(request, response, chain);
+
+                var authentication = SecurityContextHolder.getContext().getAuthentication();
+                assertNotNull(authentication);
+                assertTrue(authentication.getAuthorities().stream()
+                        .anyMatch(a -> "ROLE_SALON_OWNER".equals(a.getAuthority())));
+                assertFalse(authentication.getAuthorities().stream()
+                        .anyMatch(a -> "ROLE_USER".equals(a.getAuthority())));
+                verify(jwtTokenService, never()).getRoles(any());
             }),
             dynamicTest("Add ROLE_ prefix to roles", () -> {
                 resetTestState();
@@ -239,8 +297,8 @@ class JwtAuthenticationFilterTest {
                 when(jwtTokenService.isValid(token)).thenReturn(true);
                 when(jwtTokenService.getLogin(token)).thenReturn(login);
                 when(jwtTokenService.getDeviceId(token)).thenReturn(null);
-                when(jwtTokenService.getRoles(token)).thenReturn(List.of("USER", "ADMIN"));
                 when(userRepository.findById(login)).thenReturn(Optional.of(user));
+                user.setRoles(List.of("USER", "ADMIN"));
 
                 jwtAuthenticationFilter.doFilterInternal(request, response, chain);
 

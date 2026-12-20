@@ -20,6 +20,7 @@ import com.panasiuk.pidkati.service.bookslot.i18n.RetranslatePolicy;
 import com.panasiuk.pidkati.service.bookslot.i18n.WorkspaceTranslateAllService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
+import com.panasiuk.pidkati.security.auth.ServletResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -217,7 +218,7 @@ public class BookslotOnboardingService {
 
     private String issueToken(User user, HttpServletRequest httpRequest) {
         AuthSessionContext context = authSessionService.resolveContext(httpRequest);
-        AuthResponseDTO session = authSessionService.createSession(user, context);
+        AuthResponseDTO session = authSessionService.createSession(user, context, httpRequest, ServletResponses.current());
         return session.getAccessToken();
     }
 

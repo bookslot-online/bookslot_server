@@ -8,6 +8,7 @@ import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.PasswordPolicyValidator;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import com.panasiuk.pidkati.service.users.UserPasswordSetupService;
+import com.panasiuk.pidkati.security.auth.ServletResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -42,6 +43,6 @@ public class UserPasswordSetupServiceImpl implements UserPasswordSetupService {
         user = userRepository.save(user);
 
         AuthSessionContext context = authSessionService.resolveContext(request);
-        return authSessionService.createSession(user, context);
+        return authSessionService.createSession(user, context, request, ServletResponses.current());
     }
 }

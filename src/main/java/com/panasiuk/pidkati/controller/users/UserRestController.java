@@ -17,6 +17,7 @@ import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
 import com.panasiuk.pidkati.service.users.UserParameterTenantKeys;
 import com.panasiuk.pidkati.service.users.UserPasswordSetupService;
 import com.panasiuk.pidkati.service.users.UserProfileCompletion;
+import com.panasiuk.pidkati.security.auth.ServletResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -84,7 +85,7 @@ public class UserRestController {
             return ResponseEntity.status(403).build();
         }
         AuthSessionContext context = authSessionService.resolveContext(request);
-        AuthResponseDTO response = authSessionService.createSession(user, context);
+        AuthResponseDTO response = authSessionService.createSession(user, context, request, ServletResponses.current());
         return ResponseEntity.ok(response);
     }
 

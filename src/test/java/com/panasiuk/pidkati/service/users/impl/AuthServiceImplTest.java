@@ -47,6 +47,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest
@@ -271,7 +272,7 @@ class AuthServiceImplTest {
                 when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
-                when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
+                when(authSessionService.createSession(any(User.class), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                 
                 User savedUser = new User();
                 savedUser.setLogin("newuser");
@@ -288,10 +289,10 @@ class AuthServiceImplTest {
                 
                 assertNotNull(response);
                 assertNull(response.getError());
-                assertEquals("token123", response.getAccessToken());
+                assertNull(response.getAccessToken());
                 assertNotNull(response.getUser());
                 verify(userRepository).save(any(User.class));
-                verify(authSessionService).createSession(any(User.class), eq(context));
+                verify(authSessionService).createSession(any(User.class), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class));
                 verify(emailVerificationService, never()).consumeToken(any(), any(), any(), any());
                 verify(phoneVerificationService, never()).consumeToken(any(), any(), any(), any());
             }),
@@ -346,7 +347,7 @@ class AuthServiceImplTest {
                 when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
-                when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
+                when(authSessionService.createSession(any(User.class), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                 
                 User savedUser = new User();
                 when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
@@ -394,13 +395,13 @@ class AuthServiceImplTest {
                 when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
-                when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
+                when(authSessionService.createSession(any(User.class), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                 when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
                 AuthResponseDTO response = authService.register(req, request);
 
                 assertNull(response.getError());
-                assertEquals("token123", response.getAccessToken());
+                assertNull(response.getAccessToken());
             }),
             dynamicTest("register without phone when verification is not required", () -> {
                 ReflectionTestUtils.setField(authService, "registerVerificationRequired", false);
@@ -413,7 +414,7 @@ class AuthServiceImplTest {
                 when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
-                when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
+                when(authSessionService.createSession(any(User.class), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                 when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
                     User user = invocation.getArgument(0);
                     assertNull(user.getPhone());
@@ -423,7 +424,7 @@ class AuthServiceImplTest {
                 AuthResponseDTO response = authService.register(req, request);
 
                 assertNull(response.getError());
-                assertEquals("token123", response.getAccessToken());
+                assertNull(response.getAccessToken());
                 verify(userRepository).save(any(User.class));
                 verify(phoneNumberNormalizer, never()).normalize(any());
                 verify(phoneVerificationService, never()).consumeToken(any(), any(), any(), any());
@@ -444,7 +445,7 @@ class AuthServiceImplTest {
                     when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
                     AuthSessionContext context = buildContext();
                     when(authSessionService.resolveContext(request)).thenReturn(context);
-                    when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
+                    when(authSessionService.createSession(any(User.class), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                     when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
                         User user = invocation.getArgument(0);
                         assertNull(user.getPhone());
@@ -454,7 +455,7 @@ class AuthServiceImplTest {
                     AuthResponseDTO response = authService.register(req, request);
 
                     assertNull(response.getError());
-                    assertEquals("token123", response.getAccessToken());
+                    assertNull(response.getAccessToken());
                     verify(emailVerificationService).consumeToken(
                             EMAIL_TOKEN,
                             "new@example.com",
@@ -510,7 +511,7 @@ class AuthServiceImplTest {
                 when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
-                when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(buildAuthResponse());
+                when(authSessionService.createSession(any(User.class), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                 
                 when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
                     User user = invocation.getArgument(0);
@@ -534,7 +535,7 @@ class AuthServiceImplTest {
 
     private AuthResponseDTO buildAuthResponse() {
         return new AuthResponseDTO()
-            .setAccessToken("token123")
+            .setAccessToken(null)
             .setUser(new SanitizedUserDTO())
             .setError(null);
     }
@@ -592,7 +593,7 @@ class AuthServiceImplTest {
                 when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
-                when(authSessionService.createSession(user, context)).thenReturn(buildAuthResponse());
+                when(authSessionService.createSession(eq(user), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                 when(subscriptionCodeRetriever.getUserSubscriptionCode("user1")).thenReturn(null);
                 when(sessionService.hasReachedLimit("user1", null)).thenReturn(false);
                 
@@ -601,9 +602,9 @@ class AuthServiceImplTest {
                 assertNotNull(result);
                 assertTrue(result instanceof AuthResponseDTO);
                 AuthResponseDTO response = (AuthResponseDTO) result;
-                assertEquals("token123", response.getAccessToken());
+                assertNull(response.getAccessToken());
                 assertNull(response.getError());
-                verify(authSessionService).createSession(user, context);
+                verify(authSessionService).createSession(eq(user), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class));
             }),
             dynamicTest("login successfully with phone", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
@@ -624,7 +625,7 @@ class AuthServiceImplTest {
                 when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
-                when(authSessionService.createSession(user, context)).thenReturn(buildAuthResponse());
+                when(authSessionService.createSession(eq(user), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                 when(subscriptionCodeRetriever.getUserSubscriptionCode("user1")).thenReturn(null);
                 when(sessionService.hasReachedLimit("user1", null)).thenReturn(false);
 
@@ -650,7 +651,7 @@ class AuthServiceImplTest {
                 when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
-                when(authSessionService.createSession(user, context)).thenReturn(buildAuthResponse());
+                when(authSessionService.createSession(eq(user), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                 when(subscriptionCodeRetriever.getUserSubscriptionCode("user1")).thenReturn(null);
                 when(sessionService.hasReachedLimit("user1", null)).thenReturn(false);
                 
@@ -776,7 +777,7 @@ class AuthServiceImplTest {
 
                 assertNotNull(result);
                 assertTrue(result instanceof MfaRequiredResponseDTO);
-                verify(authSessionService, never()).createSession(any(User.class), any(AuthSessionContext.class));
+                verify(authSessionService, never()).createSession(any(User.class), any(AuthSessionContext.class), any(), any());
             }),
             dynamicTest("repair MFA state when TOTP secret exists", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
@@ -835,7 +836,7 @@ class AuthServiceImplTest {
                 when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
-                when(authSessionService.createSession(user, context)).thenReturn(buildAuthResponse());
+                when(authSessionService.createSession(eq(user), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                 when(subscriptionCodeRetriever.getUserSubscriptionCode("user1")).thenReturn("BASIC");
                 when(sessionService.hasReachedLimit("user1", "BASIC")).thenReturn(true);
                 when(sessionService.getActiveSessions("user1")).thenReturn(List.of(existingSession));

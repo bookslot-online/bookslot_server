@@ -1,8 +1,10 @@
 package com.panasiuk.pidkati.controller.users;
 
 import com.panasiuk.pidkati.dto.users.ActiveSessionDTO;
+import com.panasiuk.pidkati.security.auth.AuthCookieService;
 import com.panasiuk.pidkati.service.users.SessionManagementService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -20,6 +22,7 @@ import java.util.List;
 public class SessionRestController {
 
     private final SessionManagementService sessionManagementService;
+    private final AuthCookieService authCookieService;
 
     /**
      * Get all active sessions for the current user.
@@ -44,8 +47,10 @@ public class SessionRestController {
     @DeleteMapping("/{deviceId}")
     public ResponseEntity<Void> deleteSession(
             @PathVariable String deviceId,
-            Authentication authentication) {
-        
+            Authentication authentication,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        authCookieService.clear(request, response);
         if (authentication == null || authentication.getName() == null) {
             return ResponseEntity.status(401).build();
         }
@@ -59,7 +64,11 @@ public class SessionRestController {
      * Delete all sessions for the current user (logout from all devices).
      */
     @DeleteMapping
-    public ResponseEntity<Void> deleteAllSessions(Authentication authentication) {
+    public ResponseEntity<Void> deleteAllSessions(
+            Authentication authentication,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        authCookieService.clear(request, response);
         if (authentication == null || authentication.getName() == null) {
             return ResponseEntity.status(401).build();
         }

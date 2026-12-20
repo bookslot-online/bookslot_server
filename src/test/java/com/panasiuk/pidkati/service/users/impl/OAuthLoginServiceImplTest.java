@@ -14,6 +14,7 @@ import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
 import com.panasiuk.pidkati.service.users.oauth.OAuthProvider;
 import com.panasiuk.pidkati.service.users.oauth.OAuthUserInfo;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,6 +27,8 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -85,13 +88,13 @@ class OAuthLoginServiceImplTest {
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         AuthSessionContext context = new AuthSessionContext().setDeviceId("device123");
-        AuthResponseDTO response = new AuthResponseDTO().setAccessToken("token123");
+        AuthResponseDTO response = new AuthResponseDTO().setAccessToken(null).setUser(new com.panasiuk.pidkati.dto.users.SanitizedUserDTO().setLogin("john.doe"));
         when(authSessionService.resolveContext(request)).thenReturn(context);
-        when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(response);
+        when(authSessionService.createSession(any(User.class), eq(context), any(), nullable(HttpServletResponse.class))).thenReturn(response);
 
         Object result = oAuthLoginService.login(userInfo, request);
         assertTrue(result instanceof AuthResponseDTO);
-        assertEquals("token123", ((AuthResponseDTO) result).getAccessToken());
+        assertNull(((AuthResponseDTO) result).getAccessToken());
 
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
@@ -116,13 +119,13 @@ class OAuthLoginServiceImplTest {
         when(userRepository.findByEmail("existing@example.com")).thenReturn(Optional.of(existing));
         when(userRepository.save(existing)).thenReturn(existing);
         AuthSessionContext context = new AuthSessionContext().setDeviceId("device123");
-        AuthResponseDTO response = new AuthResponseDTO().setAccessToken("token123");
+        AuthResponseDTO response = new AuthResponseDTO().setAccessToken(null).setUser(new com.panasiuk.pidkati.dto.users.SanitizedUserDTO().setLogin("existing"));
         when(authSessionService.resolveContext(request)).thenReturn(context);
-        when(authSessionService.createSession(existing, context)).thenReturn(response);
+        when(authSessionService.createSession(eq(existing), eq(context), any(), nullable(HttpServletResponse.class))).thenReturn(response);
 
         Object result = oAuthLoginService.login(userInfo, request);
         assertTrue(result instanceof AuthResponseDTO);
-        assertEquals("token123", ((AuthResponseDTO) result).getAccessToken());
+        assertNull(((AuthResponseDTO) result).getAccessToken());
         verify(userRepository).save(existing);
     }
 
@@ -141,13 +144,13 @@ class OAuthLoginServiceImplTest {
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         AuthSessionContext context = new AuthSessionContext().setDeviceId("device123");
-        AuthResponseDTO response = new AuthResponseDTO().setAccessToken("token123");
+        AuthResponseDTO response = new AuthResponseDTO().setAccessToken(null).setUser(new com.panasiuk.pidkati.dto.users.SanitizedUserDTO().setLogin("john.doe"));
         when(authSessionService.resolveContext(request)).thenReturn(context);
-        when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(response);
+        when(authSessionService.createSession(any(User.class), eq(context), any(), nullable(HttpServletResponse.class))).thenReturn(response);
 
         Object result = oAuthLoginService.login(userInfo, request);
         assertTrue(result instanceof AuthResponseDTO);
-        assertEquals("token123", ((AuthResponseDTO) result).getAccessToken());
+        assertNull(((AuthResponseDTO) result).getAccessToken());
 
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());

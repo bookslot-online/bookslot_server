@@ -23,6 +23,7 @@ import com.panasiuk.pidkati.service.security.TotpService;
 import com.panasiuk.pidkati.service.users.AccountDeletionService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
+import com.panasiuk.pidkati.security.auth.ServletResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -179,7 +180,7 @@ public class MfaChallengeServiceImpl implements MfaChallengeService {
             userRepository.save(user);
             challengeRepository.delete(challenge);
             AuthSessionContext context = authSessionService.resolveContext(httpRequest);
-            AuthResponseDTO response = authSessionService.createSession(user, context);
+            AuthResponseDTO response = authSessionService.createSession(user, context, httpRequest, ServletResponses.current());
             return response.setNewUser(challenge.isNewUser());
         }
     }

@@ -146,20 +146,15 @@ public class OAuthController {
             }
 
             AuthResponseDTO authResponse = (AuthResponseDTO) result;
-            String token = authResponse.getAccessToken();
             boolean isNewUser = authResponse.isNewUser();
-            String login = Objects.requireNonNull(jwtTokenService.getLogin(token), "login");
-            User user = userRepository.findById(login)
+            String login = Objects.requireNonNull(authResponse.getUser(), "user").getLogin();
+            User user = userRepository.findById(Objects.requireNonNull(login, "login"))
                 .orElseThrow(() -> new IllegalStateException("OAuth user not found"));
             boolean sessionReady = UserPasswordCredentials.isEnabled(user)
                 && UserProfileCompletion.isComplete(user);
 
             HttpHeaders headers = new HttpHeaders();
-            if (sessionReady) {
-                headers.add(HttpHeaders.SET_COOKIE, buildCookie(request, COOKIE_TOKEN, token, TOKEN_COOKIE_TTL_SECONDS, true).toString());
-            } else {
-                headers.add(HttpHeaders.SET_COOKIE, clearCookie(request, COOKIE_TOKEN).toString());
-            }
+            headers.add(HttpHeaders.SET_COOKIE, clearCookie(request, COOKIE_TOKEN).toString());
             if (isNewUser) {
                 headers.add(HttpHeaders.SET_COOKIE, buildCookie(request, COOKIE_NEW_USER, "true", TOKEN_COOKIE_TTL_SECONDS, true).toString());
             }
@@ -167,7 +162,7 @@ public class OAuthController {
             headers.add(HttpHeaders.SET_COOKIE, clearCookie(request, COOKIE_NONCE).toString());
             headers.add(HttpHeaders.SET_COOKIE, clearCookie(request, COOKIE_NEXT).toString());
 
-            String redirectUrl = buildFrontendCallbackUrl(request, next, token, isNewUser, !sessionReady);
+            String redirectUrl = buildFrontendCallbackUrl(request, next, null, isNewUser, false);
             headers.add(HttpHeaders.LOCATION, redirectUrl);
             log.info("OAuth login succeeded for provider {}. Redirecting to frontend callback.", oauthProvider.getId());
             return new ResponseEntity<>(headers, HttpStatus.FOUND);
@@ -306,7 +301,7 @@ public class OAuthController {
         String sanitizedNext = sanitizeNext(next);
         boolean allowTokenInQuery = shouldExposeTokenInQuery(request) || forceTokenInQuery;
         String baseUrl = oauthProperties.getFrontendUrl() + "/auth/oauth/callback?next=" + urlEncode(sanitizedNext);
-        if (!allowTokenInQuery) {
+        if (!allowTokenInQuery || token == null || token.isBlank()) {
             return baseUrl;
         }
         String url = baseUrl + "&" + QUERY_TOKEN + "=" + urlEncode(token);

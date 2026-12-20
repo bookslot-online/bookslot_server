@@ -21,6 +21,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -54,13 +55,13 @@ class UserPasswordSetupServiceImplTest {
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         AuthSessionContext context = new AuthSessionContext().setDeviceId("device-1");
-        AuthResponseDTO session = new AuthResponseDTO().setAccessToken("new-token");
+        AuthResponseDTO session = new AuthResponseDTO().setAccessToken(null);
         when(authSessionService.resolveContext(request)).thenReturn(context);
-        when(authSessionService.createSession(any(User.class), eq(context))).thenReturn(session);
+        when(authSessionService.createSession(any(User.class), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(session);
 
         AuthResponseDTO result = userPasswordSetupService.setupInitialPassword("oauth-user", "Secret1!", request);
 
-        assertEquals("new-token", result.getAccessToken());
+        assertNull(result.getAccessToken());
         assertTrue(UserPasswordCredentials.isEnabled(user));
         verify(userRepository).save(user);
     }

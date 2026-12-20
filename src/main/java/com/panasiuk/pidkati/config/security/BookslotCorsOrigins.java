@@ -9,15 +9,33 @@ public final class BookslotCorsOrigins {
     }
 
     public static List<String> patterns(boolean allowDevTunnels) {
+        return patterns(allowDevTunnels, true);
+    }
+
+    public static List<String> patterns(boolean allowDevTunnels, boolean includeLocalhost) {
         List<String> origins = new ArrayList<>();
         origins.add("https://bookslot.online");
         origins.add("https://*.bookslot.online");
-        origins.add("http://localhost:3000");
-        origins.add("http://*.localhost:3000");
+        if (includeLocalhost) {
+            origins.add("http://localhost:3000");
+            origins.add("http://*.localhost:3000");
+        }
         if (allowDevTunnels) {
             origins.add("https://*.ngrok-free.dev");
             origins.add("https://*.trycloudflare.com");
         }
         return List.copyOf(origins);
+    }
+
+    public static List<String> allowedHeaders() {
+        return List.of(
+                "Authorization",
+                "Content-Type",
+                "Accept",
+                "Origin",
+                "X-Requested-With",
+                "Idempotency-Key",
+                "X-XSRF-TOKEN"
+        );
     }
 }

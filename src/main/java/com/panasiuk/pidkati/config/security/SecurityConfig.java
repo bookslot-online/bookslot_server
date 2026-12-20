@@ -16,6 +16,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.web.cors.*;
 
 import java.util.Arrays;
@@ -37,7 +38,9 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .cors(Customizer.withDefaults())
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .ignoringRequestMatchers("/api/v1/stripe/webhook"))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authz -> authz
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -63,11 +66,12 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${app.cors.allow-dev-tunnels:false}") boolean allowDevTunnels) {
+            @Value("${app.cors.allow-dev-tunnels:false}") boolean allowDevTunnels,
+            @Value("${app.cors.include-localhost:true}") boolean includeLocalhost) {
         CorsConfiguration cfg = new CorsConfiguration();
-        cfg.setAllowedOriginPatterns(BookslotCorsOrigins.patterns(allowDevTunnels));
+        cfg.setAllowedOriginPatterns(BookslotCorsOrigins.patterns(allowDevTunnels, includeLocalhost));
         cfg.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        cfg.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With", "Idempotency-Key"));
+        cfg.setAllowedHeaders(BookslotCorsOrigins.allowedHeaders());
         cfg.setExposedHeaders(Arrays.asList("Authorization", "Content-Type", "Retry-After"));
         cfg.setAllowCredentials(true);
         cfg.setMaxAge(3600L);

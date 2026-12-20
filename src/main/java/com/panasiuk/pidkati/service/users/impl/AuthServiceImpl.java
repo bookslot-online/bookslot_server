@@ -31,6 +31,7 @@ import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.PasswordPolicyValidator;
 import com.panasiuk.pidkati.service.users.UserEmailLookup;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
+import com.panasiuk.pidkati.security.auth.ServletResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -273,7 +274,7 @@ public class AuthServiceImpl implements AuthService {
         availabilityCheckCache.markUserTaken(user);
 
         AuthSessionContext context = authSessionService.resolveContext(request);
-        AuthResponseDTO response = authSessionService.createSession(user, context);
+        AuthResponseDTO response = authSessionService.createSession(user, context, request, ServletResponses.current());
         return response.setNewUser(true);
     }
 
@@ -381,7 +382,7 @@ public class AuthServiceImpl implements AuthService {
             return mfaChallengeService.createChallenge(user, false);
         }
 
-        return authSessionService.createSession(user, context);
+        return authSessionService.createSession(user, context, request, ServletResponses.current());
     }
 
     private String loginThrottleIdentifier(LoginRequestDTO req) {

@@ -17,6 +17,7 @@ import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
 import com.panasiuk.pidkati.service.users.AvailabilityCheckCache;
 import com.panasiuk.pidkati.service.users.UserPasswordCredentials;
+import com.panasiuk.pidkati.security.auth.ServletResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -150,7 +151,7 @@ public class PhoneOrderInviteService {
         tokenRepository.save(token);
 
         AuthSessionContext context = authSessionService.resolveContext(httpRequest);
-        return authSessionService.createSession(saved, context).setNewUser(true);
+        return authSessionService.createSession(saved, context, httpRequest, ServletResponses.current()).setNewUser(true);
     }
 
     private PhoneOrderAccountInviteToken requireValidToken(String tokenValue) {

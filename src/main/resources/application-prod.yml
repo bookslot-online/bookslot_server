@@ -36,6 +36,7 @@ spring:
 app:
   cors:
     allow-dev-tunnels: false
+    include-localhost: false
   jwt:
     secret: ${JWT_SECRET}
     access-ttl-seconds: ${JWT_TTL_SECONDS:36000}

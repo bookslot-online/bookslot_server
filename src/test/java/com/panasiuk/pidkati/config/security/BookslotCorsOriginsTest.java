@@ -11,18 +11,30 @@ class BookslotCorsOriginsTest {
 
     @Test
     void productionOriginsExcludeTunnels() {
-        List<String> origins = BookslotCorsOrigins.patterns(false);
+        List<String> origins = BookslotCorsOrigins.patterns(false, false);
         assertTrue(origins.contains("https://bookslot.online"));
         assertTrue(origins.contains("https://*.bookslot.online"));
-        assertTrue(origins.contains("http://localhost:3000"));
         assertFalse(origins.stream().anyMatch(o -> o.contains("ngrok") || o.contains("trycloudflare")));
         assertFalse(origins.stream().anyMatch(o -> o.contains("astrid-synecdochical-raina")));
     }
 
     @Test
-    void devOriginsAllowTunnels() {
-        List<String> origins = BookslotCorsOrigins.patterns(true);
+    void productionOriginsExcludeLocalhost() {
+        List<String> origins = BookslotCorsOrigins.patterns(false, false);
+        assertFalse(origins.stream().anyMatch(o -> o.contains("localhost")));
+    }
+
+    @Test
+    void allowedHeadersIncludeCsrf() {
+        assertTrue(BookslotCorsOrigins.allowedHeaders().contains("X-XSRF-TOKEN"));
+    }
+
+    @Test
+    void devOriginsAllowTunnelsAndLocalhost() {
+        List<String> origins = BookslotCorsOrigins.patterns(true, true);
         assertTrue(origins.contains("https://*.ngrok-free.dev"));
         assertTrue(origins.contains("https://*.trycloudflare.com"));
+        assertTrue(origins.contains("http://localhost:3000"));
+        assertTrue(origins.contains("http://*.localhost:3000"));
     }
 }

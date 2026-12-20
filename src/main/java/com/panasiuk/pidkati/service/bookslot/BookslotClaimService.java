@@ -14,6 +14,7 @@ import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.service.bookslot.billing.BookslotBillingService;
 import com.panasiuk.pidkati.service.users.AuthSessionContext;
 import com.panasiuk.pidkati.service.users.AuthSessionService;
+import com.panasiuk.pidkati.security.auth.ServletResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -209,7 +210,7 @@ public class BookslotClaimService {
 
     private String issueToken(User user, HttpServletRequest httpRequest) {
         AuthSessionContext context = authSessionService.resolveContext(httpRequest);
-        AuthResponseDTO session = authSessionService.createSession(user, context);
+        AuthResponseDTO session = authSessionService.createSession(user, context, httpRequest, ServletResponses.current());
         return session.getAccessToken();
     }
 

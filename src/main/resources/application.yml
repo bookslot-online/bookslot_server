@@ -42,6 +42,7 @@ gemini:
 app:
   cors:
     allow-dev-tunnels: false
+    include-localhost: true
   captcha:
     enabled: ${CAPTCHA_ENABLED:false}
     site-key: ${CAPTCHA_SITE_KEY:}
