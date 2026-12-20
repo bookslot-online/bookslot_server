@@ -29,4 +29,26 @@ class PublicEndpointPolicyTest {
         assertFalse(PublicEndpointPolicy.isPublic("POST", "/api/v1/bookslot/public/treatments"));
         assertFalse(PublicEndpointPolicy.isPublic("DELETE", "/api/v1/bookslot/public/reservations/r1"));
     }
+
+    @Test
+    void csrfIgnoredForAnonymousSessionIssuingAuthAndStripeWebhook() {
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/v1/stripe/webhook"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/login"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/register"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/password-reset/request"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/oauth/google/callback"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/oauth/apple/callback"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/oauth/google/start"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/captcha"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/captcha/verify"));
+    }
+
+    @Test
+    void csrfRequiredForAuthenticatedApiMutationsAndLogout() {
+        assertFalse(PublicEndpointPolicy.csrfIgnored("/api/v1/users/me"));
+        assertFalse(PublicEndpointPolicy.csrfIgnored("/api/v1/users/sessions"));
+        assertFalse(PublicEndpointPolicy.csrfIgnored("/api/auth/logout"));
+        assertFalse(PublicEndpointPolicy.csrfIgnored("/api/auth/password-reset/confirm"));
+        assertFalse(PublicEndpointPolicy.csrfIgnored("/api/log"));
+    }
 }

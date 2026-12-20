@@ -216,7 +216,7 @@ public class OAuthController {
 
         boolean isNewUser = "true".equalsIgnoreCase(readCookie(request, COOKIE_NEW_USER));
         AuthResponseDTO response = new AuthResponseDTO()
-            .setAccessToken(token)
+            .setAccessToken(null)
             .setUser(SanitizedUserDTO.from(userOpt.get()))
             .setError(null)
             .setNewUser(isNewUser);

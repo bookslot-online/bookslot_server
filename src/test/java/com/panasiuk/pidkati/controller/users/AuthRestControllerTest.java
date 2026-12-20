@@ -4,7 +4,9 @@ import com.panasiuk.pidkati.config.WebMvcSliceTestConfig;
 import com.panasiuk.pidkati.dto.users.AuthResponseDTO;
 import com.panasiuk.pidkati.dto.users.RegisterRequestDTO;
 import com.panasiuk.pidkati.dto.users.SessionLimitResponseDTO;
+import com.panasiuk.pidkati.security.jwt.JwtTokenService;
 import com.panasiuk.pidkati.service.users.AuthService;
+import com.panasiuk.pidkati.service.users.SessionManagementService;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,13 +16,18 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import jakarta.servlet.http.Cookie;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -34,6 +41,12 @@ class AuthRestControllerTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private SessionManagementService sessionManagementService;
+
+    @MockitoBean
+    private JwtTokenService jwtTokenService;
 
     @TestFactory
     Stream<DynamicTest> testCheckAvailability() {
@@ -262,9 +275,35 @@ class AuthRestControllerTest {
                     .andExpect(status().isBadRequest());
             }),
             dynamicTest("logout clears session cookie", () -> {
+                reset(sessionManagementService, jwtTokenService);
                 mockMvc.perform(post("/api/auth/logout"))
                     .andExpect(status().isNoContent())
                     .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=0")));
+            }),
+            dynamicTest("unauthenticated logout still clears at cookie and is not 401", () -> {
+                reset(sessionManagementService, jwtTokenService);
+                mockMvc.perform(post("/api/auth/logout")
+                        .cookie(new Cookie("at", "stale-jwt")))
+                    .andExpect(status().isNoContent())
+                    .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.allOf(
+                            org.hamcrest.Matchers.containsString("at="),
+                            org.hamcrest.Matchers.containsString("Max-Age=0"))));
+                verify(sessionManagementService, never()).deleteSession(any(), any());
+                verify(sessionManagementService, never()).deleteAllSessions(any());
+            }),
+            dynamicTest("authenticated logout clears cookie and deletes mongo session", () -> {
+                reset(sessionManagementService, jwtTokenService);
+                org.springframework.security.core.Authentication auth =
+                        org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+                                .authenticated("user1", null, List.of());
+                when(jwtTokenService.getDeviceId("live-jwt")).thenReturn("device-9");
+
+                mockMvc.perform(post("/api/auth/logout")
+                        .cookie(new Cookie("at", "live-jwt"))
+                        .with(authentication(auth)))
+                    .andExpect(status().isNoContent())
+                    .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=0")));
+                verify(sessionManagementService).deleteSession("user1", "device-9");
             })
         );
     }

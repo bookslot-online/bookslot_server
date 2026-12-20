@@ -4,6 +4,7 @@ import com.panasiuk.pidkati.config.WebMvcSliceTestConfig;
 import com.panasiuk.pidkati.config.OAuthProperties;
 import com.panasiuk.pidkati.dto.users.OAuthProviderStatusDTO;
 import com.panasiuk.pidkati.dto.users.OAuthProvidersResponseDTO;
+import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.security.jwt.JwtTokenService;
 import com.panasiuk.pidkati.service.users.LoginAttemptThrottleService;
@@ -18,7 +19,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import jakarta.servlet.http.Cookie;
 import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -71,5 +74,25 @@ class OAuthControllerTest {
             .andExpect(jsonPath("$.providers[0].enabled").value(true))
             .andExpect(jsonPath("$.providers[1].id").value("apple"))
             .andExpect(jsonPath("$.providers[1].enabled").value(false));
+    }
+
+    @Test
+    void exchangeSessionDoesNotReturnAccessTokenInJson() throws Exception {
+        User user = new User();
+        user.setLogin("john.doe");
+        user.setEmail("john@example.com");
+        user.setFirstName("John");
+        user.setLastName("Doe");
+        user.setRoles(List.of("USER"));
+        user.setActive(true);
+        when(jwtTokenService.isValid("oauth-jwt")).thenReturn(true);
+        when(jwtTokenService.getLogin("oauth-jwt")).thenReturn("john.doe");
+        when(userRepository.findById("john.doe")).thenReturn(Optional.of(user));
+
+        mockMvc.perform(get("/api/auth/oauth/session")
+                .cookie(new Cookie("oauth_token", "oauth-jwt")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.user.login").value("john.doe"))
+            .andExpect(jsonPath("$.accessToken").doesNotExist());
     }
 }

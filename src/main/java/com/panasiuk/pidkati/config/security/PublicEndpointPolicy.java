@@ -29,6 +29,18 @@ public final class PublicEndpointPolicy {
             "/api/v1/bookslot/public/content-reports"
     };
 
+    /** CSRF ignored: Stripe webhook and anonymous POSTs that issue a session. */
+    public static final String[] CSRF_IGNORED_PATHS = {
+            "/api/v1/stripe/webhook",
+            "/api/auth/login",
+            "/api/auth/register",
+            "/api/auth/password-reset/request",
+            "/api/auth/oauth/*/callback",
+            "/api/auth/oauth/*/start",
+            "/api/auth/captcha",
+            "/api/auth/captcha/**"
+    };
+
     private PublicEndpointPolicy() {
     }
 
@@ -46,6 +58,10 @@ public final class PublicEndpointPolicy {
             return true;
         }
         return false;
+    }
+
+    public static boolean csrfIgnored(String path) {
+        return matchesAny(CSRF_IGNORED_PATHS, path);
     }
 
     private static boolean matchesAny(String[] patterns, String path) {

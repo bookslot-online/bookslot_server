@@ -7,12 +7,16 @@ import com.panasiuk.pidkati.dto.users.LoginRequestDTO;
 import com.panasiuk.pidkati.dto.users.RegisterRequestDTO;
 import com.panasiuk.pidkati.dto.users.SessionLimitResponseDTO;
 import com.panasiuk.pidkati.security.auth.AuthCookieService;
+import com.panasiuk.pidkati.security.jwt.JwtTokenService;
 import com.panasiuk.pidkati.service.users.AuthService;
+import com.panasiuk.pidkati.service.users.SessionManagementService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -25,6 +29,8 @@ public class AuthRestController {
 
     private final AuthService authService;
     private final AuthCookieService authCookieService;
+    private final SessionManagementService sessionManagementService;
+    private final JwtTokenService jwtTokenService;
 
     @GetMapping("/check-availability")
     public Map<String, Boolean> checkAvailability(
@@ -86,8 +92,21 @@ public class AuthRestController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<Void> logout(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            Authentication authentication) {
+        String token = authCookieService.read(request);
         authCookieService.clear(request, response);
+        if (authentication != null
+                && authentication.isAuthenticated()
+                && !(authentication instanceof AnonymousAuthenticationToken)
+                && authentication.getName() != null) {
+            String deviceId = token == null || token.isBlank() ? null : jwtTokenService.getDeviceId(token);
+            if (deviceId != null && !deviceId.isBlank()) {
+                sessionManagementService.deleteSession(authentication.getName(), deviceId);
+            }
+        }
         return ResponseEntity.noContent().build();
     }
 

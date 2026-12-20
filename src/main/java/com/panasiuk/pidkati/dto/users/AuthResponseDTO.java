@@ -1,5 +1,6 @@
 package com.panasiuk.pidkati.dto.users;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -18,6 +19,7 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 public class AuthResponseDTO {
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String accessToken;
     private SanitizedUserDTO user;
     private String error;
