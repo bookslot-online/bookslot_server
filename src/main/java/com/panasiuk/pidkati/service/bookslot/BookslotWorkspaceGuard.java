@@ -47,6 +47,33 @@ public class BookslotWorkspaceGuard {
         return v == null ? null : String.valueOf(v).trim();
     }
 
+    /**
+     * Platform admins may impersonate a tenant via {@code requestedWorkspaceId} (id or host label).
+     * Salon users always stay on their bound workspace.
+     */
+    public String requireAccessibleWorkspaceId(String requestedWorkspaceId) {
+        User user = currentUser();
+        String requested = requestedWorkspaceId == null ? "" : requestedWorkspaceId.trim();
+        if (isPlatformAdmin(user)) {
+            if (!requested.isEmpty()) {
+                assertCanAccessWorkspace(requested);
+                return requested;
+            }
+            String bound = workspaceIdFromUser(user);
+            if (bound == null || bound.isBlank()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found");
+            }
+            assertCanAccessWorkspace(bound);
+            return bound;
+        }
+        String bound = workspaceIdFromUser(user);
+        if (bound == null || bound.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found");
+        }
+        assertCanAccessWorkspace(bound);
+        return bound;
+    }
+
     public User requireCurrentUser() {
         return currentUser();
     }

@@ -126,10 +126,14 @@ public class BookslotBillingService {
     }
 
     public String createCheckout(User user, String successUrl, String cancelUrl) {
+        return createCheckout(user, workspaceIdFromUser(user), successUrl, cancelUrl);
+    }
+
+    public String createCheckout(User user, String workspaceId, String successUrl, String cancelUrl) {
         if (!properties.isPaymentsEnabled()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "payments_not_enabled");
         }
-        BookslotWorkspace workspace = requireWorkspace(workspaceIdFromUser(user));
+        BookslotWorkspace workspace = requireWorkspace(workspaceId);
         if (isComplimentaryAccess(workspace)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "comped_workspace");
         }
@@ -155,10 +159,14 @@ public class BookslotBillingService {
     }
 
     public String createPortal(User user, String returnUrl) {
+        return createPortal(user, workspaceIdFromUser(user), returnUrl);
+    }
+
+    public String createPortal(User user, String workspaceId, String returnUrl) {
         if (!properties.isPaymentsEnabled()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "payments_not_enabled");
         }
-        BookslotWorkspace workspace = requireWorkspace(workspaceIdFromUser(user));
+        BookslotWorkspace workspace = requireWorkspace(workspaceId);
         requireAllowedReturnUrl(returnUrl);
         BookslotSubscription subscription = subscriptionRepository.findByWorkspaceId(workspace.getId()).orElse(null);
         String customerId = subscription == null ? null : subscription.getStripeCustomerId();
@@ -317,7 +325,9 @@ public class BookslotBillingService {
         if (workspaceId == null || workspaceId.isBlank()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found");
         }
-        return workspaceRepository.findById(workspaceId)
+        String key = workspaceId.trim();
+        return workspaceRepository.findById(key)
+                .or(() -> workspaceRepository.findByHostLabel(key))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "workspace_not_found"));
     }
 

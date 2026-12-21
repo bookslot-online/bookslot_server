@@ -568,6 +568,35 @@ class BookslotBillingServiceTest {
     }
 
     @Test
+    void createCheckout_usesRequestedWorkspaceNotUserBinding() {
+        properties.getPriceIds().put("CZK", "price_czk_test");
+        stubPublishedWorkspace("ws_katka-nails-cz", "katka-nails-cz");
+        store.put("ws_katka-nails-cz", new BookslotSubscription()
+                .setWorkspaceId("ws_katka-nails-cz")
+                .setStatus(BookslotBillingStatus.TRIAL)
+                .setTrialEndsAt(T0.plus(Duration.ofDays(14))));
+        when(checkoutPort.createSubscriptionCheckout(any(), any(), any(), any(), any(), any()))
+                .thenReturn(new BookslotBillingCheckoutPort.CheckoutSession(
+                        "https://checkout.stripe.com/c/cs_test", "cs_test", "cus_from_session"));
+        User superadmin = new User().setLogin("super").setEmail("super@example.com");
+
+        String url = service.createCheckout(
+                superadmin,
+                "ws_katka-nails-cz",
+                "http://localhost:3000/admin/billing?checkout=success",
+                "http://localhost:3000/admin/billing?checkout=cancel");
+
+        assertEquals("https://checkout.stripe.com/c/cs_test", url);
+        verify(checkoutPort).createSubscriptionCheckout(
+                eq("ws_katka-nails-cz"),
+                eq("super@example.com"),
+                eq("price_czk_test"),
+                eq("http://localhost:3000/admin/billing?checkout=success"),
+                eq("http://localhost:3000/admin/billing?checkout=cancel"),
+                isNull());
+    }
+
+    @Test
     void createCheckout_paymentsDisabled_returns503WithoutCallingPort() {
         properties.setPaymentsEnabled(false);
         stubPublishedWorkspace("ws_marianails", "marianails");

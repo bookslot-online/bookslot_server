@@ -84,6 +84,39 @@ class BookslotWorkspaceGuardTest {
     }
 
     @Test
+    void platformAdminUsesRequestedWorkspaceWhenUserHasNone() {
+        User admin = new User().setLogin("super").setRoles(List.of("SUPERADMIN"));
+        when(userRepository.findById("super")).thenReturn(Optional.of(admin));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("super", "n", List.of(new SimpleGrantedAuthority("ROLE_SUPERADMIN"))));
+        BookslotWorkspaceGuard guard = new BookslotWorkspaceGuard(userRepository);
+        assertEquals("ws_katka-nails-cz", guard.requireAccessibleWorkspaceId("ws_katka-nails-cz"));
+        assertEquals("katka-nails-cz", guard.requireAccessibleWorkspaceId("katka-nails-cz"));
+    }
+
+    @Test
+    void platformAdminWithoutRequestedOrBoundWorkspaceIsNotFound() {
+        User admin = new User().setLogin("super").setRoles(List.of("SUPERADMIN"));
+        when(userRepository.findById("super")).thenReturn(Optional.of(admin));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("super", "n", List.of(new SimpleGrantedAuthority("ROLE_SUPERADMIN"))));
+        BookslotWorkspaceGuard guard = new BookslotWorkspaceGuard(userRepository);
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> guard.requireAccessibleWorkspaceId("  "));
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        assertEquals("workspace_not_found", ex.getReason());
+    }
+
+    @Test
+    void salonOwnerIgnoresRequestedWorkspaceAndUsesBound() {
+        User owner = new User().setLogin("maria").setParameters(Map.of("workspaceId", "ws_a"));
+        when(userRepository.findById("maria")).thenReturn(Optional.of(owner));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("maria", "n", List.of(new SimpleGrantedAuthority("ROLE_SALON_OWNER"))));
+        BookslotWorkspaceGuard guard = new BookslotWorkspaceGuard(userRepository);
+        assertEquals("ws_a", guard.requireAccessibleWorkspaceId("ws_other"));
+    }
+
+    @Test
     void missingAuthIsUnauthorized() {
         BookslotWorkspaceGuard guard = new BookslotWorkspaceGuard(userRepository);
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> guard.assertCanAccessWorkspace("ws_a"));
