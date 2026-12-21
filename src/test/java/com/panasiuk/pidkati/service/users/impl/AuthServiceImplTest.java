@@ -2,7 +2,6 @@ package com.panasiuk.pidkati.service.users.impl;
 
 import com.panasiuk.pidkati.common.utils.DeviceUtils;
 import com.panasiuk.pidkati.common.utils.SubscriptionCodeRetriever;
-import com.panasiuk.pidkati.dto.mfa.MfaRequiredResponseDTO;
 import com.panasiuk.pidkati.dto.users.AuthResponseDTO;
 import com.panasiuk.pidkati.dto.users.LoginRequestDTO;
 import com.panasiuk.pidkati.dto.users.RegisterRequestDTO;
@@ -813,18 +812,16 @@ class AuthServiceImplTest {
                 when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
+                when(authSessionService.createSession(eq(user), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                 when(subscriptionCodeRetriever.getUserSubscriptionCode("user1")).thenReturn(null);
                 when(sessionService.hasReachedLimit("user1", null)).thenReturn(false);
-                when(mfaChallengeService.createChallenge(user, false))
-                    .thenReturn(new MfaRequiredResponseDTO()
-                        .setChallengeId("challenge-1")
-                        .setMethod(MfaMethod.TOTP));
 
                 Object result = authService.login(req, request);
 
                 assertNotNull(result);
-                assertTrue(result instanceof MfaRequiredResponseDTO);
-                verify(authSessionService, never()).createSession(any(User.class), any(AuthSessionContext.class), any(), any());
+                assertTrue(result instanceof AuthResponseDTO);
+                verify(mfaChallengeService, never()).createChallenge(any(), anyBoolean());
+                verify(authSessionService).createSession(eq(user), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class));
             }),
             dynamicTest("repair MFA state when TOTP secret exists", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()
@@ -844,24 +841,22 @@ class AuthServiceImplTest {
                 user.setMfa(mfaSettings);
 
                 when(userRepository.findById("user1")).thenReturn(Optional.of(user));
-                when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
                 when(passwordEncoder.matches(VALID_PASSWORD, "encodedPassword")).thenReturn(true);
                 AuthSessionContext context = buildContext();
                 when(authSessionService.resolveContext(request)).thenReturn(context);
+                when(authSessionService.createSession(eq(user), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class))).thenReturn(buildAuthResponse());
                 when(subscriptionCodeRetriever.getUserSubscriptionCode("user1")).thenReturn(null);
                 when(sessionService.hasReachedLimit("user1", null)).thenReturn(false);
-                when(mfaChallengeService.createChallenge(user, false))
-                    .thenReturn(new MfaRequiredResponseDTO()
-                        .setChallengeId("challenge-2")
-                        .setMethod(MfaMethod.TOTP));
 
                 Object result = authService.login(req, request);
 
                 assertNotNull(result);
-                assertTrue(result instanceof MfaRequiredResponseDTO);
-                assertTrue(user.getMfa().isEnabled());
-                assertEquals(MfaMethod.TOTP, user.getMfa().getMethod());
-                verify(userRepository).save(user);
+                assertTrue(result instanceof AuthResponseDTO);
+                assertFalse(user.getMfa().isEnabled());
+                assertNull(user.getMfa().getMethod());
+                verify(mfaChallengeService, never()).createChallenge(any(), anyBoolean());
+                verify(authSessionService).createSession(eq(user), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class));
+                verify(userRepository, never()).save(user);
             }),
             dynamicTest("allow login when limit reached but device has existing session", () -> {
                 LoginRequestDTO req = new LoginRequestDTO()

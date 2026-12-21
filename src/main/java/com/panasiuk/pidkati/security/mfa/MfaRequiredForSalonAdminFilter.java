@@ -67,20 +67,12 @@ public class MfaRequiredForSalonAdminFilter extends OncePerRequestFilter {
         );
     }
 
+    /**
+     * MFA enforcement for salon/admin APIs is temporarily off so owners can use
+     * admin endpoints without TOTP. Restore path matching here to re-enable.
+     */
     static boolean requiresSalonAdminMfa(String path) {
-        if (path == null) {
-            return false;
-        }
-        if (isMfaEnrollmentPath(path)) {
-            return false;
-        }
-        if (path.startsWith("/api/v1/bookslot/public/")) {
-            return false;
-        }
-        if (path.startsWith("/api/v1/bookslot/platform/")) {
-            return false;
-        }
-        return path.startsWith("/api/v1/bookslot/");
+        return false;
     }
 
     static boolean isMfaEnrollmentPath(String path) {

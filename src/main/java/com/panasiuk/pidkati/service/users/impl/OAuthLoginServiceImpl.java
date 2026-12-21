@@ -1,8 +1,6 @@
 package com.panasiuk.pidkati.service.users.impl;
 
 import com.panasiuk.pidkati.dto.users.AuthResponseDTO;
-import com.panasiuk.pidkati.model.security.MfaMethod;
-import com.panasiuk.pidkati.model.security.UserMfaSettings;
 import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import com.panasiuk.pidkati.service.security.MfaChallengeService;
@@ -115,27 +113,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
     }
 
     private boolean isMfaRequired(User user) {
-        UserMfaSettings mfa = user.getMfa();
-        if (mfa == null) {
-            return false;
-        }
-        boolean hasTotpSecret = mfa.getTotpSecret() != null && !mfa.getTotpSecret().isBlank();
-        boolean changed = false;
-        if (mfa.getMethod() == null && hasTotpSecret) {
-            mfa.setMethod(MfaMethod.TOTP);
-            changed = true;
-        }
-        if (mfa.getMethod() != null && !mfa.isEnabled()) {
-            mfa.setEnabled(true);
-            changed = true;
-        }
-        if (mfa.getMethod() == null && mfa.isEnabled()) {
-            throw new IllegalArgumentException("MFA configuration is incomplete");
-        }
-        if (changed) {
-            userRepository.save(user);
-        }
-        return mfa.isEnabled() && mfa.getMethod() != null;
+        return false;
     }
 
     private void validateUserInfo(OAuthUserInfo userInfo) {

@@ -1,8 +1,5 @@
 package com.panasiuk.pidkati.security.mfa;
 
-import com.panasiuk.pidkati.model.security.MfaMethod;
-import com.panasiuk.pidkati.model.security.UserMfaSettings;
-import com.panasiuk.pidkati.model.users.User;
 import com.panasiuk.pidkati.repository.users.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,12 +13,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.util.List;
-import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,12 +32,10 @@ class MfaRequiredForSalonAdminFilterTest {
     private FilterChain chain;
 
     private MfaRequiredForSalonAdminFilter filter;
-    private StringWriter body;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() {
         filter = new MfaRequiredForSalonAdminFilter(userRepository);
-        body = new StringWriter();
         SecurityContextHolder.clearContext();
     }
 
@@ -54,20 +45,16 @@ class MfaRequiredForSalonAdminFilterTest {
     }
 
     @Test
-    void salonOwnerWithoutMfa_onBookslotAdmin_returns403MfaRequired() throws Exception {
+    void salonOwnerWithoutMfa_onBookslotAdmin_continues() throws Exception {
         when(request.getRequestURI()).thenReturn("/api/v1/bookslot/admin/workspaces");
         when(request.getContextPath()).thenReturn("");
         authenticate("owner");
-        when(userRepository.findById("owner")).thenReturn(Optional.of(
-            new User().setLogin("owner").setRoles(List.of("SALON_OWNER"))
-        ));
-        when(response.getWriter()).thenReturn(new PrintWriter(body));
 
         filter.doFilter(request, response, chain);
 
-        verify(chain, never()).doFilter(request, response);
-        verify(response).setStatus(403);
-        assertTrue(body.toString().contains("MFA_REQUIRED"));
+        verify(chain).doFilter(request, response);
+        verify(response, never()).setStatus(403);
+        verify(userRepository, never()).findById("owner");
     }
 
     @Test
@@ -75,12 +62,6 @@ class MfaRequiredForSalonAdminFilterTest {
         when(request.getRequestURI()).thenReturn("/api/v1/bookslot/admin/workspaces");
         when(request.getContextPath()).thenReturn("");
         authenticate("owner");
-        when(userRepository.findById("owner")).thenReturn(Optional.of(
-            new User()
-                .setLogin("owner")
-                .setRoles(List.of("SALON_OWNER"))
-                .setMfa(new UserMfaSettings().setEnabled(true).setMethod(MfaMethod.TOTP))
-        ));
 
         filter.doFilter(request, response, chain);
 
@@ -128,9 +109,6 @@ class MfaRequiredForSalonAdminFilterTest {
         when(request.getRequestURI()).thenReturn("/api/v1/bookslot/admin/workspaces");
         when(request.getContextPath()).thenReturn("");
         authenticate("patron");
-        when(userRepository.findById("patron")).thenReturn(Optional.of(
-            new User().setLogin("patron").setRoles(List.of("USER"))
-        ));
 
         filter.doFilter(request, response, chain);
 
