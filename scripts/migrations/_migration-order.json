@@ -1,0 +1,202 @@
+{
+  "comment": "Sets migrated from legacy appear first in catalog, in the order the user submits URLs. nextSortOrder is the slot for the next new set.",
+  "nextSortOrder": 38,
+  "migratedSets": [
+    {
+      "id": "set_ahojLetoDarek",
+      "sortOrder": 0,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-set-ahoj-leto-darek-p2690c57c74/"
+    },
+    {
+      "id": "set_summerBox15kgRollZdarma",
+      "sortOrder": 1,
+      "legacyUrl": "https://praha.sushiboss.cz/summer-box-1-5-kg-roll-zdarma-p2691c57c73/"
+    },
+    {
+      "id": "set_cervna13kg",
+      "sortOrder": 2,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-set-cervna-1-3-kg-p2674c57c72/"
+    },
+    {
+      "id": "set_chillVibe1kg",
+      "sortOrder": 3,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-set-chill-vibe-1-kg-p2692c57c72/"
+    },
+    {
+      "id": "set_zapecenyBeachBox12kg",
+      "sortOrder": 4,
+      "legacyUrl": "https://praha.sushiboss.cz/zapeceny-beach-box-1-2-kg-p2678c57c74/"
+    },
+    {
+      "id": "set_sushiRybiLiga",
+      "sortOrder": 5,
+      "legacyUrl": "https://praha.sushiboss.cz/set-sushi-rybi-liga-p2680c57c72/"
+    },
+    {
+      "id": "set_sushiBoxMagic",
+      "sortOrder": 6,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-box-magic-p2664c57c72/"
+    },
+    {
+      "id": "set_lotsOfFish11kg",
+      "sortOrder": 7,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-set-lots-of-fish-1-1-kg-p2633c57c72/"
+    },
+    {
+      "id": "set_filaVTrendu15kg",
+      "sortOrder": 8,
+      "legacyUrl": "https://praha.sushiboss.cz/set-fila-v-trendu-1-5-kg-p2630c57c73/"
+    },
+    {
+      "id": "set_philaBoomBox",
+      "sortOrder": 9,
+      "legacyUrl": "https://praha.sushiboss.cz/phila-boom-box-set-p2666c57c72/"
+    },
+    {
+      "id": "set_proVsedniDen13kg",
+      "sortOrder": 9,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-set-pro-vsedni-den-1-3-kg-p2656c57c73/"
+    },
+    {
+      "id": "set_sushiBoxPro2",
+      "sortOrder": 10,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-set-box-pro-2-p2686c57c72/"
+    },
+    {
+      "id": "set_lava12kg",
+      "sortOrder": 11,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-set-lava-1-2-kg-p2688c57c74/"
+    },
+    {
+      "id": "set_teplaVecere14kg",
+      "sortOrder": 12,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-set-tepla-vecere-1-4-kg-p2685c57c74/"
+    },
+    {
+      "id": "set_morskaDobrodruzstvi",
+      "sortOrder": 13,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-set-morska-dobrodruzstvi-p2635c57c72/"
+    },
+    {
+      "id": "set_hotFila",
+      "sortOrder": 14,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-set-hot-fila-p2651c57c73/"
+    },
+    {
+      "id": "set_bossParty2kg",
+      "sortOrder": 15,
+      "legacyUrl": "https://praha.sushiboss.cz/set-boss-party-2-kg-p2558c57c73/"
+    },
+    {
+      "id": "set_doubleFish",
+      "sortOrder": 16,
+      "legacyUrl": "https://praha.sushiboss.cz/set-double-fish-p2270c57c72/"
+    },
+    {
+      "id": "set_sushiSigma",
+      "sortOrder": 17,
+      "legacyUrl": "https://praha.sushiboss.cz/set-sushi-sigma-1-3-kg-p2670c89/"
+    },
+    {
+      "id": "set_velkaParta2kg",
+      "sortOrder": 18,
+      "legacyUrl": "https://praha.sushiboss.cz/set-velka-parta-2-kg-p2671c89/",
+      "note": "Slot 4 until Chill Vibe (slot 3) is applied; then Velká párta stays at 4"
+    },
+    {
+      "id": "set_sushiSada1kgProRelaxaci",
+      "sortOrder": 19,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-sada-1-kg-pro-relaxaci-p2668c89/"
+    },
+    {
+      "id": "set_pecenaTrojka",
+      "sortOrder": 20,
+      "legacyUrl": "https://praha.sushiboss.cz/pecena-trojka-set-p2590c57c74/"
+    },
+    {
+      "id": "set_proPar",
+      "sortOrder": 21,
+      "legacyUrl": "https://praha.sushiboss.cz/set-pro-par-p2474c57c71/"
+    },
+    {
+      "id": "set_sushiPraha15kg",
+      "sortOrder": 22,
+      "legacyUrl": "https://praha.sushiboss.cz/set-sushi-praha1-5-kg-p2641c57c74/"
+    },
+    {
+      "id": "set_fishFila1kg",
+      "sortOrder": 23,
+      "legacyUrl": "https://praha.sushiboss.cz/set-fish-fila-1-kg-p2499c57c72/"
+    },
+    {
+      "id": "set_myQueen16kg",
+      "sortOrder": 24,
+      "legacyUrl": "https://praha.sushiboss.cz/set-my-queen-1-6-kg-p2443c57c73/"
+    },
+    {
+      "id": "set_philadelphia",
+      "sortOrder": 25,
+      "legacyUrl": "https://praha.sushiboss.cz/set-philadelphia-1-4-kg-p2318c57c73/"
+    },
+    {
+      "id": "set_rodinnyCas19kg",
+      "sortOrder": 26,
+      "legacyUrl": "https://praha.sushiboss.cz/set-rodinny-cas-1-9-kg-p2501c57c73/"
+    },
+    {
+      "id": "set_horkyHot",
+      "sortOrder": 27,
+      "legacyUrl": "https://praha.sushiboss.cz/horky-hot-set-p2280c57c74/"
+    },
+    {
+      "id": "set_horkySet",
+      "sortOrder": 28,
+      "legacyUrl": "https://praha.sushiboss.cz/horky-set-p729c57c71/"
+    },
+    {
+      "id": "set_bombastickyVecer21kg",
+      "sortOrder": 29,
+      "legacyUrl": "https://praha.sushiboss.cz/set-bombasticky-vecer-2-1-kg-p2644c57c73/"
+    },
+    {
+      "id": "set_makiPaki",
+      "sortOrder": 30,
+      "legacyUrl": "https://praha.sushiboss.cz/set-maki-paki-p2241c57c71/"
+    },
+    {
+      "id": "set_philadelphia5050",
+      "sortOrder": 31,
+      "legacyUrl": "https://praha.sushiboss.cz/set-philadelphia-50-50-p742c57c71/"
+    },
+    {
+      "id": "set_polibMe",
+      "sortOrder": 32,
+      "legacyUrl": "https://praha.sushiboss.cz/set-polib-me-p2500c57c72/"
+    },
+    {
+      "id": "set_sushi2kgHappiness",
+      "sortOrder": 33,
+      "legacyUrl": "https://praha.sushiboss.cz/set-sushi-2-kg-happiness-p2587c57c73/"
+    },
+    {
+      "id": "set_slavnostni2kg",
+      "sortOrder": 34,
+      "legacyUrl": "https://praha.sushiboss.cz/slavnostni-set-2-kg-p2364c57c73/"
+    },
+    {
+      "id": "set_philadelphiaMini",
+      "sortOrder": 35,
+      "legacyUrl": "https://praha.sushiboss.cz/set-philadelphia-mini-p2324c57c71/"
+    },
+    {
+      "id": "set_rande",
+      "sortOrder": 36,
+      "legacyUrl": "https://praha.sushiboss.cz/set-rande-p2438c57c71/"
+    },
+    {
+      "id": "set_hotRollParty13kg",
+      "sortOrder": 37,
+      "legacyUrl": "https://praha.sushiboss.cz/sushi-set-hot-roll-party-1-3-kg-p2687c57c74/"
+    }
+  ]
+}

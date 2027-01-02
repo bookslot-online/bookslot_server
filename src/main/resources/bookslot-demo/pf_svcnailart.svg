@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Nail art placeholder">
+  <rect width="640" height="640" fill="#2a1620"/>
+  <rect x="80" y="80" width="480" height="480" rx="40" fill="#3d2230"/>
+  <circle cx="220" cy="250" r="54" fill="#d4a5a5"/>
+  <circle cx="420" cy="250" r="54" fill="#c9a27a"/>
+  <circle cx="220" cy="430" r="54" fill="#9aada4"/>
+  <circle cx="420" cy="430" r="54" fill="#b8c4cc"/>
+  <rect x="280" y="300" width="80" height="80" rx="12" fill="#f6efe6" opacity="0.85"/>
+</svg>

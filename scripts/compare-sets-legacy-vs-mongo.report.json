@@ -1,0 +1,479 @@
+{
+  "mongoCount": 39,
+  "legacyCount": 39,
+  "commonCount": 39,
+  "weightMismatches": [
+    {
+      "id": "set_bombastickyVecer21kg",
+      "name": "Set Bombastický večer 2,1 kg",
+      "mongo": 2086,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 2086,
+        "page": 20,
+        "json": 2086
+      }
+    },
+    {
+      "id": "set_bossParty2kg",
+      "name": "Set Boss Party 2 kg",
+      "mongo": 1850,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1850,
+        "page": 20,
+        "json": 1850
+      }
+    },
+    {
+      "id": "set_cervencovyLinaRolkaLosos",
+      "name": "Sushi Set \"Červencový\" + Líná rolka z lososa",
+      "mongo": 1100,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1220,
+        "page": 20,
+        "json": 1220
+      }
+    },
+    {
+      "id": "set_chillVibe1kg",
+      "name": "Sushi set „Chill Vibe“ 1 kg",
+      "mongo": 984,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 984,
+        "page": 20,
+        "json": 984
+      }
+    },
+    {
+      "id": "set_doubleFish",
+      "name": "Set Double Fish",
+      "mongo": 966,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 966,
+        "page": 20,
+        "json": 966
+      }
+    },
+    {
+      "id": "set_dovolena",
+      "name": "Sushi set „Dovolená“",
+      "mongo": 1200,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 963,
+        "page": 20,
+        "json": 963
+      }
+    },
+    {
+      "id": "set_filaVTrendu15kg",
+      "name": "Set Fila v trendu 1,5 kg",
+      "mongo": 1488,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1488,
+        "page": 20,
+        "json": 1488
+      }
+    },
+    {
+      "id": "set_fishFila1kg",
+      "name": "Set Fish Fila 1 kg",
+      "mongo": 1006,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1006,
+        "page": 20,
+        "json": 1006
+      }
+    },
+    {
+      "id": "set_horkyHot",
+      "name": "Horký Hot set",
+      "mongo": 773,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 773,
+        "page": 20,
+        "json": 773
+      }
+    },
+    {
+      "id": "set_horkySet",
+      "name": "Horký set",
+      "mongo": 733,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 733,
+        "page": 20,
+        "json": 733
+      }
+    },
+    {
+      "id": "set_hotFila",
+      "name": "Sushi set Hot Fila",
+      "mongo": 1985,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1985,
+        "page": 20,
+        "json": 1985
+      }
+    },
+    {
+      "id": "set_hotRollParty13kg",
+      "name": "Sushi set Hot Roll Party 1,3 kg",
+      "mongo": 1357,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1357,
+        "page": 20,
+        "json": 1357
+      }
+    },
+    {
+      "id": "set_lotsOfFish11kg",
+      "name": "Sushi set Lots of Fish 1,1 kg",
+      "mongo": 1069,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1069,
+        "page": 20,
+        "json": 1069
+      }
+    },
+    {
+      "id": "set_mafian2MiniRollsZdarma",
+      "name": "Set Mafián + 2 mini rolly zdarma",
+      "mongo": 1369,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1369,
+        "page": 20,
+        "json": 1369
+      }
+    },
+    {
+      "id": "set_makiPaki",
+      "name": "Set Maki Paki",
+      "mongo": 450,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 450,
+        "page": 20,
+        "json": 450
+      }
+    },
+    {
+      "id": "set_morskaDobrodruzstvi",
+      "name": "Sushi set Mořská dobrodružství",
+      "mongo": 1292,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1292,
+        "page": 20,
+        "json": 1292
+      }
+    },
+    {
+      "id": "set_myQueen16kg",
+      "name": "Set My Queen 1,6 kg",
+      "mongo": 1607,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1607,
+        "page": 20,
+        "json": 1607
+      }
+    },
+    {
+      "id": "set_pecenaTrojka",
+      "name": "Pečená trojka set",
+      "mongo": 788,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 788,
+        "page": 20,
+        "json": 788
+      }
+    },
+    {
+      "id": "set_pekelny",
+      "name": "Sushi set Pekelný",
+      "mongo": 900,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1061,
+        "page": 20,
+        "json": 1061
+      }
+    },
+    {
+      "id": "set_philadelphia",
+      "name": "Set Philadelphia 1,4 kg",
+      "mongo": 1368,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1368,
+        "page": 20,
+        "json": 1368
+      }
+    },
+    {
+      "id": "set_philadelphia5050",
+      "name": "Set Philadelphia 50 / 50",
+      "mongo": 779,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 779,
+        "page": 20,
+        "json": 779
+      }
+    },
+    {
+      "id": "set_philadelphiaMini",
+      "name": "Set Philadelphia Mini",
+      "mongo": 721,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 721,
+        "page": 20,
+        "json": 721
+      }
+    },
+    {
+      "id": "set_pohodicka1kgDarek",
+      "name": "Set Pohodička 1kg + Dárek: Mini roll Letní",
+      "mongo": 1000,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1157,
+        "page": 20,
+        "json": 1157
+      }
+    },
+    {
+      "id": "set_polibMe",
+      "name": "Set Polib mě",
+      "mongo": 989,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 989,
+        "page": 20,
+        "json": 989
+      }
+    },
+    {
+      "id": "set_proPar",
+      "name": "Set Pro pár",
+      "mongo": 801,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 801,
+        "page": 20,
+        "json": 801
+      }
+    },
+    {
+      "id": "set_rande",
+      "name": "Set Rande",
+      "mongo": 517,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 517,
+        "page": 20,
+        "json": 517
+      }
+    },
+    {
+      "id": "set_rodinnyCas19kg",
+      "name": "Set Rodinný čas 1,9 kg",
+      "mongo": 1919,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1919,
+        "page": 20,
+        "json": 1919
+      }
+    },
+    {
+      "id": "set_slavnostni2kg",
+      "name": "Slavnostní set 2 kg",
+      "mongo": 2038,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 2038,
+        "page": 20,
+        "json": 2038
+      }
+    },
+    {
+      "id": "set_slunecniPhiladelphia13kg",
+      "name": "Set Sluneční Philadelphia 1,3 kg",
+      "mongo": 1300,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1354,
+        "page": 20,
+        "json": 1354
+      }
+    },
+    {
+      "id": "set_summerBox15kgRollZdarma",
+      "name": "Summer Box 1,5 kg + roll zdarma!",
+      "mongo": 1514,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1514,
+        "page": 20,
+        "json": 1514
+      }
+    },
+    {
+      "id": "set_sushi2kgHappiness",
+      "name": "Set sushi 2 kg Happiness",
+      "mongo": 1994,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1994,
+        "page": 20,
+        "json": 1994
+      }
+    },
+    {
+      "id": "set_sushiBoxMagic",
+      "name": "Sushi Box Magic",
+      "mongo": 857,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 857,
+        "page": 20,
+        "json": 857
+      }
+    },
+    {
+      "id": "set_sushiBoxPro2",
+      "name": "Sushi set Box pro 2",
+      "mongo": 839,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 839,
+        "page": 20,
+        "json": 839
+      }
+    },
+    {
+      "id": "set_sushiPraha15kg",
+      "name": "Set sushi Praha1,5 kg",
+      "mongo": 1508,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1508,
+        "page": 20,
+        "json": 1508
+      }
+    },
+    {
+      "id": "set_sushiSada1kgProRelaxaci",
+      "name": "Sushi sada 1 kg pro relaxaci",
+      "mongo": 991,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 991,
+        "page": 20,
+        "json": 991
+      }
+    },
+    {
+      "id": "set_sushiSigma",
+      "name": "Set sushi Sigma 1,3 kg",
+      "mongo": 1311,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1311,
+        "page": 20,
+        "json": 1311
+      }
+    },
+    {
+      "id": "set_teplaVecere14kg",
+      "name": "Sushi set Teplá Večeře 1,4 kg",
+      "mongo": 1307,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1307,
+        "page": 20,
+        "json": 1307
+      }
+    },
+    {
+      "id": "set_velkaParta2kg",
+      "name": "Set Velká pártа 2 kg",
+      "mongo": 1957,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1957,
+        "page": 20,
+        "json": 1957
+      }
+    },
+    {
+      "id": "set_zapecenyBeachBox12kg",
+      "name": "Zapečený Beach Box 1,2 kg",
+      "mongo": 1250,
+      "legacy": 20,
+      "legacySources": {
+        "listing": 1250,
+        "page": 20,
+        "json": 1250
+      }
+    }
+  ],
+  "compositionMismatches": [
+    {
+      "id": "set_mafian2MiniRollsZdarma",
+      "name": "Set Mafián + 2 mini rolly zdarma",
+      "mongoCount": 8,
+      "legacyCount": 0,
+      "onlyMongo": [
+        "Roll Philadelphia s tuňákem – 4 ks",
+        "Roll California v okurce s tuňákem",
+        "Roll Mix Chicken",
+        "Roll California v červeném masagu",
+        "Roll Lazy Mango Mix",
+        "Roll Philadelphia v černém sezamu Black – 4 ks",
+        "Mini roll s krabí tyčinkou",
+        "Mini roll s okurkou"
+      ],
+      "onlyLegacy": [],
+      "mongo": [
+        "Roll Philadelphia s tuňákem – 4 ks",
+        "Roll California v okurce s tuňákem",
+        "Roll Mix Chicken",
+        "Roll California v červeném masagu",
+        "Roll Lazy Mango Mix",
+        "Roll Philadelphia v černém sezamu Black – 4 ks",
+        "Mini roll s krabí tyčinkou",
+        "Mini roll s okurkou"
+      ],
+      "legacy": []
+    }
+  ],
+  "missingCompositionMongo": [
+    "set_cervencovyLinaRolkaLosos",
+    "set_chillVibe1kg",
+    "set_filaVTrendu15kg",
+    "set_myQueen16kg",
+    "set_pekelny",
+    "set_pohodicka1kgDarek",
+    "set_summerBox15kgRollZdarma",
+    "set_sushiBoxMagic",
+    "set_teplaVecere14kg"
+  ],
+  "onlyMongo": [],
+  "onlyLegacy": []
+}

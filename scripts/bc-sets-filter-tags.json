@@ -1,0 +1,147 @@
+{
+  "source": "https://bc.sushiboss.od.ua/seti/",
+  "scrapedAt": "2026-11-11",
+  "catalogProductIds": [
+    "set_bos90",
+    "set_bosopad",
+    "set_doubleFish",
+    "set_filaVTrendu15kg",
+    "set_gigantello25kg",
+    "set_hariachaRybka",
+    "set_horkyHot",
+    "set_horkySet",
+    "set_kajfovyi",
+    "set_magicnyLos16kgDarek",
+    "set_makiPaki",
+    "set_mijKrash",
+    "set_myQueen16kg",
+    "set_pecenaTrojka",
+    "set_pekelny",
+    "set_philadelphia",
+    "set_philadelphia5050",
+    "set_philadelphiaMini",
+    "set_polibMe",
+    "set_polovynkaFila",
+    "set_proPar",
+    "set_rodinnyCas19kg",
+    "set_rybaMoyiMriyi",
+    "set_rybnaPhiladelphia",
+    "set_slavnostni2kg",
+    "set_sushiBoxMagic",
+    "set_sushiBoxPro2",
+    "set_sutinky15kgDarek",
+    "set_tepliSpohady",
+    "set_vechirnieMisto",
+    "set_vechirniiKyiv15kg",
+    "set_vstygnyZisty",
+    "set_vyhodnaNabidka2kg",
+    "set_zaberySam"
+  ],
+  "filterTagsByProductId": {
+    "set_bos90": [
+      "sets_1_kg"
+    ],
+    "set_bosopad": [
+      "sets_1_kg"
+    ],
+    "set_doubleFish": [
+      "sets_1_kg"
+    ],
+    "set_filaVTrendu15kg": [
+      "sets_1_5_2_kg"
+    ],
+    "set_gigantello25kg": [
+      "sets_1_5_2_kg",
+      "sets_baked"
+    ],
+    "set_hariachaRybka": [
+      "sets_1_kg",
+      "sets_baked"
+    ],
+    "set_horkyHot": [
+      "sets_0_5_kg",
+      "sets_baked"
+    ],
+    "set_horkySet": [
+      "sets_0_5_kg"
+    ],
+    "set_kajfovyi": [],
+    "set_magicnyLos16kgDarek": [
+      "sets_1_5_2_kg",
+      "sets_baked"
+    ],
+    "set_makiPaki": [
+      "sets_0_5_kg"
+    ],
+    "set_mijKrash": [],
+    "set_myQueen16kg": [
+      "sets_1_5_2_kg"
+    ],
+    "set_pecenaTrojka": [
+      "sets_0_5_kg",
+      "sets_baked"
+    ],
+    "set_pekelny": [
+      "sets_1_kg",
+      "sets_baked"
+    ],
+    "set_philadelphia": [
+      "sets_1_5_2_kg"
+    ],
+    "set_philadelphia5050": [
+      "sets_0_5_kg"
+    ],
+    "set_philadelphiaMini": [
+      "sets_0_5_kg"
+    ],
+    "set_polibMe": [
+      "sets_1_kg"
+    ],
+    "set_polovynkaFila": [
+      "sets_0_5_kg"
+    ],
+    "set_proPar": [
+      "sets_0_5_kg"
+    ],
+    "set_rodinnyCas19kg": [
+      "sets_1_5_2_kg"
+    ],
+    "set_rybaMoyiMriyi": [
+      "sets_1_kg"
+    ],
+    "set_rybnaPhiladelphia": [
+      "sets_1_kg"
+    ],
+    "set_slavnostni2kg": [
+      "sets_1_5_2_kg"
+    ],
+    "set_sushiBoxMagic": [
+      "sets_0_5_kg"
+    ],
+    "set_sushiBoxPro2": [
+      "sets_0_5_kg"
+    ],
+    "set_sutinky15kgDarek": [
+      "sets_1_5_2_kg",
+      "sets_baked"
+    ],
+    "set_tepliSpohady": [
+      "sets_1_kg",
+      "sets_baked"
+    ],
+    "set_vechirnieMisto": [
+      "sets_1_5_2_kg",
+      "sets_baked"
+    ],
+    "set_vechirniiKyiv15kg": [],
+    "set_vstygnyZisty": [
+      "sets_1_kg",
+      "sets_baked"
+    ],
+    "set_vyhodnaNabidka2kg": [
+      "sets_1_5_2_kg",
+      "sets_baked"
+    ],
+    "set_zaberySam": []
+  }
+}

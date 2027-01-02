@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Kids nails placeholder">
+  <rect width="640" height="640" fill="#fff6d8"/>
+  <rect x="80" y="80" width="480" height="480" rx="40" fill="#ffe08a"/>
+  <polygon points="250,180 272,246 342,246 286,286 306,352 250,312 194,352 214,286 158,246 228,246" fill="#fffdf9"/>
+  <polygon points="420,280 436,328 488,328 446,358 462,408 420,378 378,408 394,358 352,328 404,328" fill="#e89b3d"/>
+  <polygon points="330,390 342,426 380,426 350,450 362,488 330,466 298,488 310,450 280,426 318,426" fill="#c9a27a"/>
+  <rect x="220" y="500" width="200" height="16" rx="8" fill="#6b4634" opacity="0.35"/>
+</svg>

@@ -1,0 +1,39 @@
+spring:
+  profiles:
+    active: test
+  mail:
+    host: localhost
+    port: 2525
+    username: test
+    password: test
+app:
+  mfa:
+    encryption-key: test-only-totp-enc-key-32bytes!!
+  captcha:
+    enabled: false
+  jwt:
+    secret: test-test-test-test-test-test-test-test
+    access-ttl-seconds: 3600
+  notifications:
+    sms:
+      enabled: false
+    webpush:
+      vapid-public-key: ""
+      vapid-private-key: ""
+      subject: mailto:noreply@bookslot.online
+  phone-verification:
+    sms-provider: logging
+stripe:
+  secret-key: test
+  webhook-secret: test
+  webhook-ip-allowlist:
+bookslot:
+  register:
+    verification-required: false
+  google-calendar:
+    client-id: ${GOOGLE_CALENDAR_CLIENT_ID:}
+    client-secret: ${GOOGLE_CALENDAR_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_CALENDAR_REDIRECT_URI:http://localhost:9999/api/v1/bookslot/admin/calendar/google/callback}
+    public-api-origin: ${BOOKSLOT_PUBLIC_API_ORIGIN:http://localhost:9999}
+    frontend-integrations-url: ${BOOKSLOT_INTEGRATIONS_URL:http://localhost:3000/admin/integrations}
+    watch-url: ${GOOGLE_CALENDAR_WATCH_URL:http://localhost:9999/api/v1/bookslot/calendar/google/notifications}

@@ -1,0 +1,40 @@
+---
+description: Auto-restart the dev servers (Spring Boot server + Next.js UI) after making changes, without asking the user.
+alwaysApply: true
+---
+
+# Auto-restart dev servers after changes
+
+Whenever you finish making code changes, restart the affected dev server(s) **automatically** — do NOT wait for the user to ask. The user explicitly wants this.
+
+## Server (sushiboss_server, Spring Boot, dev profile, port 9999)
+
+After changing any Java / resources in `sushiboss_server`:
+
+1. Recompile: `cd /Users/s4mdeveloper/git/sushiboss_server && "/Applications/IntelliJ IDEA.app/Contents/plugins/maven/lib/maven3/bin/mvn" -q -o -DskipTests compile`
+2. Stop the running server: find the java process listening on port 9999 (`lsof -nP -iTCP:9999 -sTCP:LISTEN`) and `kill <pid>`.
+3. Start it in the background with the dev profile:
+   `cd /Users/s4mdeveloper/git/sushiboss_server && "/Applications/IntelliJ IDEA.app/Contents/plugins/maven/lib/maven3/bin/mvn" -o spring-boot:run -Dspring-boot.run.profiles=dev > /tmp/sushiboss_server.log 2>&1 &` (use the background shell tool).
+4. Wait for `Started Application` / `Tomcat started on port 9999` in `/tmp/sushiboss_server.log` before confirming success.
+
+Notes:
+- `mvn` is NOT on PATH. Always use the IntelliJ-bundled maven binary: `/Applications/IntelliJ IDEA.app/Contents/plugins/maven/lib/maven3/bin/mvn`.
+- Run maven with `-o` (offline) when possible; if offline fails (missing deps), retry without `-o`.
+- These shell calls need `required_permissions: ["all"]` in this sandbox (Mockito/network/`uv_interface_addresses` restrictions).
+
+## UI (sushiboss_ui, Next.js dev)
+
+After changing UI code that needs a dev-server restart (config, middleware, etc. — most component edits hot-reload and do NOT need a restart):
+
+1. Find the running `next dev` process (e.g. `lsof -nP -iTCP:3000 -sTCP:LISTEN` or `ps aux | grep next`) and kill it.
+2. Restart in the background: `cd /Users/s4mdeveloper/git/sushiboss_ui && npm run dev` (background shell tool).
+3. Wait for `Ready` / `started server on` in its output before confirming.
+
+Notes:
+- `next dev` can crash in the sandbox with `uv_interface_addresses` error. If that happens, retry the shell call with `required_permissions: ["all"]`.
+- For pure component/hook/i18n edits, rely on Next.js fast refresh — do NOT restart unless something breaks.
+
+## General
+
+- Always verify the restart succeeded (port listening + startup log line) and report it briefly to the user.
+- If a restart fails, debug and fix it before finishing — don't leave the user with a broken server.

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="French manicure placeholder">
+  <rect width="640" height="640" fill="#faf6f1"/>
+  <rect x="80" y="80" width="480" height="480" rx="40" fill="#f0e2d6"/>
+  <path d="M160 420 C240 260 400 260 480 420" fill="none" stroke="#fffdf9" stroke-width="56" stroke-linecap="round"/>
+  <path d="M180 400 C250 280 390 280 460 400" fill="none" stroke="#c9a27a" stroke-width="10" stroke-linecap="round"/>
+  <rect x="220" y="500" width="200" height="16" rx="8" fill="#6b4634" opacity="0.35"/>
+</svg>

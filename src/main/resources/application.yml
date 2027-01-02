@@ -1,0 +1,114 @@
+server:
+  port: ${PORT:9999}
+
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  servlet:
+    multipart:
+      max-file-size: 80MB
+      max-request-size: 85MB
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+bookslot:
+  register:
+    verification-required: ${BOOKSLOT_REGISTER_VERIFICATION_REQUIRED:true}
+  google-calendar:
+    client-id: ${GOOGLE_CALENDAR_CLIENT_ID:}
+    client-secret: ${GOOGLE_CALENDAR_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_CALENDAR_REDIRECT_URI:http://localhost:9999/api/v1/bookslot/admin/calendar/google/callback}
+    public-api-origin: ${BOOKSLOT_PUBLIC_API_ORIGIN:http://localhost:9999}
+    frontend-integrations-url: ${BOOKSLOT_INTEGRATIONS_URL:http://localhost:3000/admin/integrations}
+    watch-url: ${GOOGLE_CALENDAR_WATCH_URL:http://localhost:9999/api/v1/bookslot/calendar/google/notifications}
+  billing:
+    trial-days: 14
+    past-due-grace-days: 7
+    payments-enabled: ${BOOKSLOT_BILLING_PAYMENTS_ENABLED:false}
+    price-ids:
+      USD: ${BOOKSLOT_STRIPE_PRICE_USD:}
+      EUR: ${BOOKSLOT_STRIPE_PRICE_EUR:}
+      CZK: ${BOOKSLOT_STRIPE_PRICE_CZK:}
+      UAH: ${BOOKSLOT_STRIPE_PRICE_UAH:}
+  storage:
+    provider: ${BOOKSLOT_STORAGE_PROVIDER:local}
+    local-dir: ${BOOKSLOT_STORAGE_DIR:./data/bookslot-uploads}
+    r2:
+      account-id: ${R2_ACCOUNT_ID:}
+      access-key-id: ${R2_ACCESS_KEY_ID:}
+      secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+      bucket: ${R2_BUCKET:}
+      public-base-url: ${R2_PUBLIC_BASE_URL:}
+      endpoint: ${R2_ENDPOINT:}
+
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-3.1-flash-lite}
+
+app:
+  cors:
+    allow-dev-tunnels: false
+    include-localhost: true
+  captcha:
+    enabled: ${CAPTCHA_ENABLED:false}
+    site-key: ${CAPTCHA_SITE_KEY:}
+    secret: ${CAPTCHA_SECRET:}
+    failed-attempts-before-challenge: 3
+    verify-url: https://challenges.cloudflare.com/turnstile/v0/siteverify
+    expected-action: ${CAPTCHA_EXPECTED_ACTION:login}
+    hostnames: ${CAPTCHA_HOSTNAMES:localhost,127.0.0.1}
+    reject-localhost-hostnames: ${CAPTCHA_REJECT_LOCALHOST_HOSTNAMES:false}
+  notifications:
+    sms:
+      enabled: ${APP_NOTIFICATIONS_SMS_ENABLED:false}
+    webpush:
+      vapid-public-key: ${APP_NOTIFICATIONS_WEBPUSH_VAPID_PUBLIC_KEY:}
+      vapid-private-key: ${APP_NOTIFICATIONS_WEBPUSH_VAPID_PRIVATE_KEY:}
+      subject: ${APP_NOTIFICATIONS_WEBPUSH_SUBJECT:mailto:noreply@bookslot.online}
+
+shop:
+  feedback:
+    upload-dir: ${SHOP_FEEDBACK_UPLOAD_DIR:./data/feedback-uploads}
+  fulfillment:
+    min-lead-minutes: 120
+    slot-minutes: 15
+    max-days-ahead: 7
+
+---
+# Dev profile configuration
+spring:
+  config:
+    activate:
+      on-profile: dev
+    import:
+      - optional:application-dev.yml
+      - optional:application-local.yml
+  data:
+    mongodb:
+      database: ${MONGODB_DATABASE:bookslot}
+app:
+  notifications:
+    sms:
+      enabled: ${APP_NOTIFICATIONS_SMS_ENABLED:true}
+    webpush:
+      vapid-public-key: ${APP_NOTIFICATIONS_WEBPUSH_VAPID_PUBLIC_KEY:}
+      vapid-private-key: ${APP_NOTIFICATIONS_WEBPUSH_VAPID_PRIVATE_KEY:}
+
+---
+# Prod profile configuration
+spring:
+  config:
+    activate:
+      on-profile: prod
+    import: application-prod.yml
+bookslot:
+  storage:
+    provider: ${BOOKSLOT_STORAGE_PROVIDER:r2}
+  google-calendar:
+    client-id: ${GOOGLE_CALENDAR_CLIENT_ID:}
+    client-secret: ${GOOGLE_CALENDAR_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_CALENDAR_REDIRECT_URI:https://api.bookslot.online/api/v1/bookslot/admin/calendar/google/callback}
+    public-api-origin: ${BOOKSLOT_PUBLIC_API_ORIGIN:https://api.bookslot.online}
+    frontend-integrations-url: ${BOOKSLOT_INTEGRATIONS_URL:https://bookslot.online/admin/integrations}
+    watch-url: ${GOOGLE_CALENDAR_WATCH_URL:https://api.bookslot.online/api/v1/bookslot/calendar/google/notifications}

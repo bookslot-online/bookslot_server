@@ -1,0 +1,814 @@
+[
+  {
+    "id": "set_pohodicka1kgDarek",
+    "name": "Set Pohodička 1kg + Dárek: Mini roll Letní",
+    "weightMongo": 1000,
+    "weightLegacy": 1157,
+    "weightMatch": false,
+    "mongoLines": [],
+    "legacyLines": [
+      "Roll Losos Yaki",
+      "Roll Philadelphia 4 ks",
+      "Roll Philadelphia s tuňákem 4 ks",
+      "Roll Dva sýry Tamago s citronem",
+      "Roll California s oranžovým kaviárem Masago",
+      "Dárek: Mini roll Letní"
+    ],
+    "compMatch": false
+  },
+  {
+    "id": "set_summerBox15kgRollZdarma",
+    "name": "Summer Box 1,5 kg + roll zdarma!",
+    "weightMongo": 1514,
+    "weightLegacy": 1514,
+    "weightMatch": true,
+    "mongoLines": [],
+    "legacyLines": [
+      "Roll Philadelphia Masago Teriyaki",
+      "Roll Mix Chicken",
+      "Roll Líný tuňák 4 ks",
+      "Roll California v sezamu",
+      "Roll Philadelphia 4 ks",
+      "Roll Líné kuře 4 ks",
+      "Roll Philadelphia v černém sezamu 4 ks",
+      "Roll zdarma + Roll Líný losos"
+    ],
+    "compMatch": false
+  },
+  {
+    "id": "set_mafian2MiniRollsZdarma",
+    "name": "Set Mafián + 2 mini rolly zdarma",
+    "weightMongo": 1369,
+    "weightLegacy": 1369,
+    "weightMatch": true,
+    "mongoLines": [
+      "Roll Philadelphia s tuňákem – 4 ks",
+      "Roll California v okurce s tuňákem",
+      "Roll Mix Chicken",
+      "Roll California v červeném masagu",
+      "Roll Lazy Mango Mix",
+      "Roll Philadelphia v černém sezamu Black – 4 ks",
+      "Mini roll s krabí tyčinkou",
+      "Mini roll s okurkou"
+    ],
+    "legacyLines": [],
+    "compMatch": false
+  },
+  {
+    "id": "set_pekelny",
+    "name": "Sushi set Pekelný",
+    "weightMongo": 900,
+    "weightLegacy": 1061,
+    "weightMatch": false,
+    "mongoLines": [],
+    "legacyLines": [
+      "Roll Zapečený krabík",
+      "Roll Hot Ayashi",
+      "Roll Líná Tempura",
+      "Roll Losos Yaki"
+    ],
+    "compMatch": false
+  },
+  {
+    "id": "set_chillVibe1kg",
+    "name": "Sushi set „Chill Vibe“ 1 kg",
+    "weightMongo": 984,
+    "weightLegacy": 984,
+    "weightMatch": true,
+    "mongoLines": [],
+    "legacyLines": [
+      "Roll s kuřecím masem Lazy Chicken",
+      "California Roll v červeném masagu",
+      "California Roll v sezamu",
+      "Philadelphia Roll s masagem a teriyaki omáčkou"
+    ],
+    "compMatch": false
+  },
+  {
+    "id": "set_sushiSigma",
+    "name": "Set sushi Sigma 1,3 kg",
+    "weightMongo": 1311,
+    "weightLegacy": 1311,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Liny mix",
+      "roll Philadelphia s tunakem a citronem",
+      "roll Okara",
+      "roll Philadelphia v cernem sezamu",
+      "roll California v masagu"
+    ],
+    "legacyLines": [
+      "roll Líný mix",
+      "roll Philadelphia s tuňákem a citronem",
+      "roll Okara",
+      "roll Philadelphia v černém sezamu",
+      "roll California v masagu"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_slunecniPhiladelphia13kg",
+    "name": "Set Sluneční Philadelphia 1,3 kg",
+    "weightMongo": 1300,
+    "weightLegacy": 1354,
+    "weightMatch": false,
+    "mongoLines": [
+      "Roll zapečená Philadelphia s citronem – 4 ks",
+      "Roll Philadelphia s tuňákem – 4 ks",
+      "Roll zapečený tuňák s citronem – 4 ks",
+      "Roll Philadelphia",
+      "Roll Alaska s krevetou – 4 ks",
+      "Roll Philadelphia v mix sezamu",
+      "Roll Tamago se dvěma sýry a citronem"
+    ],
+    "legacyLines": [
+      "Roll zapečená Philadelphia s citronem – 4 ks",
+      "Roll Philadelphia s tuňákem – 4 ks",
+      "Roll zapečený tuňák s citronem – 4 ks",
+      "Roll Philadelphia",
+      "Roll Alaska s krevetou – 4 ks",
+      "Roll Philadelphia v mix sezamu",
+      "Roll Tamago se dvěma sýry a citronem"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_dovolena",
+    "name": "Sushi set „Dovolená“",
+    "weightMongo": 1200,
+    "weightLegacy": 963,
+    "weightMatch": false,
+    "mongoLines": [
+      "Roll Philadelphia s tuňákem 4 ks",
+      "Roll Alaska s krevetou 4 ks",
+      "Roll Philadelphia v sezamovém mixu 4 ks",
+      "Roll California s oranžovým kaviárem masago",
+      "Roll Alaska",
+      "Roll Teriyaki Assorti 4 ks"
+    ],
+    "legacyLines": [
+      "Roll Philadelphia s tuňákem 4 ks",
+      "Roll Alaska s krevetou 4 ks",
+      "Roll Philadelphia v sezamovém mixu 4 ks",
+      "Roll California s oranžovým kaviárem masago",
+      "Roll Alaska",
+      "Roll Teriyaki Assorti 4 ks"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_velkaParta2kg",
+    "name": "Set Velká pártа 2 kg",
+    "weightMongo": 1957,
+    "weightLegacy": 1957,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Philadelphia",
+      "roll California s tuňákem",
+      "roll California fitness",
+      "roll California v masagu",
+      "Futomaki tamago",
+      "roll se zázvorovou krevetou",
+      "roll California v tempuře 16 ks"
+    ],
+    "legacyLines": [
+      "roll Philadelphia",
+      "roll California s tuňákem",
+      "roll California fitness",
+      "roll California v masagu",
+      "Futomaki tamago",
+      "roll se zázvorovou krevetou",
+      "roll California v tempuře 16 ks"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_sushiSada1kgProRelaxaci",
+    "name": "Sushi sada 1 kg pro relaxaci",
+    "weightMongo": 991,
+    "weightLegacy": 991,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll s lososem 4 ks",
+      "roll s tuňákem 4 ks",
+      "roll s kuřetem a avokádem",
+      "roll letní",
+      "roll kalifornská v masagu"
+    ],
+    "legacyLines": [
+      "roll s lososem 4 ks",
+      "roll s tuňákem 4 ks",
+      "roll s kuřetem a avokádem",
+      "roll letní",
+      "roll kalifornská v masagu"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_zapecenyBeachBox12kg",
+    "name": "Zapečený Beach Box 1,2 kg",
+    "weightMongo": 1250,
+    "weightLegacy": 1250,
+    "weightMatch": true,
+    "mongoLines": [
+      "Roll Philadelphia s tuňákem 4 ks",
+      "Roll California v okurce s tuňákem",
+      "Roll California v červeném masagu",
+      "Roll Lazy Chicken 4 ks",
+      "Zapečený Roll Krabík",
+      "Roll Philadelphia 4 ks",
+      "Roll Lazy Losos 4 ks"
+    ],
+    "legacyLines": [
+      "Roll Philadelphia s tuňákem 4 ks\nRoll California v okurce s tuňákem\nRoll California v červeném masagu\nRoll Lazy Chicken 4 ks\nZapečený Roll Krabík\nRoll Philadelphia 4 ks\nRoll Lazy Losos 4 ks"
+    ],
+    "compMatch": false
+  },
+  {
+    "id": "set_doubleFish",
+    "name": "Set Double Fish",
+    "weightMongo": 966,
+    "weightLegacy": 966,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Philadelphia 4 ks",
+      "roll Fila masago teriyaki",
+      "roll Alaska s krevetou 4 ks",
+      "roll Philadelphia v sezamu",
+      "roll California tempura"
+    ],
+    "legacyLines": [
+      "roll Philadelphia 4 ks",
+      "roll Fila masago teriyaki",
+      "roll Alaska s krevetou 4 ks",
+      "roll Philadelphia v sezamu",
+      "roll California tempura"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_cervencovyLinaRolkaLosos",
+    "name": "Sushi Set \"Červencový\" + Líná rolka z lososa",
+    "weightMongo": 1100,
+    "weightLegacy": 1220,
+    "weightMatch": false,
+    "mongoLines": [],
+    "legacyLines": [
+      "Kuře Futomaki",
+      "Rozmanité Teriyaki Roll",
+      "Philadelphia Roll (smíšený sezam)",
+      "Kalifornská roláda s tuňákem",
+      "Dárek zdarma: Líná rolka s lososem"
+    ],
+    "compMatch": false
+  },
+  {
+    "id": "set_sushiBoxMagic",
+    "name": "Sushi Box Magic",
+    "weightMongo": 857,
+    "weightLegacy": 857,
+    "weightMatch": true,
+    "mongoLines": [],
+    "legacyLines": [
+      "Roll Philadelphia 4 ks",
+      "Roll Královna",
+      "Roll Philadelphia s tuňákem 4 ks",
+      "Roll Alaska s krevetou 4 ks",
+      "Roll Dva sýry 4 ks"
+    ],
+    "compMatch": false
+  },
+  {
+    "id": "set_lotsOfFish11kg",
+    "name": "Sushi set Lots of Fish 1,1 kg",
+    "weightMongo": 1069,
+    "weightLegacy": 1069,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Philadelphia s tuňákem 4 ks",
+      "roll Philadelphia 4 ks",
+      "roll Fila tuňáková královská",
+      "roll California s masagem",
+      "roll Alaska s krevetami masago"
+    ],
+    "legacyLines": [
+      "roll Philadelphia s tuňákem 4 ks",
+      "roll Philadelphia 4 ks",
+      "roll Fila tuňáková královská",
+      "roll California s masagem",
+      "roll Alaska s krevetami masago"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_pecenaTrojka",
+    "name": "Pečená trojka set",
+    "weightMongo": 788,
+    "weightLegacy": 788,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Horká аyashi",
+      "roll vypálená sopka",
+      "roll pečené brambory z philadelphie s krevetami"
+    ],
+    "legacyLines": [
+      "roll Horká аyashi",
+      "roll vypálená sopka",
+      "roll pečené brambory z philadelphie s krevetami"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_filaVTrendu15kg",
+    "name": "Set Fila v trendu 1,5 kg",
+    "weightMongo": 1488,
+    "weightLegacy": 1488,
+    "weightMatch": true,
+    "mongoLines": [],
+    "legacyLines": [],
+    "compMatch": true
+  },
+  {
+    "id": "set_proPar",
+    "name": "Set Pro pár",
+    "weightMongo": 801,
+    "weightLegacy": 801,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Philadelphia 4 ks",
+      "roll Philadelphia s tuňákem 4 ks",
+      "roll Chci k moři",
+      "roll Letní"
+    ],
+    "legacyLines": [
+      "roll Philadelphia 4 ks",
+      "roll Philadelphia s tuňákem 4 ks",
+      "roll Chci k moři",
+      "roll Letní"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_sushiPraha15kg",
+    "name": "Set sushi Praha1,5 kg",
+    "weightMongo": 1508,
+    "weightLegacy": 1508,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll pečená  ze sopky",
+      "roll Ayashiho hot roll",
+      "roll krabího dortu",
+      "roll Philadelphia classic 4 ks",
+      "futomak tamago",
+      "roll klasická filadelfská s tuňákem 4 ks",
+      "roll Philadelphia v sezamové směsi"
+    ],
+    "legacyLines": [
+      "roll pečená  ze sopky",
+      "roll Ayashiho hot roll",
+      "roll krabího dortu",
+      "roll Philadelphia classic 4 ks",
+      "futomak tamago",
+      "roll klasická filadelfská s tuňákem 4 ks",
+      "roll Philadelphia v sezamové směsi"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_sushiBoxPro2",
+    "name": "Sushi set Box pro 2",
+    "weightMongo": 839,
+    "weightLegacy": 839,
+    "weightMatch": true,
+    "mongoLines": [
+      "Roll Philadelphia 4 ks",
+      "Roll California s lososem a avokádem",
+      "Roll Královna",
+      "Roll Philadelphia v sezamu mix 4 ks"
+    ],
+    "legacyLines": [
+      "Roll Philadelphia 4 ks",
+      "Roll California s lososem a avokádem",
+      "Roll Královna",
+      "Roll Philadelphia v sezamu mix 4 ks"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_hotRollParty13kg",
+    "name": "Sushi set Hot Roll Party 1,3 kg",
+    "weightMongo": 1357,
+    "weightLegacy": 1357,
+    "weightMatch": true,
+    "mongoLines": [
+      "Baked Volcano roll s tuňákem",
+      "Hot Roll Ayashi",
+      "Hot sýrový roll",
+      "Lazy Mango Mix roll",
+      "Kreveta Crunch Mix roll"
+    ],
+    "legacyLines": [
+      "Baked Volcano roll s tuňákem",
+      "Hot Roll Ayashi",
+      "Hot sýrový roll",
+      "Lazy Mango Mix roll",
+      "Kreveta Crunch Mix roll"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_teplaVecere14kg",
+    "name": "Sushi set Teplá Večeře 1,4 kg",
+    "weightMongo": 1307,
+    "weightLegacy": 1307,
+    "weightMatch": true,
+    "mongoLines": [],
+    "legacyLines": [
+      "Baked krab roll",
+      "Hot Roll Ayashi",
+      "Lazy Mango Mix roll",
+      "Roll California v okurce s tuňákem"
+    ],
+    "compMatch": false
+  },
+  {
+    "id": "set_fishFila1kg",
+    "name": "Set Fish Fila 1 kg",
+    "weightMongo": 1006,
+    "weightLegacy": 1006,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Philadelphia",
+      "roll Philadelphia s tuňákem 4 ks",
+      "roll Alaska s krevetou 4 ks",
+      "roll Sýrový",
+      "roll Philadelphia v černém sezamu"
+    ],
+    "legacyLines": [
+      "roll Philadelphia",
+      "roll Philadelphia s tuňákem 4 ks",
+      "roll Alaska s krevetou 4 ks",
+      "roll Sýrový",
+      "roll Philadelphia v černém sezamu"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_myQueen16kg",
+    "name": "Set My Queen 1,6 kg",
+    "weightMongo": 1607,
+    "weightLegacy": 1607,
+    "weightMatch": true,
+    "mongoLines": [],
+    "legacyLines": [],
+    "compMatch": true
+  },
+  {
+    "id": "set_philadelphia",
+    "name": "Set Philadelphia 1,4 kg",
+    "weightMongo": 1368,
+    "weightLegacy": 1368,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Philadelphia 16 ks",
+      "roll Philadelphia s úhořem",
+      "roll Philadelphia s tuňákem",
+      "roll Alaska s krevetou"
+    ],
+    "legacyLines": [
+      "roll Philadelphia 16 ks",
+      "roll Philadelphia s úhořem",
+      "roll Philadelphia s tuňákem",
+      "roll Alaska s krevetou"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_morskaDobrodruzstvi",
+    "name": "Sushi set Mořská dobrodružství",
+    "weightMongo": 1292,
+    "weightLegacy": 1292,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Philadelphia s citronem",
+      "roll Philadelphia s tuňákem",
+      "roll Klasická Philadelphia",
+      "roll Tamago se dvěma sýry a citronem",
+      "roll California tempura"
+    ],
+    "legacyLines": [
+      "roll Philadelphia s citronem",
+      "roll Philadelphia s tuňákem",
+      "roll Klasická Philadelphia",
+      "roll Tamago se dvěma sýry a citronem",
+      "roll California tempura"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_rodinnyCas19kg",
+    "name": "Set Rodinný čas 1,9 kg",
+    "weightMongo": 1919,
+    "weightLegacy": 1919,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll California fitness",
+      "roll Líný mix",
+      "roll Philadelphia",
+      "roll Královna",
+      "roll Okara",
+      "roll Tuňákový  v tempuře",
+      "roll California s tuňákem"
+    ],
+    "legacyLines": [
+      "roll California fitness",
+      "roll Líný mix",
+      "roll Philadelphia",
+      "roll Královna",
+      "roll Okara",
+      "roll Tuňákový  v tempuře",
+      "roll California s tuňákem"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_hotFila",
+    "name": "Sushi set Hot Fila",
+    "weightMongo": 1985,
+    "weightLegacy": 1985,
+    "weightMatch": true,
+    "mongoLines": [
+      "Filadelfská rolka",
+      "Letní rolka",
+      "Líná rolka s krabem a chilli",
+      "Líná rolka s kuřetem",
+      "California rolka v masagu",
+      "California rolka v masagu s tuňákem",
+      "California rolka tempura",
+      "Tamago tempura rolka"
+    ],
+    "legacyLines": [
+      "Filadelfská rolka",
+      "Letní rolka",
+      "Líná rolka s krabem a chilli",
+      "Líná rolka s kuřetem",
+      "California rolka v masagu",
+      "California rolka v masagu s tuňákem",
+      "California rolka tempura",
+      "Tamago tempura rolka"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_horkyHot",
+    "name": "Horký Hot set",
+    "weightMongo": 773,
+    "weightLegacy": 773,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Hot Ayashi",
+      "roll Hot sýrová",
+      "roll Dva sýry"
+    ],
+    "legacyLines": [
+      "roll Hot Ayashi",
+      "roll Hot sýrová",
+      "roll Dva sýry"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_horkySet",
+    "name": "Horký set",
+    "weightMongo": 733,
+    "weightLegacy": 733,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll California tempura",
+      "roll Tempura tamago",
+      "roll Horká s lososem a krabem"
+    ],
+    "legacyLines": [
+      "roll California tempura",
+      "roll Tempura tamago",
+      "roll Horká s lososem a krabem"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_bombastickyVecer21kg",
+    "name": "Set Bombastický večer 2,1 kg",
+    "weightMongo": 2086,
+    "weightLegacy": 2086,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll v okurce se smaženým lososem a mangem",
+      "roll  dva sýry",
+      "roll Okara",
+      "Futomaki tamago",
+      "roll Philadelphia",
+      "roll  Philadelphia classic s tuňákem",
+      "roll  Líný s tuňákem",
+      "roll  Královna"
+    ],
+    "legacyLines": [
+      "roll v okurce se smaženým lososem a mangem",
+      "roll  dva sýry",
+      "roll Okara",
+      "Futomaki tamago",
+      "roll Philadelphia",
+      "roll  Philadelphia classic s tuňákem",
+      "roll  Líný s tuňákem",
+      "roll  Královna"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_makiPaki",
+    "name": "Set Maki Paki",
+    "weightMongo": 450,
+    "weightLegacy": 450,
+    "weightMatch": true,
+    "mongoLines": [
+      "mini rolls avokádem",
+      "mini roll s lososem",
+      "mini roll s tuňákem",
+      "mini roll s tuňákem teriyaki",
+      "mini roll s okurkou"
+    ],
+    "legacyLines": [
+      "mini rolls avokádem",
+      "mini roll s lososem",
+      "mini roll s tuňákem",
+      "mini roll s tuňákem teriyaki",
+      "mini roll s okurkou"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_philadelphia5050",
+    "name": "Set Philadelphia 50 / 50",
+    "weightMongo": 779,
+    "weightLegacy": 779,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Philadelphia 4 ks",
+      "roll  Philadelphia v avokádu s tuňákem 4 ks",
+      "roll Philadelphia s tuňákem 4 ks",
+      "roll Philadelphia v sezamu 4 ks",
+      "roll Ryba v nori"
+    ],
+    "legacyLines": [
+      "roll Philadelphia 4 ks",
+      "roll  Philadelphia v avokádu s tuňákem 4 ks",
+      "roll Philadelphia s tuňákem 4 ks",
+      "roll Philadelphia v sezamu 4 ks",
+      "roll Ryba v nori"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_polibMe",
+    "name": "Set Polib mě",
+    "weightMongo": 989,
+    "weightLegacy": 989,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll hiladelphia 4 ks",
+      "roll se zázvorovou krevetou",
+      "roll Podzimní",
+      "roll Alaska s krevetou 4 ks",
+      "roll California v tempuře"
+    ],
+    "legacyLines": [
+      "roll hiladelphia 4 ks",
+      "roll se zázvorovou krevetou",
+      "roll Podzimní",
+      "roll Alaska s krevetou 4 ks",
+      "roll California v tempuře"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_sushi2kgHappiness",
+    "name": "Set sushi 2 kg Happiness",
+    "weightMongo": 1994,
+    "weightLegacy": 1994,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Philadelphia",
+      "roll Philadelphia v sezamové směsi",
+      "roll tuňáková tempura",
+      "roll Kalifornská v masagu s tuňákem",
+      "roll Kalifornská v masagu",
+      "roll okara",
+      "roll Kalifornská tempurová 16 ks"
+    ],
+    "legacyLines": [
+      "roll Philadelphia",
+      "roll Philadelphia v sezamové směsi",
+      "roll tuňáková tempura",
+      "roll Kalifornská v masagu s tuňákem",
+      "roll Kalifornská v masagu",
+      "roll okara",
+      "roll Kalifornská tempurová 16 ks"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_slavnostni2kg",
+    "name": "Slavnostní set 2 kg",
+    "weightMongo": 2038,
+    "weightLegacy": 2038,
+    "weightMatch": true,
+    "mongoLines": [
+      "Roll Philadelphia Kansai",
+      "Roll Lazy Mango Mix",
+      "Roll Philadelphia v sezamu black",
+      "Roll Dva sýry",
+      "futomaki tamago",
+      "Roll Philadelphia s mangem",
+      "Roll Okara",
+      "Roll Lazy Tuňák"
+    ],
+    "legacyLines": [
+      "Roll Philadelphia Kansai",
+      "Roll Lazy Mango Mix",
+      "Roll Philadelphia v sezamu black",
+      "Roll Dva sýry",
+      "futomaki tamago",
+      "Roll Philadelphia s mangem",
+      "Roll Okara",
+      "Roll Lazy Tuňák"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_philadelphiaMini",
+    "name": "Set Philadelphia Mini",
+    "weightMongo": 721,
+    "weightLegacy": 721,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Philadelphia tuňák tamago 4 ks",
+      "roll Fila surimi 4 ks",
+      "roll Philadelphia v sezamu",
+      "roll Alaska s krevetou 4 ks",
+      "roll Dva sýry 4 ks"
+    ],
+    "legacyLines": [
+      "roll Philadelphia tuňák tamago 4 ks",
+      "roll Fila surimi 4 ks",
+      "roll Philadelphia v sezamu",
+      "roll Alaska s krevetou 4 ks",
+      "roll Dva sýry 4 ks"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_rande",
+    "name": "Set Rande",
+    "weightMongo": 517,
+    "weightLegacy": 517,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Zapečená Philadelphia s citronem 4 ks",
+      "roll Philadelphia s tuňákem 4 ks",
+      "roll Krémový teriyaki 4 ks",
+      "roll Losos v sezamu 4 ks"
+    ],
+    "legacyLines": [
+      "roll Zapečená Philadelphia s citronem 4 ks",
+      "roll Philadelphia s tuňákem 4 ks",
+      "roll Krémový teriyaki 4 ks",
+      "roll Losos v sezamu 4 ks"
+    ],
+    "compMatch": true
+  },
+  {
+    "id": "set_bossParty2kg",
+    "name": "Set Boss Party 2 kg",
+    "weightMongo": 1850,
+    "weightLegacy": 1850,
+    "weightMatch": true,
+    "mongoLines": [
+      "roll Philadelphia",
+      "roll California v sezamu",
+      "roll „Chci k moři“",
+      "roll Líný tuňákový",
+      "roll Líný krabí chilli",
+      "roll California tempura",
+      "roll Tuňákový tempura"
+    ],
+    "legacyLines": [
+      "roll Philadelphia",
+      "roll California v sezamu",
+      "roll „Chci k moři“",
+      "roll Líný tuňákový",
+      "roll Líný krabí chilli",
+      "roll California tempura",
+      "roll Tuňákový tempura"
+    ],
+    "compMatch": true
+  }
+]
