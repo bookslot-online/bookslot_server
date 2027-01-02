@@ -20,7 +20,8 @@ class BookslotEmailBrandTest {
             "mfa-code.html",
             "password-reset.html",
             "account-deletion-requested.html",
-            "new-booking.html"
+            "new-booking.html",
+            "existing-account.html"
     );
 
     @Test
@@ -38,7 +39,7 @@ class BookslotEmailBrandTest {
             assertTrue(html.contains("#b8875a"), name + " missing Bookslot accent");
             assertTrue(html.contains("#1f1814"), name + " missing Bookslot text color");
             assertTrue(html.contains("© $year Bookslot."), name + " missing Bookslot copyright");
-            assertTrue(html.contains("bookslot.online"), name + " missing bookslot.online");
+            assertTrue(html.contains("www.bookslot.online"), name + " missing www.bookslot.online");
         }
     }
 

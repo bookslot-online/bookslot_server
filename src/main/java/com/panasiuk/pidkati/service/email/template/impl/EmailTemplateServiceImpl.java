@@ -194,7 +194,6 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         translations.put("message", i18nService.translateWithFallback("mfa.message", locale));
         translations.put("codeLabel", i18nService.translateWithFallback("mfa.codeLabel", locale));
         translations.put("ignore", i18nService.translateWithFallback("mfa.ignore", locale));
-        translations.put("footer", i18nService.translateWithFallback("mfa.footer", locale));
         translations.put("rights", i18nService.translateWithFallback("mfa.rights", locale));
         return translations;
     }
@@ -244,7 +243,6 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         translations.put("workspaceLabel", i18nService.translateWithFallback("newBooking.workspaceLabel", locale));
         translations.put("answersLabel", i18nService.translateWithFallback("newBooking.answersLabel", locale));
         translations.put("button", i18nService.translateWithFallback("newBooking.button", locale));
-        translations.put("footer", i18nService.translateWithFallback("mfa.footer", locale));
         translations.put("rights", i18nService.translateWithFallback("mfa.rights", locale));
         return translations;
     }
@@ -273,7 +271,6 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         translations.put("loginButton", i18nService.translateWithFallback("existingAccount.loginButton", locale));
         translations.put("forgotButton", i18nService.translateWithFallback("existingAccount.forgotButton", locale));
         translations.put("ignore", i18nService.translateWithFallback("existingAccount.ignore", locale));
-        translations.put("footer", i18nService.translateWithFallback("mfa.footer", locale));
         translations.put("rights", i18nService.translateWithFallback("mfa.rights", locale));
         return translations;
     }
@@ -285,7 +282,6 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         translations.put("message", i18nService.translateWithFallback("passwordReset.message", locale));
         translations.put("button", i18nService.translateWithFallback("passwordReset.button", locale));
         translations.put("ignore", i18nService.translateWithFallback("passwordReset.ignore", locale));
-        translations.put("footer", i18nService.translateWithFallback("mfa.footer", locale));
         translations.put("rights", i18nService.translateWithFallback("mfa.rights", locale));
         return translations;
     }
@@ -301,7 +297,6 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         translations.put("cancelButton", i18nService.translateWithFallback("accountDeletion.cancelButton", locale));
         translations.put("loginHint", i18nService.translateWithFallback("accountDeletion.loginHint", locale));
         translations.put("ignore", i18nService.translateWithFallback("accountDeletion.ignore", locale));
-        translations.put("footer", i18nService.translateWithFallback("mfa.footer", locale));
         translations.put("rights", i18nService.translateWithFallback("mfa.rights", locale));
         return translations;
     }
