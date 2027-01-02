@@ -12,6 +12,7 @@ import com.panasiuk.pidkati.service.email.EmailVerificationService;
 import com.panasiuk.pidkati.service.security.CaptchaGate;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Optional;
 
+@Slf4j
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/auth/email-verification")
@@ -39,10 +41,17 @@ public class EmailVerificationController {
             HttpServletRequest httpRequest) {
         EmailVerificationPurpose purpose = request.getPurpose();
         String userLogin = resolveUserLogin(purpose, auth);
+        String clientIp = deviceUtils.getClientIpAddress(httpRequest);
+        log.info(
+            "Email verification send requested purpose={} authenticated={} ip={}",
+            purpose,
+            userLogin != null,
+            clientIp
+        );
         if (userLogin == null) {
             captchaGate.assertWhenEnabled(
                 request.getCaptchaToken(),
-                deviceUtils.getClientIpAddress(httpRequest),
+                clientIp,
                 CaptchaGate.OTP
             );
         }
@@ -52,7 +61,7 @@ public class EmailVerificationController {
             purpose,
             userLogin,
             locale,
-            deviceUtils.getClientIpAddress(httpRequest)
+            clientIp
         );
         return ResponseEntity.ok(response);
     }

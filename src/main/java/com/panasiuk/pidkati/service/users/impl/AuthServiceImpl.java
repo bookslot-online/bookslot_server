@@ -141,11 +141,7 @@ public class AuthServiceImpl implements AuthService {
         if (request == null) {
             throw new IllegalArgumentException("HTTP request cannot be null");
         }
-        captchaGate.assertWhenEnabled(
-            req.getCaptchaToken(),
-            deviceUtils.getClientIpAddress(request),
-            CaptchaGate.REGISTER
-        );
+        assertRegisterCaptcha(req, request);
         if (req.getPassword() == null || req.getPassword().isBlank()) {
             throw new IllegalArgumentException("Password is required");
         }
@@ -354,6 +350,17 @@ public class AuthServiceImpl implements AuthService {
         }
 
         return authSessionService.createSession(user, context, request, ServletResponses.current());
+    }
+
+    void assertRegisterCaptcha(RegisterRequestDTO req, HttpServletRequest request) {
+        if (registerVerificationRequired && StringUtils.isNotBlank(req.getEmailVerificationToken())) {
+            return;
+        }
+        captchaGate.assertWhenEnabled(
+            req.getCaptchaToken(),
+            deviceUtils.getClientIpAddress(request),
+            CaptchaGate.REGISTER
+        );
     }
 
     private String loginThrottleIdentifier(LoginRequestDTO req) {

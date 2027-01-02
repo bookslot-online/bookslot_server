@@ -14,6 +14,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -75,6 +76,37 @@ class TurnstileVerifierImplTest {
         ));
 
         assertFalse(verifier.verify("token-from-widget", REMOTE_IP, "login"));
+    }
+
+    @Test
+    void describeRejectionNamesActionMismatch() {
+        String reason = TurnstileVerifierImpl.describeSiteverifyRejection(
+            Map.of("success", true, "action", "signup", "hostname", "localhost"),
+            Set.of("localhost"),
+            "login"
+        );
+        assertEquals("action expected=login actual=signup", reason);
+    }
+
+    @Test
+    void describeRejectionNamesCloudflareErrorCodes() {
+        String reason = TurnstileVerifierImpl.describeSiteverifyRejection(
+            Map.of("success", false, "error-codes", java.util.List.of("invalid-input-response")),
+            Set.of("bookslot.online"),
+            "otp"
+        );
+        assertTrue(reason.contains("success=false"));
+        assertTrue(reason.contains("invalid-input-response"));
+    }
+
+    @Test
+    void describeRejectionNamesHostname() {
+        String reason = TurnstileVerifierImpl.describeSiteverifyRejection(
+            Map.of("success", true, "action", "otp", "hostname", "evil.example"),
+            Set.of("bookslot.online"),
+            "otp"
+        );
+        assertEquals("hostname not allowlisted hostname=evil.example", reason);
     }
 
     @Test

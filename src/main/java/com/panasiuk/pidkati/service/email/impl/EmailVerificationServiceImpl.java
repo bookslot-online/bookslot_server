@@ -1,5 +1,6 @@
 package com.panasiuk.pidkati.service.email.impl;
 
+import com.panasiuk.pidkati.common.utils.ExceptionDiagnostics;
 import com.panasiuk.pidkati.config.email.EmailVerificationProperties;
 import com.panasiuk.pidkati.dto.email.EmailVerificationSendResponseDTO;
 import com.panasiuk.pidkati.dto.email.EmailVerificationVerifyResponseDTO;
@@ -19,6 +20,7 @@ import com.panasiuk.pidkati.service.email.VerificationEmailService;
 import com.panasiuk.pidkati.service.security.GenericOtpVerify;
 import com.panasiuk.pidkati.service.users.PasswordResetTokens;
 import com.panasiuk.pidkati.service.users.UserEmailLookup;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,6 +34,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+@Slf4j
 @Service
 public class EmailVerificationServiceImpl implements EmailVerificationService {
 
@@ -95,12 +98,30 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             String clientIp) {
         validatePurposeAccess(purpose, userLogin);
         String normalizedEmail = normalizeEmail(email);
+        log.info(
+            "Email verification send purpose={} email={} ip={}",
+            purpose,
+            ExceptionDiagnostics.maskEmailForLog(normalizedEmail),
+            clientIp
+        );
         try {
             ipSendLimiter.check(ipKey(clientIp));
         } catch (RateLimitedException e) {
+            log.warn(
+                "Email verification send rate-limited purpose={} email={} ip={} retryAfterSeconds={}",
+                purpose,
+                ExceptionDiagnostics.maskEmailForLog(normalizedEmail),
+                clientIp,
+                e.getRetryAfterSeconds()
+            );
             throw new EmailSendRateLimitException(e.getRetryAfterSeconds());
         }
         if (shouldSkipAnonymousSend(normalizedEmail, purpose)) {
+            log.info(
+                "Email verification send skipped existing account purpose={} email={}",
+                purpose,
+                ExceptionDiagnostics.maskEmailForLog(normalizedEmail)
+            );
             return opaqueSendResponse();
         }
         assertEmailAllowed(normalizedEmail, purpose, userLogin);

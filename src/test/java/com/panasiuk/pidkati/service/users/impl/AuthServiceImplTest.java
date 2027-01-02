@@ -566,6 +566,32 @@ class AuthServiceImplTest {
     }
 
     @Test
+    void register_skipsCaptchaWhenEmailVerificationTokenPresent() {
+        RegisterRequestDTO req = baseRegisterRequest();
+        stubVerifiedPhone();
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getHeader("User-Agent")).thenReturn("Mozilla/5.0");
+        when(userRepository.findById("newuser")).thenReturn(Optional.empty());
+        when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
+        when(passwordEncoder.encode(VALID_PASSWORD)).thenReturn("encodedPassword");
+        AuthSessionContext context = buildContext();
+        when(authSessionService.resolveContext(request)).thenReturn(context);
+        when(authSessionService.createSession(any(User.class), eq(context), any(), nullable(jakarta.servlet.http.HttpServletResponse.class)))
+            .thenReturn(buildAuthResponse());
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        ReflectionTestUtils.setField(authService, "registerVerificationRequired", true);
+        captchaProperties.setEnabled(true);
+        try {
+            AuthResponseDTO response = authService.register(req, request);
+            assertNull(response.getError());
+            verify(userRepository).save(any(User.class));
+        } finally {
+            captchaProperties.setEnabled(false);
+            ReflectionTestUtils.setField(authService, "registerVerificationRequired", false);
+        }
+    }
+
+    @Test
     void login_skipsPasswordWhenCaptchaRequired() {
         LoginRequestDTO req = new LoginRequestDTO()
                 .setEmail("user@example.com")

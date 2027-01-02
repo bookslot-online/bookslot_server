@@ -40,11 +40,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(CaptchaRequiredException.class)
     public ResponseEntity<ErrorResponse> handleCaptchaRequired(CaptchaRequiredException e) {
+        log.warn("Captcha required: {}", CaptchaRequiredException.ERROR_CODE);
         return captchaUnauthorized(CaptchaRequiredException.ERROR_CODE, e.getMessage());
     }
 
     @ExceptionHandler(CaptchaFailedException.class)
     public ResponseEntity<ErrorResponse> handleCaptchaFailed(CaptchaFailedException e) {
+        log.warn("Captcha failed: {}", CaptchaFailedException.ERROR_CODE);
         return captchaUnauthorized(CaptchaFailedException.ERROR_CODE, e.getMessage());
     }
 
@@ -83,7 +85,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ErrorResponse> handleIllegalStateException(IllegalStateException e) {
-        if (e.getCause() != null) {
+        if ("Failed to send verification email".equals(e.getMessage())) {
+            log.error(
+                "Verification email send failed: {}",
+                ExceptionDiagnostics.rootCauseSummary(e),
+                e
+            );
+        } else if (e.getCause() != null) {
             log.warn(
                 "Invalid state: {} — {}",
                 e.getMessage(),

@@ -46,8 +46,16 @@ public class TurnstileVerifierImpl implements TurnstileVerifier {
 
     @Override
     public boolean verify(String captchaToken, String remoteIp, String expectedAction) {
-        if (!tokenIsUsable(captchaToken) || StringUtils.isBlank(properties.getSecret())
-            || StringUtils.isBlank(expectedAction)) {
+        if (!tokenIsUsable(captchaToken)) {
+            log.warn("Turnstile rejected: token missing or too long");
+            return false;
+        }
+        if (StringUtils.isBlank(properties.getSecret())) {
+            log.warn("Turnstile rejected: secret not configured");
+            return false;
+        }
+        if (StringUtils.isBlank(expectedAction)) {
+            log.warn("Turnstile rejected: expected action blank");
             return false;
         }
         Set<String> expectedHostnames = TurnstileHostnameAllowlist.parse(
@@ -55,6 +63,7 @@ public class TurnstileVerifierImpl implements TurnstileVerifier {
             properties.isRejectLocalhostHostnames()
         );
         if (expectedHostnames.isEmpty()) {
+            log.warn("Turnstile rejected: hostname allowlist empty");
             return false;
         }
         try {
@@ -90,16 +99,38 @@ public class TurnstileVerifierImpl implements TurnstileVerifier {
     }
 
     private boolean siteverifyAccepted(Map<?, ?> result, Set<String> expectedHostnames, String expectedAction) {
-        if (result == null || !Boolean.TRUE.equals(result.get("success"))) {
+        String rejection = describeSiteverifyRejection(result, expectedHostnames, expectedAction);
+        if (rejection != null) {
+            log.warn("Turnstile rejected: {}", rejection);
             return false;
         }
-        if (!expectedAction.equals(result.get("action"))) {
-            return false;
+        return true;
+    }
+
+    static String describeSiteverifyRejection(
+            Map<?, ?> result,
+            Set<String> expectedHostnames,
+            String expectedAction) {
+        if (result == null) {
+            return "empty siteverify body";
+        }
+        if (!Boolean.TRUE.equals(result.get("success"))) {
+            return "success=false error-codes=" + result.get("error-codes")
+                + " hostname=" + result.get("hostname")
+                + " action=" + result.get("action");
+        }
+        Object action = result.get("action");
+        if (!expectedAction.equals(action)) {
+            return "action expected=" + expectedAction + " actual=" + action;
         }
         Object hostname = result.get("hostname");
         if (!(hostname instanceof String hostnameValue) || StringUtils.isBlank(hostnameValue)) {
-            return false;
+            return "hostname missing";
         }
-        return expectedHostnames.contains(hostnameValue.trim().toLowerCase(Locale.ROOT));
+        String normalized = hostnameValue.trim().toLowerCase(Locale.ROOT);
+        if (!expectedHostnames.contains(normalized)) {
+            return "hostname not allowlisted hostname=" + normalized;
+        }
+        return null;
     }
 }
