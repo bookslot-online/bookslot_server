@@ -122,7 +122,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
                 purpose,
                 ExceptionDiagnostics.maskEmailForLog(normalizedEmail)
             );
-            return opaqueSendResponse();
+            return skipAnonymousSendWithNotice(normalizedEmail, purpose, locale);
         }
         assertEmailAllowed(normalizedEmail, purpose, userLogin);
 
@@ -313,6 +313,39 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         return (purpose == EmailVerificationPurpose.REGISTER
                 || purpose == EmailVerificationPurpose.COMPLETE_ACCOUNT)
             && userEmailLookup.findAccount(email).isPresent();
+    }
+
+    private EmailVerificationSendResponseDTO skipAnonymousSendWithNotice(
+            String email,
+            EmailVerificationPurpose purpose,
+            String locale) {
+        Instant now = Instant.now(clock);
+        assertSendAllowed(email, purpose, now);
+        try {
+            verificationEmailService.sendExistingAccountNotice(email, resolveLocale(locale, null));
+        } catch (RuntimeException e) {
+            log.error(
+                "Existing-account notice failed purpose={} email={}: {}",
+                purpose,
+                ExceptionDiagnostics.maskEmailForLog(email),
+                ExceptionDiagnostics.rootCauseSummary(e),
+                e
+            );
+        }
+        recordAnonymousSendCooldown(email, purpose, now);
+        return opaqueSendResponse();
+    }
+
+    private void recordAnonymousSendCooldown(String email, EmailVerificationPurpose purpose, Instant now) {
+        EmailVerificationChallenge cooldown = new EmailVerificationChallenge()
+            .setId(UUID.randomUUID().toString())
+            .setEmail(email)
+            .setPurpose(purpose)
+            .setAttempts(0)
+            .setConsumed(true)
+            .setCodeSentAt(now)
+            .setExpiresAt(now.plusSeconds(properties.getCodeTtlSeconds()));
+        challengeRepository.save(cooldown);
     }
 
     private EmailVerificationSendResponseDTO opaqueSendResponse() {

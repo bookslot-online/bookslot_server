@@ -26,6 +26,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
     private static final String MFA_TEMPLATE_PATH = "templates/email/mfa-code.html";
     private static final String ACCOUNT_DELETION_TEMPLATE_PATH = "templates/email/account-deletion-requested.html";
     private static final String PASSWORD_RESET_TEMPLATE_PATH = "templates/email/password-reset.html";
+    private static final String EXISTING_ACCOUNT_TEMPLATE_PATH = "templates/email/existing-account.html";
     private static final String NEW_BOOKING_TEMPLATE_PATH = "templates/email/new-booking.html";
 
     private final I18nService i18nService;
@@ -34,6 +35,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
     private String mfaTemplateCache;
     private String accountDeletionTemplateCache;
     private String passwordResetTemplateCache;
+    private String existingAccountTemplateCache;
     private String newBookingTemplateCache;
 
     @Override
@@ -92,6 +94,25 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         String htmlContent = templatingService.merge(template, model, "password-reset-email");
         String textContent = extractTextFromHtml(htmlContent);
         String subject = i18nService.translateWithFallback("passwordReset.subject", normalizedLocale);
+
+        return new EmailContent(subject, htmlContent, textContent);
+    }
+
+    @Override
+    public EmailContent generateExistingAccount(String locale, String loginUrl, String forgotUrl) {
+        String normalizedLocale = normalizeLocale(locale);
+        String template = loadExistingAccountTemplate();
+
+        Map<String, Object> model = new HashMap<>();
+        model.put("locale", normalizedLocale);
+        model.put("t", createExistingAccountTranslationMap(normalizedLocale));
+        model.put("loginUrl", loginUrl);
+        model.put("forgotUrl", forgotUrl);
+        model.put("year", String.valueOf(java.time.Year.now().getValue()));
+
+        String htmlContent = templatingService.merge(template, model, "existing-account-email");
+        String textContent = extractTextFromHtml(htmlContent);
+        String subject = i18nService.translateWithFallback("existingAccount.subject", normalizedLocale);
 
         return new EmailContent(subject, htmlContent, textContent);
     }
@@ -223,6 +244,35 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         translations.put("workspaceLabel", i18nService.translateWithFallback("newBooking.workspaceLabel", locale));
         translations.put("answersLabel", i18nService.translateWithFallback("newBooking.answersLabel", locale));
         translations.put("button", i18nService.translateWithFallback("newBooking.button", locale));
+        translations.put("footer", i18nService.translateWithFallback("mfa.footer", locale));
+        translations.put("rights", i18nService.translateWithFallback("mfa.rights", locale));
+        return translations;
+    }
+
+    private String loadExistingAccountTemplate() {
+        if (existingAccountTemplateCache != null) {
+            return existingAccountTemplateCache;
+        }
+        try {
+            ClassPathResource resource = new ClassPathResource(EXISTING_ACCOUNT_TEMPLATE_PATH);
+            try (var inputStream = resource.getInputStream()) {
+                existingAccountTemplateCache = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+                return existingAccountTemplateCache;
+            }
+        } catch (IOException e) {
+            log.error("Failed to load email template: {}", EXISTING_ACCOUNT_TEMPLATE_PATH, e);
+            throw new RuntimeException("Failed to load email template", e);
+        }
+    }
+
+    private Map<String, String> createExistingAccountTranslationMap(String locale) {
+        Map<String, String> translations = new HashMap<>();
+        translations.put("subject", i18nService.translateWithFallback("existingAccount.subject", locale));
+        translations.put("title", i18nService.translateWithFallback("existingAccount.title", locale));
+        translations.put("message", i18nService.translateWithFallback("existingAccount.message", locale));
+        translations.put("loginButton", i18nService.translateWithFallback("existingAccount.loginButton", locale));
+        translations.put("forgotButton", i18nService.translateWithFallback("existingAccount.forgotButton", locale));
+        translations.put("ignore", i18nService.translateWithFallback("existingAccount.ignore", locale));
         translations.put("footer", i18nService.translateWithFallback("mfa.footer", locale));
         translations.put("rights", i18nService.translateWithFallback("mfa.rights", locale));
         return translations;

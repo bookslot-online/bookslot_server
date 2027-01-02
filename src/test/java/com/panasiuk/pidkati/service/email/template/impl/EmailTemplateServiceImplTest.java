@@ -36,4 +36,22 @@ class EmailTemplateServiceImplTest {
         assertNotNull(content.htmlContent());
         assertFalse(content.textContent().contains("<"));
     }
+
+    @Test
+    void generateExistingAccount_buildsSubjectAndBody() {
+        when(i18nService.translateWithFallback(anyString(), eq("en"))).thenReturn("translated");
+        when(templatingService.merge(anyString(), any(), anyString()))
+            .thenReturn("<html><body>Sign in</body></html>");
+
+        EmailTemplateService.EmailContent content = emailTemplateService.generateExistingAccount(
+            "en",
+            "https://bookslot.online/auth/login",
+            "https://bookslot.online/auth/forgot"
+        );
+
+        assertNotNull(content);
+        assertNotNull(content.subject());
+        assertNotNull(content.htmlContent());
+        assertFalse(content.textContent().contains("<"));
+    }
 }

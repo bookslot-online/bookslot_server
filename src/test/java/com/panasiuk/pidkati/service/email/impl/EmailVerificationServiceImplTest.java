@@ -34,8 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -116,7 +118,7 @@ class EmailVerificationServiceImplTest {
     }
 
     @Test
-    void sendCodeForTakenRegisterEmailReturnsSuccessAndDoesNotMail() {
+    void sendCodeForTakenRegisterEmailReturnsSuccessAndSendsExistingAccountNotice() {
         when(userRepository.findByCanonicalEmail("taken@example.com"))
             .thenReturn(Optional.of(new User().setLogin("other")));
 
@@ -133,11 +135,16 @@ class EmailVerificationServiceImplTest {
         assertEquals("2026-05-30T12:00:15Z", response.getResendAvailableAt());
         assertEquals(15, response.getResendCooldownSeconds());
         verify(verificationEmailService, never()).sendVerificationCode(anyString(), anyString(), anyString());
-        verify(challengeRepository, never()).save(any());
+        verify(verificationEmailService).sendExistingAccountNotice("taken@example.com", "uk-UA");
+        ArgumentCaptor<EmailVerificationChallenge> captor =
+            ArgumentCaptor.forClass(EmailVerificationChallenge.class);
+        verify(challengeRepository).save(captor.capture());
+        assertTrue(captor.getValue().isConsumed());
+        assertEquals("taken@example.com", captor.getValue().getEmail());
     }
 
     @Test
-    void sendCodeForTakenCompleteAccountEmailReturnsSuccessAndDoesNotMail() {
+    void sendCodeForTakenCompleteAccountEmailReturnsSuccessAndSendsExistingAccountNotice() {
         when(userRepository.findByCanonicalEmail("taken@example.com"))
             .thenReturn(Optional.of(new User().setLogin("other")));
 
@@ -151,7 +158,28 @@ class EmailVerificationServiceImplTest {
 
         assertNotNull(response.getChallengeId());
         verify(verificationEmailService, never()).sendVerificationCode(anyString(), anyString(), anyString());
-        verify(challengeRepository, never()).save(any());
+        verify(verificationEmailService).sendExistingAccountNotice("taken@example.com", "uk-UA");
+        verify(challengeRepository, times(1)).save(any());
+    }
+
+    @Test
+    void sendCodeForTakenRegisterEmailStillSucceedsWhenNoticeFails() {
+        when(userRepository.findByCanonicalEmail("taken@example.com"))
+            .thenReturn(Optional.of(new User().setLogin("other")));
+        doThrow(new IllegalStateException("smtp down"))
+            .when(verificationEmailService)
+            .sendExistingAccountNotice("taken@example.com", "uk-UA");
+
+        EmailVerificationSendResponseDTO response = service.sendCode(
+            "taken@example.com",
+            EmailVerificationPurpose.REGISTER,
+            null,
+            "uk-UA",
+            CLIENT_IP
+        );
+
+        assertNotNull(response.getChallengeId());
+        verify(verificationEmailService, never()).sendVerificationCode(anyString(), anyString(), anyString());
     }
 
     @Test

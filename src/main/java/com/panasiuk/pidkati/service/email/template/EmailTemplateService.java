@@ -24,6 +24,12 @@ public interface EmailTemplateService {
 
     EmailContent generatePasswordReset(@NotBlank String locale, @NotBlank String resetUrl);
 
+    EmailContent generateExistingAccount(
+        @NotBlank String locale,
+        @NotBlank String loginUrl,
+        @NotBlank String forgotUrl
+    );
+
     EmailContent generateNewBooking(
             @NotBlank String locale,
             @NotBlank String calendarUrl,
