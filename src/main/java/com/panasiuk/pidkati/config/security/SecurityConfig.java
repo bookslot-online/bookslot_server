@@ -22,10 +22,14 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.csrf.InvalidCsrfTokenException;
+import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.web.cors.*;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Arrays;
 
+@Slf4j
 @Configuration
 @Profile("!test")
 public class SecurityConfig {
@@ -66,11 +70,28 @@ public class SecurityConfig {
                 )
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
-                .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) -> {
-                    res.setStatus(401);
-                    res.setContentType("application/json");
-                    res.getWriter().write("{\"error\":\"unauthorized\"}");
-                }));
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint((req, res, ex) -> {
+                            res.setStatus(401);
+                            res.setContentType("application/json");
+                            res.getWriter().write("{\"error\":\"unauthorized\"}");
+                        })
+                        .accessDeniedHandler((req, res, ex) -> {
+                            boolean csrf = ex instanceof InvalidCsrfTokenException
+                                    || ex instanceof MissingCsrfTokenException;
+                            log.warn(
+                                    "Access denied {} {} csrf={} — {}",
+                                    req.getMethod(),
+                                    req.getRequestURI(),
+                                    csrf,
+                                    ex.getMessage()
+                            );
+                            res.setStatus(403);
+                            res.setContentType("application/json");
+                            res.getWriter().write(csrf
+                                    ? "{\"errorCode\":\"CSRF_REJECTED\",\"message\":\"Forbidden\"}"
+                                    : "{\"errorCode\":\"ACCESS_DENIED\",\"message\":\"Forbidden\"}");
+                        }));
 
         // Register JWT first so it gets a Spring Security order; AuthAbuse can then run before it.
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

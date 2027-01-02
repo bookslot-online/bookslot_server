@@ -38,6 +38,8 @@ public final class PublicEndpointPolicy {
             "/api/v1/stripe/webhook",
             "/api/auth/login",
             "/api/auth/register",
+            "/api/auth/email-verification/**",
+            "/api/auth/phone-verification/**",
             "/api/auth/password-reset/request",
             "/api/auth/oauth/*/callback",
             "/api/auth/oauth/*/start",

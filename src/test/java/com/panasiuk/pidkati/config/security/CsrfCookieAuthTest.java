@@ -67,6 +67,10 @@ class CsrfCookieAuthTest {
                 .andExpect(status().isOk());
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/email-verification/send").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/phone-verification/send").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk());
         mockMvc.perform(post("/api/auth/password-reset/request").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/api/auth/oauth/google/callback").contentType(MediaType.APPLICATION_FORM_URLENCODED))
@@ -102,6 +106,16 @@ class CsrfCookieAuthTest {
 
         @PostMapping("/api/auth/register")
         public String register() {
+            return "ok";
+        }
+
+        @PostMapping("/api/auth/email-verification/send")
+        public String emailVerificationSend() {
+            return "ok";
+        }
+
+        @PostMapping("/api/auth/phone-verification/send")
+        public String phoneVerificationSend() {
             return "ok";
         }
 

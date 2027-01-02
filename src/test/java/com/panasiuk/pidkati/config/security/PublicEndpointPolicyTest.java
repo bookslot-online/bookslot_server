@@ -50,6 +50,10 @@ class PublicEndpointPolicyTest {
         assertTrue(PublicEndpointPolicy.csrfIgnored("/api/v1/stripe/webhook"));
         assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/login"));
         assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/register"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/email-verification/send"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/email-verification/verify"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/phone-verification/send"));
+        assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/phone-verification/verify"));
         assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/password-reset/request"));
         assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/oauth/google/callback"));
         assertTrue(PublicEndpointPolicy.csrfIgnored("/api/auth/oauth/apple/callback"));
